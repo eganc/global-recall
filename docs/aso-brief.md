@@ -112,8 +112,8 @@ SPRINT
 One minute on the clock. How many can you get? Scores go on the high score board.
 
 STRICT
-All 200, named on sight, three strikes. There's a hint when you're genuinely stuck,
-and the recap afterwards tells you which ones needed it.
+All 200, named on sight. Two hints when you're genuinely stuck, the capital and then
+the first letter, and the recap afterwards tells you which ones needed them.
 
 NAME ALL
 No timer, no highlights, no order. Just you and 200 blanks. Race a replay of your
@@ -166,7 +166,7 @@ click-through rate, so they get outcome headlines, not feature labels.
 3. **"The globe flies to each one."** — a country highlighted with the camera settled on
    it, neighbours visible. Sells the spatial-learning claim in one image.
 4. **"One minute. Go."** — Sprint mid-run with the clock visible.
-5. **"All 195, three strikes."** — Strict with the progress counter.
+5. **"All 200, on sight."** — Strict with the progress counter.
 6. **"Typos forgiven."** — the input showing a misspelling being accepted.
 7. **"Works with no signal."** — offline/home-screen install.
 8. *(Play only)* Feature graphic already exists at `store-assets/play/feature-graphic.png`
