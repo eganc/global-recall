@@ -2490,6 +2490,9 @@ function reapplyHighlights() {
 // ─── Mirror of src/mapAdapter.js ──────────────────────────────────
 // Same surface as the ES module; unit-tested over there against a fake.
 // When you edit one, edit both.
+// Every feature-state key the country paint reads, at its resting value.
+const CLEAR_STATE = { named: false, kidsTarget: false, dailyTarget: false, blink: null };
+
 function createMapAdapter(map) {
   let prevKidsTargetAdmin = null;
   function sourceReady() {
@@ -2497,12 +2500,17 @@ function createMapAdapter(map) {
     if (typeof map.getSource !== 'function') return true;
     return !!map.getSource('countries');
   }
+  // highlight() resets every paint key in one setFeatureState rather than
+  // removeFeatureState + set. MapLibre 5.6 throws inside setFeatureState when
+  // a single feature's state was removed before the source had any committed
+  // state, which is exactly the first correct answer after launch. The throw
+  // aborted strictCorrect before it advanced, so the player was stuck on the
+  // first country and a retype scored it twice.
   function highlight(featureId, state) {
     if (!featureId || !sourceReady()) return;
-    map.removeFeatureState({ source: 'countries', id: featureId });
-    if (state) {
-      map.setFeatureState({ source: 'countries', id: featureId }, { [state]: true });
-    }
+    const next = { ...CLEAR_STATE };
+    if (state) next[state] = true;
+    map.setFeatureState({ source: 'countries', id: featureId }, next);
   }
   function clear() {
     prevKidsTargetAdmin = null;
