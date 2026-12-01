@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createMapAdapter } from './mapAdapter.js';
+import { createMapAdapter, CLEAR_STATE } from './mapAdapter.js';
+
+const F = (id) => ({ source: 'countries', id });
+const paint = (key) => ({ ...CLEAR_STATE, ...(key ? { [key]: true } : {}) });
 
 function makeFakeMap() {
   const calls = [];
@@ -18,18 +21,17 @@ describe('mapAdapter', () => {
   });
 
   describe('highlight()', () => {
-    it('clears any prior state then sets the new one', () => {
+    it('resets every paint key and sets the new one in a single call', () => {
       adapter.highlight('France', 'named');
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
-        ['set', { source: 'countries', id: 'France' }, { named: true }],
+        ['set', F('France'), paint('named')],
       ]);
     });
 
-    it('with state=null only clears', () => {
+    it('with state=null resets every paint key', () => {
       adapter.highlight('France', null);
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
+        ['set', F('France'), paint(null)],
       ]);
     });
 
@@ -39,6 +41,14 @@ describe('mapAdapter', () => {
       adapter.highlight(undefined, 'named');
       expect(map.calls).toEqual([]);
     });
+  });
+
+  it('never removes state from a single feature (MapLibre 5.6 throws on the first answer after boot)', () => {
+    adapter.paintKidsTarget('France');
+    adapter.markNamed('France');
+    adapter.paintKidsTarget('Japan');
+    adapter.paintKidsTarget(null);
+    expect(map.calls.filter(c => c[0] === 'remove')).toEqual([]);
   });
 
   describe('clear()', () => {
@@ -54,8 +64,7 @@ describe('mapAdapter', () => {
       adapter.paintKidsTarget('Japan');
       // No clear-call for France should appear — clear() forgot it.
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'Japan' }],
-        ['set', { source: 'countries', id: 'Japan' }, { kidsTarget: true }],
+        ['set', F('Japan'), paint('kidsTarget')],
       ]);
     });
   });
@@ -65,9 +74,9 @@ describe('mapAdapter', () => {
       adapter.paintDailyTargets(['France', 'Brazil', 'Japan']);
       const sets = map.calls.filter(c => c[0] === 'set');
       expect(sets).toEqual([
-        ['set', { source: 'countries', id: 'France' }, { dailyTarget: true }],
-        ['set', { source: 'countries', id: 'Brazil' }, { dailyTarget: true }],
-        ['set', { source: 'countries', id: 'Japan' }, { dailyTarget: true }],
+        ['set', F('France'), paint('dailyTarget')],
+        ['set', F('Brazil'), paint('dailyTarget')],
+        ['set', F('Japan'), paint('dailyTarget')],
       ]);
     });
   });
@@ -76,8 +85,7 @@ describe('mapAdapter', () => {
     it('first call just paints the target', () => {
       adapter.paintKidsTarget('France');
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
-        ['set', { source: 'countries', id: 'France' }, { kidsTarget: true }],
+        ['set', F('France'), paint('kidsTarget')],
       ]);
     });
 
@@ -86,9 +94,8 @@ describe('mapAdapter', () => {
       map.calls.length = 0;
       adapter.paintKidsTarget('Japan');
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
-        ['remove', { source: 'countries', id: 'Japan' }],
-        ['set', { source: 'countries', id: 'Japan' }, { kidsTarget: true }],
+        ['set', F('France'), paint(null)],
+        ['set', F('Japan'), paint('kidsTarget')],
       ]);
     });
 
@@ -96,10 +103,9 @@ describe('mapAdapter', () => {
       adapter.paintKidsTarget('France');
       map.calls.length = 0;
       adapter.paintKidsTarget('France');
-      // highlight() still does its own remove+set, but no extra "clear France first" call.
+      // Just the repaint, no extra "clear France first" call.
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
-        ['set', { source: 'countries', id: 'France' }, { kidsTarget: true }],
+        ['set', F('France'), paint('kidsTarget')],
       ]);
     });
 
@@ -108,14 +114,13 @@ describe('mapAdapter', () => {
       map.calls.length = 0;
       adapter.paintKidsTarget(null);
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
+        ['set', F('France'), paint(null)],
       ]);
       // And a follow-up doesn't try to clear France again.
       map.calls.length = 0;
       adapter.paintKidsTarget('Japan');
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'Japan' }],
-        ['set', { source: 'countries', id: 'Japan' }, { kidsTarget: true }],
+        ['set', F('Japan'), paint('kidsTarget')],
       ]);
     });
   });
@@ -124,8 +129,7 @@ describe('mapAdapter', () => {
     it('paints as named', () => {
       adapter.markNamed('France');
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'France' }],
-        ['set', { source: 'countries', id: 'France' }, { named: true }],
+        ['set', F('France'), paint('named')],
       ]);
     });
 
@@ -137,8 +141,7 @@ describe('mapAdapter', () => {
       map.calls.length = 0;
       adapter.paintKidsTarget('Brazil');
       expect(map.calls).toEqual([
-        ['remove', { source: 'countries', id: 'Brazil' }],
-        ['set', { source: 'countries', id: 'Brazil' }, { kidsTarget: true }],
+        ['set', F('Brazil'), paint('kidsTarget')],
       ]);
     });
 

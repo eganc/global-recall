@@ -1481,7 +1481,14 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v56';
+const BUILD_VERSION = 'v57';
+// Every share points here. location.origin is capacitor://localhost or
+// https://localhost inside the native shells, which makes a dead link.
+const SHARE_URL = 'https://globalrecall.app/play';
+// True inside the Capacitor store builds. They're already installed, so the
+// PWA install prompts must never show there.
+const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function'
+  && window.Capacitor.isNativePlatform());
 let currentMode = 'daily'; // 'name-all' | 'sprint' | 'daily' | 'kids' | 'strict'
 let sprintEnd = 0;
 let dailyTarget = [];
@@ -1731,7 +1738,7 @@ function shareDaily(count, total, num, time, dailyData) {
   const streakLine = d.streak
     ? `🔥 ${d.streak} day streak${d.isNewBest ? ' (new best!)' : ''}\n`
     : '';
-  const text = `Global Recall Daily #${num}\n${count}/${total} countries · ${time}\n${streakLine}globalrecall.themillrace.ca`;
+  const text = `Global Recall Daily #${num}\n${count}/${total} countries · ${time}\n${streakLine}${SHARE_URL}`;
   navigator.clipboard.writeText(text)
     .then(() => toast('RESULT COPIED!'))
     .catch(() => toast('COPY FAILED'));
@@ -2490,6 +2497,9 @@ function reapplyHighlights() {
 // ─── Mirror of src/mapAdapter.js ──────────────────────────────────
 // Same surface as the ES module; unit-tested over there against a fake.
 // When you edit one, edit both.
+// Every feature-state key the country paint reads, at its resting value.
+const CLEAR_STATE = { named: false, kidsTarget: false, dailyTarget: false, blink: null };
+
 function createMapAdapter(map) {
   let prevKidsTargetAdmin = null;
   function sourceReady() {
@@ -2497,12 +2507,17 @@ function createMapAdapter(map) {
     if (typeof map.getSource !== 'function') return true;
     return !!map.getSource('countries');
   }
+  // highlight() resets every paint key in one setFeatureState rather than
+  // removeFeatureState + set. MapLibre 5.6 throws inside setFeatureState when
+  // a single feature's state was removed before the source had any committed
+  // state, which is exactly the first correct answer after launch. The throw
+  // aborted strictCorrect before it advanced, so the player was stuck on the
+  // first country and a retype scored it twice.
   function highlight(featureId, state) {
     if (!featureId || !sourceReady()) return;
-    map.removeFeatureState({ source: 'countries', id: featureId });
-    if (state) {
-      map.setFeatureState({ source: 'countries', id: featureId }, { [state]: true });
-    }
+    const next = { ...CLEAR_STATE };
+    if (state) next[state] = true;
+    map.setFeatureState({ source: 'countries', id: featureId }, next);
   }
   function clear() {
     prevKidsTargetAdmin = null;
@@ -3332,7 +3347,7 @@ function shareGhost() {
   try {
     const enc = btoa(JSON.stringify(g));
     if (enc.length > 2000) { toast('GHOST TOO LARGE — PLAY MORE TO SHRINK IT'); return; }
-    const url = location.origin + location.pathname + '?ghost=' + enc;
+    const url = SHARE_URL + '?ghost=' + enc;
     navigator.clipboard.writeText(url).then(() => toast('GHOST URL COPIED!')).catch(() => toast('COPY FAILED'));
   } catch { toast('ERROR SHARING'); }
 }
@@ -3410,7 +3425,7 @@ function generateShareCard({ headline, count, total, timeText, modeLabel, accent
   // Footer URL
   ctx.font = '700 24px "Space Grotesk", system-ui, sans-serif';
   ctx.fillStyle = '#ebbbb4';
-  ctx.fillText('GLOBALRECALL.THEMILLRACE.CA', W / 2, H - 80);
+  ctx.fillText('GLOBALRECALL.APP', W / 2, H - 80);
 
   return canvas;
 }
@@ -3456,15 +3471,17 @@ async function shareResultCard() {
 
 const MODE_LABELS = {
   'name-all': 'Name All',
-  sprint:     'Sprint · 5 Min',
+  sprint:     'Sprint · 1 Min',
   daily:      'Daily Challenge',
   kids:       'Easy Mode',
+  strict:     'Strict',
 };
 const MODE_ACCENTS = {
   'name-all': '#22c55e',
   sprint:     '#f59e0b',
   daily:      '#22c55e',
   kids:       '#ff5540',
+  strict:     '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -4030,16 +4047,14 @@ async function boot() {
   await new Promise(r => requestAnimationFrame(r));
 
   refreshRenderModeLabel();
-  // Briefly surface the build version on first paint so mobile testers
-  // (no devtools) can tell whether they're on the latest deploy or a
-  // stale service-worker cache. Also pinned in the menu footer.
-  toast('BUILD ' + BUILD_VERSION);
+  // Build version lives in the menu footer so testers can tell a fresh
+  // deploy from a stale service-worker cache without a toast on every launch.
   const tag = document.getElementById('menu-build-tag');
   if (tag) tag.textContent = 'BUILD ' + BUILD_VERSION;
   showStartMenu();
   setTimeout(showInstallBanner, 2000);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  if (isStandalone) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
+  if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
 }
 
 boot().catch(e => {
@@ -4184,6 +4199,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 
 function showInstallBanner() {
+  if (IS_NATIVE) return;
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone;
   if (isStandalone) return;

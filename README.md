@@ -23,7 +23,7 @@ My son started learning world geography a couple years ago. I looked at the apps
 **Modes:**
 - **Daily** — 10 countries, same for everyone, changes each day. Keep the streak alive.
 - **Sprint** — 1 minute, how many can you get?
-- **Strict** — all 200, named on sight, three strikes. A hint button when you're truly stuck
+- **Strict** — all 200, named on sight. Two hints when you're truly stuck (the capital, then the first letter), and skipping is the only way to miss
 - **Name All** — no timer, no highlights, no prompts, just try to get all 200 from memory
 - **Easy Mode** — multiple choice with continent hints, for when naming from memory is too hard (which is most of us, honestly)
 

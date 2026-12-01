@@ -6,6 +6,9 @@
 // Mirrored inline in play.html (search for "Mirror of src/mapAdapter.js").
 // When you edit one, edit both.
 
+// Every feature-state key the country paint reads, at its resting value.
+export const CLEAR_STATE = { named: false, kidsTarget: false, dailyTarget: false, blink: null };
+
 export function createMapAdapter(map) {
   // The Easy mode previous-target tracker lives inside the adapter so the
   // caller doesn't have to thread it through. clear() resets it.
@@ -24,15 +27,17 @@ export function createMapAdapter(map) {
     return !!map.getSource('countries');
   }
 
+  // highlight() resets every paint key in one setFeatureState rather than
+  // removeFeatureState + set. MapLibre 5.6 throws inside setFeatureState when
+  // a single feature's state was removed before the source had any committed
+  // state, which is exactly the first correct answer after launch. The throw
+  // aborted strictCorrect before it advanced, so the player was stuck on the
+  // first country and a retype scored it twice.
   function highlight(featureId, state) {
     if (!featureId || !sourceReady()) return;
-    map.removeFeatureState({ source: 'countries', id: featureId });
-    if (state) {
-      map.setFeatureState(
-        { source: 'countries', id: featureId },
-        { [state]: true }
-      );
-    }
+    const next = { ...CLEAR_STATE };
+    if (state) next[state] = true;
+    map.setFeatureState({ source: 'countries', id: featureId }, next);
   }
 
   function clear() {
