@@ -1,7 +1,7 @@
 # Moving hosting from Vercel to Cloudflare Workers
 
-Status: code is in (`worker/`, `wrangler.jsonc`, `.assetsignore`). Vercel is still
-serving production until the DNS cutover below. Delete this file once step 6 is done.
+Status: code is in (`worker/`, `wrangler.jsonc`, `.assetsignore`, `migrations/`). Vercel is still
+serving production until the DNS cutover below. Delete this file once step 7 is done.
 
 ## Why
 
@@ -17,44 +17,49 @@ money. Nothing the game does depends on Vercel specifically.
 | `/play` rewrite to `/play.html`           | `REWRITES` in `worker/index.js`                      |
 | `www.globalrecall.app` 308 to apex        | top of `worker/index.js`                             |
 | no-cache headers on HTML, `sw.js`, etc.   | `cacheControlFor()` in `worker/index.js`             |
-| `api/leaderboard.js` (Vercel function)    | `worker/leaderboard.js`, same contract, same Upstash |
-| per-PR preview deploys                    | Workers Builds + Worker Previews (`"previews": {}`)  |
+| `api/leaderboard.js` on Upstash Redis     | `worker/leaderboard.js` on D1, same API contract     |
+| per-PR preview deploys                    | Workers Builds + Worker Previews, own D1 database    |
 
 One change in behaviour: Vercel served every file in the repo, including `ios/`,
 `android/`, `docs/` and `CLAUDE.md`. The Worker serves only the allow-list. If you add
 a public file, add it to `.assetsignore` or it 404s.
 
+## Why D1 and not Upstash
+
+The Upstash database was created through Vercel's marketplace, so it lives in a
+Vercel-managed Upstash account and its token can't be read from the CLI. Keeping Upstash
+meant a new database in another account anyway. D1 is a binding in the same Cloudflare
+account: no tokens, previews get their own database, and it's SQL for when boards grow
+groups or weekly windows. Ties now rank by arrival order instead of Redis's member
+string.
+
 ## Runbook (on Egan's machine, where wrangler is logged in)
 
-1. **Get the Upstash credentials.** `npx vercel env pull .env.vercel` gives
-   `KV_REST_API_URL` and `KV_REST_API_TOKEN` (the Worker accepts those names or the
-   `UPSTASH_REDIS_REST_*` ones). Check in the Upstash console who owns the database. If it
-   was created through the Vercel marketplace integration and lives under a
-   Vercel-managed account, removing the integration can delete it, so don't touch the
-   Vercel project until the board is on a database you own (the board is two sorted sets
-   of at most 100 rows each; copying them is a few `ZRANGE`/`ZADD` calls).
-2. **Secrets.**
-   `npx wrangler secret put UPSTASH_REDIS_REST_URL` and `... UPSTASH_REDIS_REST_TOKEN`.
-   Previews don't inherit production secrets, so also
-   `npx wrangler preview base-config secret put` for both. Previews then write to the
-   same board as production, which is how Vercel previews behaved too.
-3. **First deploy.** `npx wrangler deploy`, then check
-   `https://global-recall.<subdomain>.workers.dev/`, `/play`, and
-   `/api/leaderboard?mode=sprint`.
-4. **Git integration.** Cloudflare dashboard, Workers, `global-recall`, Settings, Build:
+1. **Databases.** `npx wrangler d1 create global-recall` and
+   `npx wrangler d1 create global-recall-preview`; their ids go in `wrangler.jsonc`.
+2. **Schema.** `npx wrangler d1 migrations apply global-recall --remote`, and the same
+   for `global-recall-preview`.
+3. **Copy the board.** `node scripts/copy-leaderboard.mjs > /tmp/board.sql` then
+   `npx wrangler d1 execute global-recall --remote --file /tmp/board.sql`. It reads the
+   public GET on the Vercel deployment, so no Upstash token is needed. It skips rows it
+   already has, so run it again right after the DNS cutover to pick up scores posted in
+   between.
+4. **Deploy.** `npx wrangler deploy`, then compare
+   `https://global-recall.egancheung.workers.dev/api/leaderboard?mode=sprint` with
+   `https://globalrecall.app/api/leaderboard?mode=sprint`.
+5. **Git integration.** Cloudflare dashboard, Workers, `global-recall`, Settings, Build:
    connect `eganc/global-recall`, production branch `main`, deploy command
    `npx wrangler deploy`, and tick "Enable Preview Builds" so each PR gets a preview URL
    in a comment.
-5. **DNS cutover (production, needs a go-ahead).** Add custom domains for
-   `globalrecall.app`, `www.globalrecall.app` and `globalrecall.themillrace.ca`, as
-   `routes` entries with `"custom_domain": true` in `wrangler.jsonc` or from the
-   dashboard. Cloudflare refuses a custom domain while a conflicting A/CNAME record
-   exists, so the Vercel records come out first, a minute or so of downtime.
-   `globalrecall.themillrace.ca` only works this way if the `themillrace.ca` zone is in
-   the same Cloudflare account; if it isn't, that host keeps pointing at Vercel until it
-   is. It matters because the native shells call it for `/api/leaderboard`.
-6. **Retire Vercel.** Once production has run on the Worker for a few days: disconnect
+6. **DNS cutover (production, needs a go-ahead).** Both `globalrecall.app` and
+   `themillrace.ca` are zones in the same Cloudflare account, so all three hosts can be
+   Worker custom domains: `globalrecall.app`, `www.globalrecall.app` and
+   `globalrecall.themillrace.ca`, as `routes` entries with `"custom_domain": true` in
+   `wrangler.jsonc` or from the dashboard. Cloudflare refuses a custom domain while a
+   conflicting A/CNAME record exists, so the Vercel records come out first, a minute or
+   so of downtime. Then re-run step 3.
+7. **Retire Vercel.** Once production has run on the Worker for a few days: disconnect
    the Vercel Git integration, delete `vercel.json`, `api/`, and the `@upstash/redis`
-   dependency, and update the hosting lines in `CLAUDE.md`. Point `API_ORIGIN` in
-   `play.html` at `https://globalrecall.app` before the first store submission (and bump
-   `sw.js`).
+   dependency, remove the Upstash integration in Vercel, and drop the Vercel line from
+   CLAUDE.md. Point `API_ORIGIN` in `play.html` at `https://globalrecall.app` before the
+   first store submission (and bump `sw.js`).

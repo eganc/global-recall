@@ -28,14 +28,18 @@ say so with the concrete reason and ask before doing it.
 - Persistence: `localStorage` under a `gr_` prefix, always through the `Storage` module
   (`src/storage.js`, mirrored inline in `play.html`). The key list and schema live there.
 - Leaderboard: local board per mode in `gr_leaderboard`, plus a best-effort
-  `POST /api/leaderboard` (`api/leaderboard.js`, Vercel function on Upstash Redis). The
-  server stores only `{initials, score, mode, ts}`. The local board must keep working
-  when the global one is unreachable.
-- Hosting: Vercel, auto-deploys from `main`. `globalrecall.app` is canonical (Cloudflare
-  DNS only). `globalrecall.themillrace.ca` still resolves and is what the native shells
-  call for `/api/leaderboard`, so don't retire it.
-- Routing: `/` is the splash and `/play` rewrites to `/play.html`. The game isn't named
-  `index.html` because Vercel checks the filesystem before rewrites.
+  `POST /api/leaderboard` (`worker/leaderboard.js`, on Cloudflare D1; schema in
+  `migrations/`). The server stores only `{initials, score, mode, ts}`. The local board
+  must keep working when the global one is unreachable.
+- Hosting: a Cloudflare Worker (`wrangler.jsonc`, `worker/`), deployed from `main` by
+  Workers Builds, with a preview per PR on its own D1 database. Mid-move from Vercel
+  until the DNS cutover in `docs/cloudflare-migration.md`. `globalrecall.app` is
+  canonical. `globalrecall.themillrace.ca` is what the native shells call for
+  `/api/leaderboard`, so don't retire it.
+- Served files are an allow-list in `.assetsignore`. A new public file 404s until it's
+  added there.
+- Routing: `/` is the splash and `/play` serves `play.html`, both in `worker/index.js`
+  along with the cache headers and the www redirect.
 - Native: Capacitor, bundle `com.millrace.globalrecall`, in `ios/` and `android/`.
   `npm run cap:copy` (`scripts/cap-copy.mjs`) builds the gitignored `www/`: it lands
   `play.html` at `www/index.html` and vendors MapLibre and the shapes so the store apps
@@ -54,7 +58,7 @@ say so with the concrete reason and ask before doing it.
 - **Daily seeding.** The daily set depends on country order and the launch constant
   `Date.UTC(2026, 4, 12)` in `getDailyNumber`. Changing either breaks existing streaks.
 - **Country count.** 200, decided by the Natural Earth rule in `docs/country-list.md`.
-  `TOTAL` and `MAX_SCORE` in `api/leaderboard.js` track it; a hardcoded `195` in the UI
+  `TOTAL` and `MAX_SCORE` in `worker/leaderboard.js` track it; a hardcoded `195` in the UI
   is a stale label.
 - **Matching.** Alias lists in `RAW` in `play.html` are tuned for typo tolerance and
   covered by `src/core.test.js`. Adding aliases is safe; changing the matcher needs care.

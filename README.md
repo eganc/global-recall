@@ -60,8 +60,8 @@ it but a colour palette.
 - Vitest for unit tests on the matching and storage logic (`npm test`)
 - [Capacitor](https://capacitorjs.com/) wraps the same files for the iOS and Android builds
 - Hosted on a Cloudflare Worker (`worker/`), which serves the static files and the one
-  server-side piece: a leaderboard backed by Upstash Redis that stores three initials and
-  a score, nothing else.
+  server-side piece: a leaderboard in Cloudflare D1 that stores three initials and a
+  score, nothing else.
 
 To run locally:
 
@@ -70,9 +70,8 @@ npx serve .
 ```
 
 That serves the landing page at `/` and the game at `/play.html`. For the real `/play`
-route and the leaderboard, use `npx wrangler dev` instead. The leaderboard needs Upstash
-credentials in a `.dev.vars` file (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`);
-without them it answers 503 and the game falls back to the local board.
+route and the leaderboard, use `npx wrangler dev` instead, after creating the local
+database once with `npx wrangler d1 migrations apply global-recall --local`.
 
 ---
 
