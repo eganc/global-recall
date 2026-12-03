@@ -1,0 +1,110 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { handleBoards } from './boards.js';
+import { fakeD1 } from './test-d1.js';
+import { makeMember, cleanCode } from '../src/boards.js';
+import { getDailyNumber } from '../src/core.js';
+
+const day = getDailyNumber();
+let env;
+const call = async (method, arg) => {
+  const req = method === 'GET'
+    ? new Request(`https://x/api/boards?${new URLSearchParams(arg)}`)
+    : new Request('https://x/api/boards', { method, body: typeof arg === 'string' ? arg : JSON.stringify(arg) });
+  const res = await handleBoards(req, env);
+  return [res.status, res.status === 204 ? null : await res.json()];
+};
+const create = async (name) => (await call('POST', { op: 'create', name }))[1];
+const submit = (points, { name = 'P', boards, d = day, ms = 60000 } = {}) => call('POST', {
+  op: 'submit', day: d, kind: 'id10', points, score: Math.floor(points / 100), total: 10, ms, name,
+  boards: boards || [{ id: 'world', member: makeMember() }],
+});
+
+describe('boards worker', () => {
+  beforeEach(() => { env = { DB: fakeD1() }; });
+
+  it('503s cleanly when the database is not bound', async () => {
+    const res = await handleBoards(new Request('https://x/api/boards?op=meta&id=world'), {});
+    expect(res.status).toBe(503);
+  });
+
+  it('creates a board and reads its name back', async () => {
+    const made = await create('Cheung family');
+    expect(cleanCode(made.id)).toBe(made.id);
+    expect(await call('GET', { op: 'meta', id: made.id.toLowerCase() })).toEqual([200, { id: made.id, name: 'Cheung family' }]);
+    expect((await call('GET', { op: 'meta', id: 'ABCDEF' }))[0]).toBe(404);
+  });
+
+  it('one score, ranked separately on each board', async () => {
+    const fam = await create('Family'), work = await create('Work');
+    for (let i = 0; i < 5; i++) await submit(1000);
+    for (let i = 0; i < 2; i++) await submit(1000, { boards: [{ id: work.id, member: makeMember() }] });
+    await submit(500, { boards: [{ id: fam.id, member: makeMember() }] });
+
+    const [s, out] = await submit(905, { name: 'Egan', boards: [
+      { id: 'world', member: makeMember() }, { id: fam.id, member: makeMember() }, { id: work.id, member: makeMember() },
+    ] });
+    expect(s).toBe(200);
+    const by = Object.fromEntries(out.results.map(x => [x.id, x]));
+    expect(by[fam.id]).toEqual({ id: fam.id, name: 'Family', rank: 1, of: 2 });
+    expect(by[work.id]).toEqual({ id: work.id, name: 'Work', rank: 3, of: 3 });
+    expect(by.world).toEqual({ id: 'world', name: 'World', rank: 6, of: 6 });
+  });
+
+  it('ties go to the faster time, then to whoever posted first', async () => {
+    const a = makeMember(), b = makeMember(), c = makeMember();
+    await submit(900, { ms: 50000, boards: [{ id: 'world', member: a }] });
+    await submit(900, { ms: 40000, boards: [{ id: 'world', member: b }] });
+    const [, out] = await submit(900, { ms: 50000, boards: [{ id: 'world', member: c }] });
+    expect(out.results[0].rank).toBe(3);
+    const [, w] = await call('GET', { op: 'board', id: 'world', day, kind: 'id10', me: a });
+    expect(w.rank).toBe(2);
+  });
+
+  it('first score of the day stands; a replay does not overwrite it', async () => {
+    const m = makeMember();
+    await submit(300, { boards: [{ id: 'world', member: m }] });
+    await submit(500);
+    const [, again] = await submit(1000, { boards: [{ id: 'world', member: m }] });
+    expect(again.results[0]).toMatchObject({ rank: 2, of: 2 });
+  });
+
+  it('keeps days and kinds apart', async () => {
+    await submit(1000, { d: day - 1 });
+    const [, out] = await submit(100);
+    expect(out.results[0]).toMatchObject({ rank: 1, of: 1 });
+  });
+
+  it('reads a board with my row flagged; world shows initials', async () => {
+    const fam = await create('Family');
+    const mine = makeMember();
+    await submit(900, { name: 'Milo', boards: [{ id: fam.id, member: makeMember() }, { id: 'world', member: makeMember() }] });
+    await submit(800, { name: 'Dad', boards: [{ id: fam.id, member: mine }] });
+    const [s, b] = await call('GET', { op: 'board', id: fam.id, day, kind: 'id10', me: mine });
+    expect(s).toBe(200);
+    expect(b).toMatchObject({ name: 'Family', of: 2, rank: 2 });
+    expect(b.entries.map(e => [e.rank, e.name, e.score, e.total, e.me])).toEqual([[1, 'Milo', 9, 10, false], [2, 'Dad', 8, 10, true]]);
+    const [, w] = await call('GET', { op: 'board', id: 'world', day, kind: 'id10' });
+    expect(w.entries[0].name).toBe('MIL');
+    expect(w.rank).toBeNull();
+  });
+
+  it('refuses posts to a board that does not exist', async () => {
+    const [s, out] = await submit(900, { boards: [{ id: 'ABCDEF', member: makeMember() }] });
+    expect(s).toBe(200);
+    expect(out.results[0]).toEqual({ id: 'ABCDEF', error: 'no-board' });
+  });
+
+  it('drops rows older than ten days', async () => {
+    env.DB.sqlite.prepare(`INSERT INTO board_scores VALUES ('world','id10',?,'a000000000000000','x',1,0,10,1)`).run(day - 11);
+    await submit(100);
+    expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM board_scores').get().n).toBe(1);
+  });
+
+  it('rejects bad input', async () => {
+    expect((await call('POST', { op: 'create', name: '   ' }))[0]).toBe(400);
+    expect((await call('POST', '{nope'))[0]).toBe(400);
+    expect((await call('POST', { op: 'submit', day: day + 1, kind: 'id10', points: 1, score: 0, total: 10, ms: 1, boards: [{ id: 'world', member: makeMember() }] }))[1].error).toBe('invalid-day');
+    expect((await call('GET', { op: 'board', id: 'world', day: 'x', kind: 'id10' }))[0]).toBe(400);
+    expect((await call('PUT', {}))[0]).toBe(405);
+  });
+});

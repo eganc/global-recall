@@ -539,6 +539,97 @@ body { font-family: var(--font-body); color: var(--text); }
   border-radius: 2px; padding: 1px 3px; margin-left: 6px; vertical-align: middle;
 }
 
+/* ── FRIEND BOARDS ── one Daily score, ranked on every board you're in. */
+#boards-screen {
+  position: fixed; inset: 0; z-index: 96;
+  background: var(--bg);
+  display: flex; justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+#boards-inner {
+  width: 100%; max-width: 460px; margin: auto 0;
+  display: flex; flex-direction: column; gap: 12px;
+}
+#boards-title {
+  font-family: var(--font-head); font-weight: 900; font-size: 22px;
+  letter-spacing: 3px; color: var(--amber); text-align: center;
+}
+#boards-sub, .boards-note {
+  font-family: var(--font-head); font-size: 10px; letter-spacing: 2px;
+  color: var(--text-muted); text-align: center;
+}
+#boards-day-tabs { display: flex; gap: 6px; }
+.board-card {
+  background: var(--surface);
+  border: 3px solid #000; box-shadow: var(--shadow);
+  padding: 8px;
+}
+.board-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 2px 4px 6px;
+  font-family: var(--font-head);
+  border-bottom: 2px solid rgba(255,255,255,0.08);
+}
+.board-name { font-weight: 900; font-size: 15px; letter-spacing: 1px; color: var(--text); overflow-wrap: anywhere; }
+.board-rank { font-weight: 900; font-size: 15px; color: var(--mint); white-space: nowrap; }
+.board-rank.muted { color: var(--text-muted); font-size: 11px; letter-spacing: 1px; }
+.board-row {
+  display: grid; grid-template-columns: 38px 1fr auto 52px;
+  gap: 8px; align-items: center;
+  padding: 5px 4px;
+  font-family: var(--font-head); font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.board-row .lb-initials { letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-row.lb-row-mine { background: rgba(34,197,94,0.16); box-shadow: inset 3px 0 0 var(--mint); }
+.board-row.gap { grid-template-columns: 1fr; text-align: center; color: var(--text-muted); padding: 2px; }
+.board-empty { font-family: var(--font-head); font-size: 11px; font-style: italic; color: var(--text-muted); padding: 8px 4px; text-align: center; }
+.board-foot {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding-top: 8px;
+  font-family: var(--font-head); font-size: 10px; letter-spacing: 2px; color: var(--text-muted);
+}
+.board-foot .board-code { flex: 1; }
+.board-btn {
+  font-family: var(--font-head); font-weight: 700; font-size: 11px;
+  letter-spacing: 1.5px; cursor: pointer;
+  background: var(--surface); color: var(--text);
+  border: 2px solid #000; box-shadow: 2px 2px 0 #000;
+  padding: 6px 10px;
+}
+.board-btn.go { background: var(--amber); color: #000; }
+.boards-actions { display: flex; gap: 8px; }
+.boards-actions .end-btn { flex: 1; padding: 12px 8px; font-size: 13px; }
+#boards-form {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface);
+  border: 3px solid var(--amber); box-shadow: var(--shadow);
+  padding: 12px;
+}
+#boards-form label {
+  font-family: var(--font-head); font-size: 10px; letter-spacing: 2px; color: var(--text-muted);
+}
+#boards-form input {
+  font-family: var(--font-head); font-weight: 700; font-size: 18px;
+  background: #000; color: var(--amber);
+  border: 3px solid var(--amber); padding: 8px 10px; outline: none; width: 100%;
+}
+#boards-form-title {
+  font-family: var(--font-head); font-weight: 900; font-size: 15px;
+  letter-spacing: 2px; color: var(--amber);
+}
+#end-boards {
+  display: none; width: 100%; max-width: 360px;
+  background: var(--surface); border: 3px solid #000; box-shadow: var(--shadow);
+  padding: 8px 12px;
+  font-family: var(--font-head); font-size: 13px; text-align: left;
+}
+.end-board-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.end-board-row b { color: var(--mint); white-space: nowrap; }
+.end-board-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.end-board-note { color: var(--text-muted); font-size: 10px; letter-spacing: 1.5px; text-align: center; padding-top: 4px; }
+
 #start-hint {
   font-family: var(--font-head); font-size: 10px; letter-spacing: 2px;
   color: var(--text-muted); text-align: center; opacity: 0.55;
@@ -791,6 +882,7 @@ body { font-family: var(--font-body); color: var(--text); }
   </div>
   <div id="pb-banner" style="display:none">NEW PERSONAL BEST!</div>
   <div id="daily-recap"></div>
+  <div id="end-boards"></div>
   <div id="initials-prompt" style="display:none">
     <div class="initials-label" id="initials-rank">RANK #—</div>
     <div class="initials-sub">ENTER YOUR INITIALS</div>
@@ -803,6 +895,7 @@ body { font-family: var(--font-body); color: var(--text); }
     <button class="end-btn share" onclick="shareResultCard()">📸 SHARE CARD</button>
     <button class="end-btn secondary" onclick="goToMenu()">↩ MENU</button>
     <button class="end-btn secondary" id="end-leaderboard-btn" onclick="openLeaderboardFromEnd()">🏆 LEADERBOARD</button>
+    <button class="end-btn share" id="end-boards-btn" style="display:none" onclick="openBoards('end')">👥 FRIEND BOARDS</button>
     <button class="end-btn secondary" id="share-ghost-btn" onclick="shareGhost()">SHARE GHOST</button>
     <button class="end-btn secondary" id="share-daily-btn" style="display:none">SHARE RESULT</button>
   </div>
@@ -839,6 +932,38 @@ body { font-family: var(--font-body); color: var(--text); }
     </div>
     <!-- Conquest ripple: country-tiles light up around the perimeter (JS-built, non-blocking) -->
     <canvas id="lb-arcade" aria-hidden="true"></canvas>
+  </div>
+</div>
+
+<!-- Friend Boards Screen -->
+<div id="boards-screen" style="display:none">
+  <div id="boards-inner">
+    <div id="boards-title">👥 FRIEND BOARDS</div>
+    <div id="boards-sub">ONE DAILY A DAY · RANKED ON EVERY BOARD YOU'RE IN</div>
+    <div id="boards-day-tabs">
+      <button class="lb-tab lb-tab-active" data-bday="0" onclick="boardsSetDay(0)">TODAY</button>
+      <button class="lb-tab" data-bday="1" onclick="boardsSetDay(1)">YESTERDAY</button>
+    </div>
+    <div id="boards-form" style="display:none">
+      <div id="boards-form-title"></div>
+      <label for="boards-form-a" id="boards-form-a-label"></label>
+      <input id="boards-form-a" type="text" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <label for="boards-form-b" id="boards-form-b-label">YOUR NAME ON BOARDS</label>
+      <input id="boards-form-b" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <div class="boards-actions">
+        <button class="end-btn primary" id="boards-form-ok" onclick="boardsFormSubmit()">OK</button>
+        <button class="end-btn secondary" onclick="boardsFormClose()">CANCEL</button>
+      </div>
+    </div>
+    <div id="boards-list"></div>
+    <div class="boards-actions" id="boards-actions">
+      <button class="end-btn share" onclick="boardsFormOpen('create')">＋ NEW BOARD</button>
+      <button class="end-btn secondary" onclick="boardsFormOpen('join')">JOIN WITH CODE</button>
+    </div>
+    <div class="boards-note" id="boards-name-note"></div>
+    <div class="end-btns">
+      <button class="end-btn primary" onclick="closeBoards()">↩ BACK</button>
+    </div>
   </div>
 </div>
 
@@ -897,7 +1022,10 @@ body { font-family: var(--font-body); color: var(--text); }
         <div class="mode-tile-stat" id="stat-kids">10 ROUNDS · MULTIPLE CHOICE</div>
       </button>
     </div>
-    <button id="start-leaderboard-btn" class="end-btn secondary" onclick="openLeaderboardFromStart()">🏆 HIGH SCORES</button>
+    <div class="boards-actions">
+      <button id="start-leaderboard-btn" class="end-btn secondary" onclick="openLeaderboardFromStart()">🏆 HIGH SCORES</button>
+      <button id="start-boards-btn" class="end-btn secondary" onclick="openBoards('start')">👥 FRIEND BOARDS</button>
+    </div>
     <div id="start-hint">TAP A MODE TO BEGIN YOUR EXPEDITION</div>
     <div id="menu-intel-card">
       <div class="intel-label">// INTEL</div>
@@ -1481,7 +1609,7 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v57';
+const BUILD_VERSION = 'v58';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -1494,6 +1622,7 @@ let sprintEnd = 0;
 let dailyTarget = [];
 // Per-country results for the Daily recap: [{ c, result: 'perfect'|'hinted'|'missed' }]
 let dailyOutcomes = [];
+let dailyStartNum = 0;
 let modeTotal = TOTAL;
 const KIDS_ROUNDS = 10;
 let kidsTarget = null;
@@ -1527,6 +1656,7 @@ const STRICT_IDLE_MS = 10000;
 const Storage = (function() {
   const SCHEMA_VERSION = 3;
   const LEADERBOARD_CAP = 100;
+  const BOARDS_CAP = 12, POSTS_KEEP = 7;
   const K = {
     schemaVersion:    'gr_schema_version',
     ghost:            'gr_ghost',
@@ -1538,6 +1668,7 @@ const Storage = (function() {
     liteMode:         'gr_lite_mode',
     leaderboard:      'gr_leaderboard',
     myScores:         'gr_my_scores',
+    boards:           'gr_boards',
   };
   const MIGRATIONS = {
     1: (_s) => { /* v1 is the initial stamped schema — no-op */ },
@@ -1689,6 +1820,67 @@ const Storage = (function() {
       const s = Number(score) | 0;
       return this.getMyScores().some(m =>
         m.mode === mode && m.initials === initials && m.score === s && m.ts === ts);
+    },
+
+    // Mirror of src/storage.js daily friend boards (tests live there).
+    // Shape: { name, world, list: [{ id, name, member }], posts: { [key]: Post } }
+    //   name   the display name this device posts under ('' until chosen)
+    //   world  this device's member token on the world board (null until first post)
+    //   list   private boards joined, each with its own member token
+    //   posts  keyed "<dailyNumber>:<kind>". Post = { points, score, total, ms,
+    //          sent: { [boardId]: { rank, of } } }. The first post for a key
+    //          stands, same as the server. Only the newest POSTS_KEEP are kept.
+    // No migration: the key is new and every read falls back to the empty shape.
+    getBoards() {
+      const b = readJSON(K.boards, null) || {};
+      return {
+        name:  typeof b.name === 'string' ? b.name : '',
+        world: typeof b.world === 'string' ? b.world : null,
+        list:  Array.isArray(b.list) ? b.list : [],
+        posts: b.posts && typeof b.posts === 'object' ? b.posts : {},
+      };
+    },
+    _saveBoards(b) { writeJSON(K.boards, b); },
+    setBoardName(name) {
+      const b = this.getBoards(); b.name = String(name || ''); this._saveBoards(b);
+    },
+    setWorldMember(member) {
+      const b = this.getBoards(); b.world = member; this._saveBoards(b);
+    },
+    // Returns false when already joined or at the cap.
+    addBoard(id, name, member) {
+      const b = this.getBoards();
+      if (b.list.some(x => x.id === id) || b.list.length >= BOARDS_CAP) return false;
+      b.list.push({ id, name: String(name || ''), member });
+      this._saveBoards(b);
+      return true;
+    },
+    removeBoard(id) {
+      const b = this.getBoards();
+      b.list = b.list.filter(x => x.id !== id);
+      for (const p of Object.values(b.posts)) if (p && p.sent) delete p.sent[id];
+      this._saveBoards(b);
+    },
+    getDailyPost(key) {
+      return this.getBoards().posts[key] || null;
+    },
+    // Records today's board result if there isn't one yet. Returns the post
+    // that stands (the existing one on a replay).
+    recordDailyPost(key, { points, score, total, ms }) {
+      const b = this.getBoards();
+      if (b.posts[key]) return b.posts[key];
+      b.posts[key] = { points, score, total, ms: Math.floor(ms), sent: {} };
+      const keys = Object.keys(b.posts).sort((x, y) => parseInt(y, 10) - parseInt(x, 10));
+      for (const k of keys.slice(POSTS_KEEP)) delete b.posts[k];
+      this._saveBoards(b);
+      return b.posts[key];
+    },
+    markDailyPostSent(key, results) {
+      const b = this.getBoards();
+      const p = b.posts[key];
+      if (!p) return;
+      for (const r of results) if (r && r.id && r.rank) p.sent[r.id] = { rank: r.rank, of: r.of };
+      this._saveBoards(b);
     },
   };
 })();
@@ -2722,6 +2914,7 @@ function startGame() {
     // instead of the full shuffled pool. "Name 10 a day to build up" vs the
     // open-ended "name as many as you can" of the other identify modes.
     dailyTarget = getDailyCountries();
+    dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight UTC
     dailyOutcomes = [];
     strictQueue = dailyTarget.filter(c => c.feat);
     modeTotal = strictQueue.length;
@@ -2870,6 +3063,10 @@ function endGame() {
     shareDailyBtn.style.display = '';
     shareDailyBtn.onclick = () => shareDaily(count, modeTotal, num, timeText, dailyData);
     renderDailyRecap();
+    submitDailyToBoards({
+      kind: DAILY_KIND, day: dailyStartNum, score: count, total: modeTotal, ms: elapsed * 1000,
+      points: dailyIdPoints(count, dailyOutcomes.filter(o => o.result === 'perfect').length),
+    });
 
   } else if (currentMode === 'kids') {
     const elapsed = (Date.now() - sessionStart) / 1000;
@@ -2915,6 +3112,8 @@ function endGame() {
     shareDailyBtn.style.display = 'none';
   }
 
+  if (currentMode !== 'daily') document.getElementById('end-boards').style.display = 'none';
+  document.getElementById('end-boards-btn').style.display = currentMode === 'daily' ? '' : 'none';
   document.getElementById('end-headline').textContent = headline;
   document.getElementById('end-count').textContent = countText;
   document.getElementById('end-time').textContent = timeText;
@@ -3273,6 +3472,390 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+// ═══════════════════════════════════════════════════════════════
+// DAILY FRIEND BOARDS
+// ═══════════════════════════════════════════════════════════════
+// One Daily score per day, ranked on every board you're in plus the world
+// board: 1st in the family, 5th at work, 100th in the world. Server is
+// worker/boards.js; the model is written up at the top of src/boards.js.
+//
+// Interface for whatever mode drives the Daily: call submitDailyToBoards()
+// once at the end of a run. A replay is fine; the first run of the day stands.
+
+// ── Mirror of src/boards.js (tests live there) ──────────────────────
+const BOARD_WORLD = 'world';
+const BOARD_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function boardCleanCode(raw) {
+  let s = String(raw || '').trim();
+  const m = s.match(/[?&]join=([^&#\s]+)/i);
+  if (m) s = m[1];
+  s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (s === BOARD_WORLD.toUpperCase()) return BOARD_WORLD;
+  if (s.length !== 6) return null;
+  for (const ch of s) if (!BOARD_CODE_ALPHABET.includes(ch)) return null;
+  return s;
+}
+function boardMakeMember(rand = Math.random) {
+  let s = String.fromCharCode(97 + Math.floor(rand() * 26));
+  while (s.length < 16) s += Math.floor(rand() * 36).toString(36);
+  return s;
+}
+function boardCleanText(raw, max) {
+  return String(raw || '')
+    .replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+    .trim();
+}
+const boardCleanName = (raw) => boardCleanText(raw, 14);
+const boardCleanBoardName = (raw) => boardCleanText(raw, 24);
+function dailyIdPoints(named, perfect) { return named * 100 + perfect; }
+function ordinal(n) {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+}
+// ── end mirror ──────────────────────────────────────────────────────
+
+const DAILY_KIND = 'id10';          // today's Daily: 10 countries, identify
+const BOARDS_URL = `${API_ORIGIN}/api/boards`;
+let boardsReturnTo = 'start';
+let boardsDayOffset = 0;
+let boardsFormMode = null;          // 'create' | 'join' | 'name'
+let boardsJoinPending = null;       // { id, name } from an invite link
+let boardsSending = false;
+let boardsLastSendFailed = false;
+const boardCache = {};              // "<id>:<day>:<kind>" -> { data, at }
+const BOARD_CACHE_MS = 30 * 1000;
+
+const boardPostKey = (day, kind) => `${day}:${kind}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function boardsApi(method, params) {
+  try {
+    const res = method === 'GET'
+      ? await fetch(`${BOARDS_URL}?${new URLSearchParams(params)}`)
+      : await fetch(BOARDS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } catch { return { ok: false, status: 0, data: {} }; }
+}
+
+// Called once at the end of a Daily run. Records the result locally (first
+// of the day stands), then posts it to every board not yet told.
+function submitDailyToBoards({ kind = DAILY_KIND, day = getDailyNumber(), points, score, total, ms }) {
+  const key = boardPostKey(day, kind);
+  const fresh = !Storage.getDailyPost(key);
+  Storage.recordDailyPost(key, { points, score, total, ms });
+  renderEndBoards(key, fresh);
+  sendDailyPost(key).then(() => renderEndBoards(key, fresh));
+}
+
+// Posts a stored result to the world board and any joined board that
+// hasn't had it yet. Safe to call any time; does nothing when all are sent.
+async function sendDailyPost(key) {
+  const post = Storage.getDailyPost(key);
+  if (!post || boardsSending) return;
+  const [dayStr, kind] = key.split(':');
+  const day = parseInt(dayStr, 10);
+  if (day < getDailyNumber() - 1) return;   // server only takes today and yesterday
+  let st = Storage.getBoards();
+  if (!st.world) { Storage.setWorldMember(boardMakeMember()); st = Storage.getBoards(); }
+  const targets = [{ id: BOARD_WORLD, member: st.world }, ...st.list.map(b => ({ id: b.id, member: b.member }))]
+    .filter(b => !post.sent[b.id]);
+  if (!targets.length) return;
+  boardsSending = true;
+  const r = await boardsApi('POST', {
+    op: 'submit', day, kind, name: st.name,
+    points: post.points, score: post.score, total: post.total, ms: post.ms,
+    boards: targets,
+  });
+  boardsSending = false;
+  boardsLastSendFailed = !r.ok;
+  if (r.ok && Array.isArray(r.data.results)) {
+    Storage.markDailyPostSent(key, r.data.results);
+    for (const t of targets) delete boardCache[`${t.id}:${day}:${kind}`];
+  }
+}
+
+function renderEndBoards(key, fresh) {
+  const box = document.getElementById('end-boards');
+  const post = Storage.getDailyPost(key);
+  if (!post) { box.style.display = 'none'; return; }
+  const st = Storage.getBoards();
+  const rows = [{ id: BOARD_WORLD, name: '🌍 World' }, ...st.list];
+  let html = rows.map(b => {
+    const s = post.sent[b.id];
+    const right = s ? `${ordinal(s.rank)} of ${s.of.toLocaleString()}` : (boardsSending ? '…' : '—');
+    return `<div class="end-board-row"><span>${esc(b.name)}</span><b>${right}</b></div>`;
+  }).join('');
+  const notes = [];
+  if (!fresh) notes.push(`YOUR FIRST RUN TODAY COUNTS · ${post.score}/${post.total}`);
+  if (boardsLastSendFailed && rows.some(b => !post.sent[b.id])) notes.push('OFFLINE? WILL POST NEXT TIME');
+  if (!st.list.length) notes.push('START A BOARD AND SEND THE LINK TO FAMILY OR FRIENDS');
+  if (notes.length) html += notes.map(n => `<div class="end-board-note">${n}</div>`).join('');
+  box.innerHTML = html;
+  box.style.display = 'block';
+}
+
+// Retry anything that didn't make it (offline at the end of a run), today
+// and yesterday. Quiet; runs at boot and when the boards screen opens.
+async function retryDailyPosts() {
+  const today = getDailyNumber();
+  for (const d of [today - 1, today]) {
+    const key = boardPostKey(d, DAILY_KIND);
+    if (Storage.getDailyPost(key)) await sendDailyPost(key);
+  }
+}
+
+// ── Screen ─────────────────────────────────────────────────────────
+function openBoards(from) {
+  boardsReturnTo = from || 'start';
+  if (from === 'start') hideStartMenu();
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('boards-screen').style.display = 'flex';
+  boardsSetDay(0);
+  retryDailyPosts().then(renderBoards);
+}
+
+function closeBoards() {
+  boardsFormClose();
+  document.getElementById('boards-screen').style.display = 'none';
+  if (boardsReturnTo === 'end') document.getElementById('end-screen').style.display = 'flex';
+  else showStartMenu();
+}
+
+function boardsSetDay(offset) {
+  boardsDayOffset = offset;
+  document.querySelectorAll('#boards-day-tabs .lb-tab').forEach(t =>
+    t.classList.toggle('lb-tab-active', Number(t.dataset.bday) === offset));
+  renderBoards();
+}
+
+async function fetchBoard(id, member, day) {
+  const ck = `${id}:${day}:${DAILY_KIND}`;
+  const c = boardCache[ck];
+  if (c && Date.now() - c.at < BOARD_CACHE_MS) return c.data;
+  const r = await boardsApi('GET', { op: 'board', id, day, kind: DAILY_KIND, me: member || '' });
+  const data = r.ok ? r.data : { error: r.status === 404 ? 'gone' : 'offline' };
+  if (r.ok) boardCache[ck] = { data, at: Date.now() };
+  return data;
+}
+
+function boardCardHtml(b, data, post, day) {
+  const isWorld = b.id === BOARD_WORLD;
+  let rank;
+  if (data.error) rank = `<span class="board-rank muted">${data.error === 'gone' ? 'BOARD NOT FOUND' : 'OFFLINE'}</span>`;
+  else if (data.rank) rank = `<span class="board-rank">${ordinal(data.rank)} of ${data.of.toLocaleString()}</span>`;
+  else rank = `<span class="board-rank muted">${data.of ? `${data.of.toLocaleString()} PLAYED` : ''}</span>`;
+
+  let rows = '';
+  if (!data.error) {
+    const shown = isWorld ? data.entries.slice(0, 10) : data.entries;
+    const row = (e) => `<div class="board-row${e.me ? ' lb-row-mine' : ''}">
+        <div class="lb-rank">#${e.rank}</div>
+        <div class="lb-initials">${esc(e.name)}${e.me ? '<span class="lb-you">YOU</span>' : ''}</div>
+        <div class="lb-score">${e.score ?? '—'}/${e.total ?? '—'}</div>
+        <div class="lb-date">${e.ms != null ? fmt(e.ms / 1000) : ''}</div>
+      </div>`;
+    rows = shown.map(row).join('');
+    // On the world board you're usually far below the top 10. Show your row anyway.
+    if (data.rank && data.rank > shown.length && post) {
+      rows += `<div class="board-row gap">⋮</div>` + row({
+        rank: data.rank, name: worldInitialsOf(Storage.getBoards().name), me: true,
+        score: post.score, total: post.total, ms: post.ms,
+      });
+    }
+    if (!shown.length) {
+      rows = `<div class="board-empty">${boardsDayOffset === 0
+        ? 'NOBODY HAS PLAYED TODAY YET'
+        : 'NOBODY PLAYED YESTERDAY'}</div>`;
+    }
+  }
+  const foot = isWorld ? '' : `<div class="board-foot">
+      <span class="board-code">CODE ${esc(b.id)}</span>
+      <button class="board-btn go" onclick="boardsInvite('${b.id}')">INVITE</button>
+      <button class="board-btn" onclick="boardsLeave('${b.id}', this)">LEAVE</button>
+    </div>`;
+  return `<div class="board-card">
+    <div class="board-head"><span class="board-name">${isWorld ? '🌍 WORLD' : esc(b.name)}</span>${rank}</div>
+    ${rows}${foot}</div>`;
+}
+
+function worldInitialsOf(name) {
+  return String(name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || '???';
+}
+
+let boardsRenderSeq = 0;
+async function renderBoards() {
+  const seq = ++boardsRenderSeq;
+  const list = document.getElementById('boards-list');
+  const st = Storage.getBoards();
+  const day = getDailyNumber() - boardsDayOffset;
+  const post = Storage.getDailyPost(boardPostKey(day, DAILY_KIND));
+  document.getElementById('boards-sub').textContent = `DAILY #${day} · ` + (post
+    ? `YOU: ${post.score}/${post.total} IN ${fmt(post.ms / 1000)}`
+    : boardsDayOffset === 0 ? 'PLAY TODAY\'S DAILY TO POST A SCORE' : 'YOU DIDN\'T PLAY');
+  document.getElementById('boards-name-note').innerHTML = st.name
+    ? `PLAYING AS ${esc(st.name.toUpperCase())} · <a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">CHANGE</a>`
+    : '';
+
+  const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
+  if (!list.children.length) list.innerHTML = '<div class="board-empty">LOADING…</div>';
+  const datas = await Promise.all(boards.map(b => fetchBoard(b.id, b.member, day)));
+  if (seq !== boardsRenderSeq) return;   // a newer render (tab flip) won
+  // Private boards first: they're the point. World last.
+  const cards = boards.map((b, i) => [b, datas[i]]);
+  cards.push(cards.shift());
+  let html = cards.map(([b, d]) => boardCardHtml(b, d, post, day)).join('');
+  if (!st.list.length) {
+    html = `<div class="board-card"><div class="board-empty" style="font-style:normal">
+      MAKE A BOARD FOR YOUR FAMILY, YOUR OFFICE, YOUR GROUP CHAT.<br>
+      EVERYONE PLAYS THE SAME 10 COUNTRIES EACH DAY.<br>YOUR ONE SCORE COUNTS ON EVERY BOARD YOU'RE IN.
+    </div></div>` + html;
+  }
+  list.innerHTML = html;
+}
+
+// ── Create / join / rename ─────────────────────────────────────────
+function boardsFormOpen(mode, prefill) {
+  boardsFormMode = mode;
+  boardsJoinPending = mode === 'join' && prefill && prefill.id ? prefill : null;
+  const st = Storage.getBoards();
+  const a = document.getElementById('boards-form-a');
+  const b = document.getElementById('boards-form-b');
+  const needName = mode === 'name' || !st.name;
+  const cfg = {
+    create: ['NEW BOARD', 'BOARD NAME (E.G. CHEUNG FAMILY)', 24, 'CREATE'],
+    join:   [prefill && prefill.name ? `JOIN “${prefill.name.toUpperCase()}”?` : 'JOIN A BOARD', 'BOARD CODE', 40, 'JOIN'],
+    name:   ['YOUR NAME', null, 0, 'SAVE'],
+  }[mode];
+  document.getElementById('boards-form-title').textContent = cfg[0];
+  const showA = mode !== 'name' && !(mode === 'join' && prefill && prefill.id);
+  document.getElementById('boards-form-a-label').textContent = cfg[1] || '';
+  document.getElementById('boards-form-a-label').style.display = showA ? '' : 'none';
+  a.style.display = showA ? '' : 'none';
+  a.maxLength = cfg[2] || 40;
+  a.value = prefill && prefill.id ? prefill.id : '';
+  document.getElementById('boards-form-b-label').style.display = needName ? '' : 'none';
+  b.style.display = needName ? '' : 'none';
+  b.value = st.name;
+  document.getElementById('boards-form-ok').textContent = cfg[3];
+  document.getElementById('boards-form').style.display = 'flex';
+  document.getElementById('boards-actions').style.display = 'none';
+  setTimeout(() => (showA ? a : b).focus(), 50);
+}
+
+function boardsFormClose() {
+  boardsFormMode = null;
+  boardsJoinPending = null;
+  document.getElementById('boards-form').style.display = 'none';
+  document.getElementById('boards-actions').style.display = '';
+}
+
+async function boardsFormSubmit() {
+  const mode = boardsFormMode;
+  const a = document.getElementById('boards-form-a').value;
+  const bEl = document.getElementById('boards-form-b');
+  if (bEl.style.display !== 'none') {
+    const name = boardCleanName(bEl.value);
+    if (!name) { toast('PICK A NAME YOUR FRIENDS WILL KNOW'); bEl.focus(); return; }
+    Storage.setBoardName(name);
+  }
+  if (mode === 'name') { boardsFormClose(); renderBoards(); return; }
+
+  const ok = document.getElementById('boards-form-ok');
+  ok.disabled = true;
+  try {
+    if (mode === 'create') {
+      const name = boardCleanBoardName(a);
+      if (!name) { toast('NAME THE BOARD'); return; }
+      const r = await boardsApi('POST', { op: 'create', name });
+      if (!r.ok) { toast(r.status ? 'COULD NOT CREATE BOARD' : 'OFFLINE · TRY AGAIN'); return; }
+      Storage.addBoard(r.data.id, r.data.name, boardMakeMember());
+      boardsFormClose();
+      await retryDailyPosts();
+      renderBoards();
+      boardsInvite(r.data.id);
+    } else if (mode === 'join') {
+      const id = boardsJoinPending ? boardsJoinPending.id : boardCleanCode(a);
+      if (!id || id === BOARD_WORLD) { toast('THAT CODE LOOKS WRONG'); return; }
+      await boardsJoin(id);
+    }
+  } finally { ok.disabled = false; }
+}
+
+async function boardsJoin(id) {
+  const st = Storage.getBoards();
+  if (st.list.some(b => b.id === id)) { boardsFormClose(); toast('ALREADY ON THAT BOARD'); return; }
+  if (st.list.length >= 12) { toast('12 BOARDS MAX · LEAVE ONE FIRST'); return; }
+  const r = await boardsApi('GET', { op: 'meta', id });
+  if (!r.ok) { toast(r.status === 404 ? 'NO BOARD WITH THAT CODE' : 'OFFLINE · TRY AGAIN'); return; }
+  Storage.addBoard(id, r.data.name, boardMakeMember());
+  boardsFormClose();
+  toast(`JOINED ${r.data.name.toUpperCase()}`);
+  await retryDailyPosts();   // already played today? post it to the new board
+  renderBoards();
+}
+
+function boardsLeave(id, btn) {
+  const b = Storage.getBoards().list.find(x => x.id === id);
+  if (!b) return;
+  // Two taps, no confirm() dialog: first tap arms, second within 3s leaves.
+  if (btn && !btn.dataset.armed) {
+    btn.dataset.armed = '1'; btn.textContent = 'SURE?';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = 'LEAVE'; } }, 3000);
+    return;
+  }
+  Storage.removeBoard(id);
+  toast(`LEFT ${b.name.toUpperCase()}`);
+  renderBoards();
+}
+
+async function boardsInvite(id) {
+  const b = Storage.getBoards().list.find(x => x.id === id);
+  if (!b) return;
+  const url = `${SHARE_URL}?join=${id}`;
+  const text = `Join my Global Recall board “${b.name}”. Same 10 countries for everyone each day, see who wins.`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Global Recall', text, url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('INVITE LINK COPIED!'); }
+  catch { toast(`CODE: ${id}`); }
+}
+
+// Boot: an invite link (?join=CODE) opens the join form; then retry any
+// result that didn't post last time.
+async function boardsOnBoot() {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('join');
+  if (raw != null) {
+    params.delete('join');
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
+    const id = boardCleanCode(raw);
+    if (id && id !== BOARD_WORLD) {
+      openBoards('start');
+      if (Storage.getBoards().list.some(b => b.id === id)) { toast('ALREADY ON THAT BOARD'); }
+      else {
+        const r = await boardsApi('GET', { op: 'meta', id });
+        if (r.ok) boardsFormOpen('join', { id, name: r.data.name });
+        else toast(r.status === 404 ? 'THAT INVITE LINK HAS EXPIRED' : 'OFFLINE · OPEN THE LINK AGAIN LATER');
+      }
+    }
+  }
+  retryDailyPosts();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  ['boards-form-a', 'boards-form-b'].forEach(idx => {
+    const el = document.getElementById(idx);
+    if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); boardsFormSubmit(); } });
+  });
+});
+
 function resetGame() {
   document.getElementById('end-screen').style.display = 'none';
   document.getElementById('initials-prompt').style.display = 'none';
@@ -3309,6 +3892,7 @@ function goHome() {
   document.getElementById('end-screen').style.display = 'none';
   document.getElementById('initials-prompt').style.display = 'none';
   document.getElementById('leaderboard-screen').style.display = 'none';
+  document.getElementById('boards-screen').style.display = 'none';
   document.getElementById('chip-strip').innerHTML = '';
   showStartMenu();
 }
@@ -4052,6 +4636,7 @@ async function boot() {
   const tag = document.getElementById('menu-build-tag');
   if (tag) tag.textContent = 'BUILD ' + BUILD_VERSION;
   showStartMenu();
+  boardsOnBoot();
   setTimeout(showInstallBanner, 2000);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }

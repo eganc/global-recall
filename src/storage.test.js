@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createStorage, SCHEMA_VERSION, STORAGE_KEYS, localDayNumber } from './storage.js';
+import { createStorage, SCHEMA_VERSION, STORAGE_KEYS, localDayNumber, BOARDS_CAP } from './storage.js';
 
 // Build a fresh in-memory store, optionally pre-seeded with raw key/value pairs
 // to simulate a returning user with v0 (unstamped) data.
@@ -418,5 +418,57 @@ describe('my scores (private self-identification)', () => {
     // Most recent survive; the very first ones were trimmed.
     expect(s.isMyScore('sprint', 'AAA', 319, 1700000000319)).toBe(true);
     expect(s.isMyScore('sprint', 'AAA', 0, 1700000000000)).toBe(false);
+  });
+});
+
+describe('daily friend boards', () => {
+  it('starts empty and needs no migration', () => {
+    const s = createStorage();
+    expect(s.getBoards()).toEqual({ name: '', world: null, list: [], posts: {} });
+    expect(s.getSchemaVersion()).toBe(SCHEMA_VERSION);
+  });
+
+  it('survives a corrupt blob', () => {
+    const mem = new Map([['gr_boards', '{not json']]);
+    const s = createStorage({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) });
+    expect(s.getBoards().list).toEqual([]);
+  });
+
+  it('joins boards once each, up to the cap', () => {
+    const s = createStorage();
+    expect(s.addBoard('ABCDEF', 'Family', 'a000000000000000')).toBe(true);
+    expect(s.addBoard('ABCDEF', 'Family', 'b000000000000000')).toBe(false);
+    for (let i = 1; i < BOARDS_CAP; i++) s.addBoard(`B${i}`, `b${i}`, 'c000000000000000');
+    expect(s.getBoards().list).toHaveLength(BOARDS_CAP);
+    expect(s.addBoard('ZZZZZZ', 'one too many', 'd000000000000000')).toBe(false);
+    expect(s.getBoards().list[0].member).toBe('a000000000000000');
+  });
+
+  it('first post of the day stands, and sent ranks are recorded', () => {
+    const s = createStorage();
+    s.addBoard('ABCDEF', 'Family', 'a000000000000000');
+    const p = s.recordDailyPost('200:id10', { points: 905, score: 9, total: 10, ms: 1234.5 });
+    expect(p.ms).toBe(1234);
+    const again = s.recordDailyPost('200:id10', { points: 1000, score: 10, total: 10, ms: 1 });
+    expect(again.points).toBe(905);
+    s.markDailyPostSent('200:id10', [{ id: 'world', rank: 40, of: 300 }, { id: 'ABCDEF', rank: 1, of: 4 }, { id: 'X', error: 'no-board' }]);
+    expect(s.getDailyPost('200:id10').sent).toEqual({ world: { rank: 40, of: 300 }, ABCDEF: { rank: 1, of: 4 } });
+    s.removeBoard('ABCDEF');
+    expect(s.getBoards().list).toEqual([]);
+    expect(s.getDailyPost('200:id10').sent).toEqual({ world: { rank: 40, of: 300 } });
+  });
+
+  it('keeps only the newest week of posts', () => {
+    const s = createStorage();
+    for (let d = 1; d <= 10; d++) s.recordDailyPost(`${d}:id10`, { points: d, score: 0, total: 10, ms: 0 });
+    const keys = Object.keys(s.getBoards().posts).map(k => parseInt(k, 10)).sort((a, b) => a - b);
+    expect(keys).toEqual([4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('remembers the name and world token', () => {
+    const s = createStorage();
+    s.setBoardName('Dad');
+    s.setWorldMember('w000000000000000');
+    expect(s.getBoards()).toMatchObject({ name: 'Dad', world: 'w000000000000000' });
   });
 });

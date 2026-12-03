@@ -31,12 +31,17 @@ export const STORAGE_KEYS = Object.freeze({
   liteMode:         'gr_lite_mode',
   leaderboard:      'gr_leaderboard',
   myScores:         'gr_my_scores',
+  boards:           'gr_boards',
 });
 
 // Per-mode leaderboard: { sprint: Entry[], strict: Entry[] }
 // Entry: { initials: 'AAA', score: number, ts: number }
 // Cap at 100 per mode (oldest-lowest evicted), shared across the device.
 export const LEADERBOARD_CAP = 100;
+
+// Friend boards one device can be in, and how many days of posts to keep.
+export const BOARDS_CAP = 12;
+export const POSTS_KEEP = 7;
 
 // Migrations are keyed by the version they UPGRADE TO. To go from v(N-1) to
 // vN, run migrations[N]. Add new entries here when the schema changes; never
@@ -288,6 +293,67 @@ export function createStorage(store) {
       const s = Number(score) | 0;
       return this.getMyScores().some(m =>
         m.mode === mode && m.initials === initials && m.score === s && m.ts === ts);
+    },
+
+    // ── Daily friend boards ─────────────────────────────────────────────
+    // Shape: { name, world, list: [{ id, name, member }], posts: { [key]: Post } }
+    //   name   the display name this device posts under ('' until chosen)
+    //   world  this device's member token on the world board (null until first post)
+    //   list   private boards joined, each with its own member token
+    //   posts  keyed "<dailyNumber>:<kind>". Post = { points, score, total, ms,
+    //          sent: { [boardId]: { rank, of } } }. The first post for a key
+    //          stands, same as the server. Only the newest POSTS_KEEP are kept.
+    // No migration: the key is new and every read falls back to the empty shape.
+    getBoards() {
+      const b = readJSON(store, STORAGE_KEYS.boards, null) || {};
+      return {
+        name:  typeof b.name === 'string' ? b.name : '',
+        world: typeof b.world === 'string' ? b.world : null,
+        list:  Array.isArray(b.list) ? b.list : [],
+        posts: b.posts && typeof b.posts === 'object' ? b.posts : {},
+      };
+    },
+    _saveBoards(b) { writeJSON(store, STORAGE_KEYS.boards, b); },
+    setBoardName(name) {
+      const b = this.getBoards(); b.name = String(name || ''); this._saveBoards(b);
+    },
+    setWorldMember(member) {
+      const b = this.getBoards(); b.world = member; this._saveBoards(b);
+    },
+    // Returns false when already joined or at the cap.
+    addBoard(id, name, member) {
+      const b = this.getBoards();
+      if (b.list.some(x => x.id === id) || b.list.length >= BOARDS_CAP) return false;
+      b.list.push({ id, name: String(name || ''), member });
+      this._saveBoards(b);
+      return true;
+    },
+    removeBoard(id) {
+      const b = this.getBoards();
+      b.list = b.list.filter(x => x.id !== id);
+      for (const p of Object.values(b.posts)) if (p && p.sent) delete p.sent[id];
+      this._saveBoards(b);
+    },
+    getDailyPost(key) {
+      return this.getBoards().posts[key] || null;
+    },
+    // Records today's board result if there isn't one yet. Returns the post
+    // that stands (the existing one on a replay).
+    recordDailyPost(key, { points, score, total, ms }) {
+      const b = this.getBoards();
+      if (b.posts[key]) return b.posts[key];
+      b.posts[key] = { points, score, total, ms: Math.floor(ms), sent: {} };
+      const keys = Object.keys(b.posts).sort((x, y) => parseInt(y, 10) - parseInt(x, 10));
+      for (const k of keys.slice(POSTS_KEEP)) delete b.posts[k];
+      this._saveBoards(b);
+      return b.posts[key];
+    },
+    markDailyPostSent(key, results) {
+      const b = this.getBoards();
+      const p = b.posts[key];
+      if (!p) return;
+      for (const r of results) if (r && r.id && r.rank) p.sent[r.id] = { rank: r.rank, of: r.of };
+      this._saveBoards(b);
     },
 
     // ── Install-banner snooze ──────────────────────────────────────────
