@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "global-recall",
-      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_id": "cb1f6660-ae6c-4a4c-a256-ce6379267a67",
       "migrations_dir": "migrations"
     }
   ],
@@ -28,7 +28,7 @@
       {
         "binding": "DB",
         "database_name": "global-recall-preview",
-        "database_id": "00000000-0000-0000-0000-000000000002",
+        "database_id": "593e0b4b-351c-420d-be9a-4ae08027100b",
         "migrations_dir": "migrations"
       }
     ]
