@@ -5,6 +5,18 @@
   "name": "global-recall",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // Keep these on: wrangler turns workers.dev and per-PR preview URLs off
+  // whenever routes are set and these aren't.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Production hostnames. Custom domains, so Cloudflare owns their DNS records
+  // and certificates. globalrecall.themillrace.ca stays because the native
+  // shells call it for /api/leaderboard.
+  "routes": [
+    { "pattern": "globalrecall.app", "custom_domain": true },
+    { "pattern": "www.globalrecall.app", "custom_domain": true },
+    { "pattern": "globalrecall.themillrace.ca", "custom_domain": true }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

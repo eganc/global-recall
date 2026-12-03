@@ -36,7 +36,7 @@ after bumping the version in `android/app/build.gradle` for any future release.)
 - **Does your app collect or share any of the required user data types?**
   → **Yes** (the leaderboard submission collects a small amount).
 - **Is all of the user data collected by your app encrypted in transit?**
-  → **Yes** (HTTPS to the Vercel/Upstash endpoint).
+  → **Yes** (HTTPS to the leaderboard endpoint on Cloudflare).
 - **Do you provide a way for users to request that their data is deleted?**
   → The leaderboard stores no identifier tying a row to a person, so there's no
     per-user delete. Answer **No** to "can users request deletion," and in the

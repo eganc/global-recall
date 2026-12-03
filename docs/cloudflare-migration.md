@@ -1,7 +1,7 @@
 # Moving hosting from Vercel to Cloudflare Workers
 
-Status: code is in (`worker/`, `wrangler.jsonc`, `.assetsignore`, `migrations/`). Vercel is still
-serving production until the DNS cutover below. Delete this file once step 7 is done.
+Status: done 2026-12-03. Kept as the record of what moved and why. The Vercel project
+is disconnected but not deleted.
 
 ## Why
 
@@ -41,7 +41,7 @@ string.
    doesn't read `previews.d1_databases` for migrations, so the preview database has its
    own small config in `migrations/preview.wrangler.jsonc`.) Done for `0001` on
    2026-12-03.
-3. **Copy the board.** `node scripts/copy-leaderboard.mjs > /tmp/board.sql` then
+3. **Copy the board.** `node scripts/copy-leaderboard.mjs <old origin> > /tmp/board.sql` then
    `npx wrangler d1 execute global-recall --remote --file /tmp/board.sql`. It reads the
    public GET on the Vercel deployment, so no Upstash token is needed. It skips rows it
    already has, so run it again right after the DNS cutover to pick up scores posted in
@@ -56,15 +56,15 @@ string.
    a comment, on the `global-recall-preview` database. Builds don't run D1 migrations:
    when a PR adds one, run `npm run db:migrate` before merging. `.github/workflows/ci.yml`
    only runs the tests.
-6. **DNS cutover (production, needs a go-ahead).** Both `globalrecall.app` and
+6. **DNS cutover.** Both `globalrecall.app` and
    `themillrace.ca` are zones in the same Cloudflare account, so all three hosts can be
    Worker custom domains: `globalrecall.app`, `www.globalrecall.app` and
    `globalrecall.themillrace.ca`, as `routes` entries with `"custom_domain": true` in
    `wrangler.jsonc` or from the dashboard. Cloudflare refuses a custom domain while a
    conflicting A/CNAME record exists, so the Vercel records come out first, a minute or
-   so of downtime. Then re-run step 3.
-7. **Retire Vercel.** Once production has run on the Worker for a few days: disconnect
-   the Vercel Git integration, delete `vercel.json`, `api/`, and the `@upstash/redis`
-   dependency, remove the Upstash integration in Vercel, and drop the Vercel line from
-   CLAUDE.md. Point `API_ORIGIN` in `play.html` at `https://globalrecall.app` before the
-   first store submission (and bump `sw.js`).
+   so of downtime.
+7. **Retire Vercel.** `vercel.json`, `api/` and `@upstash/redis` are gone from the repo,
+   the hostnames are `routes` in `wrangler.jsonc`, and the Vercel project's Git
+   connection is off so it stops building PRs. Still to do: point `API_ORIGIN` in
+   `play.html` at `https://globalrecall.app` before the first store submission (and bump
+   `sw.js`).
