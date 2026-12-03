@@ -1,0 +1,49 @@
+// Cloudflare Worker for globalrecall.app. worker/index.js has the routing;
+// .assetsignore decides which files in the repo get served.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "global-recall",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  // Keep these on: wrangler turns workers.dev and per-PR preview URLs off
+  // whenever routes are set and these aren't.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Production hostnames. Custom domains, so Cloudflare owns their DNS records
+  // and certificates. globalrecall.themillrace.ca stays because the native
+  // shells call it for /api/leaderboard.
+  "routes": [
+    { "pattern": "globalrecall.app", "custom_domain": true },
+    { "pattern": "www.globalrecall.app", "custom_domain": true },
+    { "pattern": "globalrecall.themillrace.ca", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  // The global leaderboard. Schema lives in migrations/; `npm run db:migrate`
+  // applies new ones to this and the preview database.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "global-recall",
+      "database_id": "cb1f6660-ae6c-4a4c-a256-ce6379267a67",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Per-branch previews (Workers Builds posts the URL on each PR). They get
+  // their own database so test scores never land on the real board.
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "global-recall-preview",
+        "database_id": "593e0b4b-351c-420d-be9a-4ae08027100b",
+        "migrations_dir": "migrations"
+      }
+    ]
+  },
+  "observability": { "enabled": true }
+}
