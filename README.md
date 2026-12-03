@@ -59,8 +59,9 @@ it but a colour palette.
 - Service worker for offline support
 - Vitest for unit tests on the matching and storage logic (`npm test`)
 - [Capacitor](https://capacitorjs.com/) wraps the same files for the iOS and Android builds
-- Deployed on Vercel. The one server-side piece is a leaderboard function backed by
-  Upstash Redis — it stores three initials and a score, nothing else.
+- Hosted on a Cloudflare Worker (`worker/`), which serves the static files and the one
+  server-side piece: a leaderboard in Cloudflare D1 that stores three initials and a
+  score, nothing else.
 
 To run locally:
 
@@ -69,7 +70,8 @@ npx serve .
 ```
 
 That serves the landing page at `/` and the game at `/play.html`. For the real `/play`
-route and the leaderboard function, use `npx vercel dev` instead.
+route and the leaderboard, use `npx wrangler dev` instead, after creating the local
+database once with `npm run db:migrate:local`.
 
 ---
 
