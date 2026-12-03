@@ -420,3 +420,42 @@ describe('my scores (private self-identification)', () => {
     expect(s.isMyScore('sprint', 'AAA', 0, 1700000000000)).toBe(false);
   });
 });
+
+describe('pin drop records', () => {
+  it('tracks best and run count', () => {
+    const s = createStorage(makeStore());
+    expect(s.savePinDropRun(3100)).toEqual({ isPB: true, prev: 0 });
+    expect(s.savePinDropRun(2800)).toEqual({ isPB: false, prev: 3100 });
+    expect(s.getRecs().pin_drop).toEqual({ best: 3100, runs: 2 });
+  });
+  it('leaves the Name All record alone', () => {
+    const s = createStorage(makeStore());
+    s.saveNameAllRun(120, 900);
+    s.savePinDropRun(4000);
+    expect(s.getRecs().name_all.best).toBe(120);
+  });
+});
+
+describe('name all save (play in chunks)', () => {
+  it('has nothing to resume on a fresh store', () => {
+    expect(createStorage(makeStore()).getNameAllSave()).toBe(null);
+  });
+  it('round-trips progress and clears it', () => {
+    const store = makeStore();
+    const s = createStorage(store);
+    s.saveNameAllProgress(['France', 'Chad'], [3.1, 9.4], 42, 1000);
+    expect(s.getNameAllSave()).toEqual({
+      named: ['France', 'Chad'], timestamps: [3.1, 9.4], elapsed: 42, savedAt: 1000,
+    });
+    s.clearNameAllSave();
+    expect(s.getNameAllSave()).toBe(null);
+    expect(store._mem.has(STORAGE_KEYS.nameAllSave)).toBe(false);
+  });
+  it('treats an empty or corrupt save as nothing to resume', () => {
+    expect(createStorage(makeStore({ gr_nameall_save: '{"named":[]}' })).getNameAllSave()).toBe(null);
+    expect(createStorage(makeStore({ gr_nameall_save: 'not json' })).getNameAllSave()).toBe(null);
+  });
+  it('does not bump the schema version', () => {
+    expect(SCHEMA_VERSION).toBe(3);
+  });
+});
