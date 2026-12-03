@@ -31,8 +31,9 @@ say so with the concrete reason and ask before doing it.
   `POST /api/leaderboard` (`worker/leaderboard.js`, on Cloudflare D1; schema in
   `migrations/`). The server stores only `{initials, score, mode, ts}`. The local board
   must keep working when the global one is unreachable.
-- Hosting: a Cloudflare Worker (`wrangler.jsonc`, `worker/`), deployed from `main` by
-  Workers Builds, with a preview per PR on its own D1 database. Mid-move from Vercel
+- Hosting: a Cloudflare Worker (`wrangler.jsonc`, `worker/`). GitHub Actions deploys
+  `main` (`ci.yml`) and gives each PR a preview on the separate `global-recall-staging`
+  Worker and its own D1 database (`preview.yml`). Mid-move from Vercel
   until the DNS cutover in `docs/cloudflare-migration.md`. `globalrecall.app` is
   canonical. `globalrecall.themillrace.ca` is what the native shells call for
   `/api/leaderboard`, so don't retire it.

@@ -18,7 +18,7 @@ money. Nothing the game does depends on Vercel specifically.
 | `www.globalrecall.app` 308 to apex        | top of `worker/index.js`                             |
 | no-cache headers on HTML, `sw.js`, etc.   | `cacheControlFor()` in `worker/index.js`             |
 | `api/leaderboard.js` on Upstash Redis     | `worker/leaderboard.js` on D1, same API contract     |
-| per-PR preview deploys                    | Workers Builds + Worker Previews, own D1 database    |
+| per-PR preview deploys                    | `.github/workflows/preview.yml`, staging Worker + DB |
 
 One change in behaviour: Vercel served every file in the repo, including `ios/`,
 `android/`, `docs/` and `CLAUDE.md`. The Worker serves only the allow-list. If you add
@@ -37,9 +37,8 @@ string.
 
 1. **Databases.** `npx wrangler d1 create global-recall` and
    `npx wrangler d1 create global-recall-preview`; their ids go in `wrangler.jsonc`.
-2. **Schema.** `npm run db:migrate` applies new migrations to both databases. (Wrangler
-   doesn't read `previews.d1_databases` for migrations, so the preview database has its
-   own small config in `migrations/preview.wrangler.jsonc`.) Done for `0001` on
+2. **Schema.** `npm run db:migrate` applies new migrations to both databases by hand. CI
+   also does it on every deploy, so this is only for one-offs. Done for `0001` on
    2026-12-03.
 3. **Copy the board.** `node scripts/copy-leaderboard.mjs > /tmp/board.sql` then
    `npx wrangler d1 execute global-recall --remote --file /tmp/board.sql`. It reads the
@@ -51,10 +50,14 @@ string.
 4. **Deploy.** `npx wrangler deploy`, then compare
    `https://global-recall.egancheung.workers.dev/api/leaderboard?mode=sprint` with
    `https://globalrecall.app/api/leaderboard?mode=sprint`.
-5. **Git integration.** Cloudflare dashboard, Workers, `global-recall`, Settings, Build:
-   connect `eganc/global-recall`, production branch `main`, deploy command
-   `npx wrangler deploy`, and tick "Enable Preview Builds" so each PR gets a preview URL
-   in a comment.
+5. **CI and previews.** Same pattern as dailies: GitHub Actions, not Cloudflare's Git
+   integration. `ci.yml` tests every PR and deploys `main` (migrations, then
+   `wrangler deploy`). `preview.yml` uploads each PR as a version of the separate
+   `global-recall-staging` Worker, aliased `pr-<N>`, bound to `global-recall-preview`,
+   and puts `https://pr-<N>-global-recall-staging.egancheung.workers.dev` in the job
+   summary. Both read a `production` GitHub environment on the repo that holds the
+   `CLOUDFLARE_API_TOKEN` secret (Workers Scripts edit + D1 edit) and the
+   `CLOUDFLARE_ACCOUNT_ID` variable.
 6. **DNS cutover (production, needs a go-ahead).** Both `globalrecall.app` and
    `themillrace.ca` are zones in the same Cloudflare account, so all three hosts can be
    Worker custom domains: `globalrecall.app`, `www.globalrecall.app` and
