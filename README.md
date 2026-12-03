@@ -71,7 +71,7 @@ npx serve .
 
 That serves the landing page at `/` and the game at `/play.html`. For the real `/play`
 route and the leaderboard, use `npx wrangler dev` instead, after creating the local
-database once with `npx wrangler d1 migrations apply global-recall --local`.
+database once with `npm run db:migrate:local`.
 
 ---
 

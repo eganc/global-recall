@@ -37,13 +37,17 @@ string.
 
 1. **Databases.** `npx wrangler d1 create global-recall` and
    `npx wrangler d1 create global-recall-preview`; their ids go in `wrangler.jsonc`.
-2. **Schema.** `npx wrangler d1 migrations apply global-recall --remote`, and the same
-   for `global-recall-preview`.
+2. **Schema.** `npm run db:migrate` applies new migrations to both databases. (Wrangler
+   doesn't read `previews.d1_databases` for migrations, so the preview database has its
+   own small config in `migrations/preview.wrangler.jsonc`.) Done for `0001` on
+   2026-12-03.
 3. **Copy the board.** `node scripts/copy-leaderboard.mjs > /tmp/board.sql` then
    `npx wrangler d1 execute global-recall --remote --file /tmp/board.sql`. It reads the
    public GET on the Vercel deployment, so no Upstash token is needed. It skips rows it
    already has, so run it again right after the DNS cutover to pick up scores posted in
-   between.
+   between. As of 2026-12-03 the Vercel leaderboard returns 500 on every read (the
+   Upstash integration shows as uninstalled), so there was nothing to copy and the D1
+   board starts empty unless that database comes back.
 4. **Deploy.** `npx wrangler deploy`, then compare
    `https://global-recall.egancheung.workers.dev/api/leaderboard?mode=sprint` with
    `https://globalrecall.app/api/leaderboard?mode=sprint`.

@@ -11,8 +11,8 @@
     "run_worker_first": true,
     "html_handling": "none"
   },
-  // The global leaderboard. Schema lives in migrations/; apply new ones with
-  // `npx wrangler d1 migrations apply global-recall --remote`.
+  // The global leaderboard. Schema lives in migrations/; `npm run db:migrate`
+  // applies new ones to this and the preview database.
   "d1_databases": [
     {
       "binding": "DB",
