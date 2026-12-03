@@ -3,6 +3,7 @@
 // Everything that used to live in vercel.json is here, in one place:
 //   - www.globalrecall.app redirects to the apex
 //   - /api/leaderboard is the leaderboard (worker/leaderboard.js)
+//   - /api/boards is the daily friend boards (worker/boards.js)
 //   - /  serves index.html (the splash), /play serves play.html (the game)
 //   - the HTML and the service worker go out with no-cache headers, so a
 //     deploy reaches people on their next load
@@ -15,6 +16,7 @@
 // .assetsignore.
 
 import { handleLeaderboard } from './leaderboard.js';
+import { handleBoards } from './boards.js';
 
 const NO_STORE = 'no-cache, no-store, must-revalidate';
 
@@ -38,6 +40,7 @@ export default {
     }
 
     if (url.pathname === '/api/leaderboard') return handleLeaderboard(request, env);
+    if (url.pathname === '/api/boards') return handleBoards(request, env);
 
     const assetUrl = new URL(url);
     if (REWRITES[url.pathname]) assetUrl.pathname = REWRITES[url.pathname];

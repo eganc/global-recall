@@ -1,4 +1,4 @@
-// Daily friend boards: the pure bits shared by api/boards.js and play.html.
+// Daily friend boards: the pure bits shared by worker/boards.js and play.html.
 //
 // The model: you play the Daily once, and that one score is ranked on every
 // board you belong to — family, work, whatever — plus the world board that

@@ -1,31 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { handleLeaderboard, cleanInitials, TOP_N } from './leaderboard.js';
 import { cacheControlFor } from './index.js';
-
-// Loaded through require because Vite's resolver drops the node: prefix on
-// newer built-ins like sqlite.
-const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
-
-// Just enough of the D1 binding API (prepare/bind/all/first/batch), backed by
-// a real in-memory SQLite with the production migration applied, so the
-// queries themselves get exercised.
-function fakeD1() {
-  const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(readFileSync(new URL('../migrations/0001_scores.sql', import.meta.url), 'utf8'));
-  // D1 takes ?1-style params; node:sqlite wants them as an object keyed by index.
-  const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
-    all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
-    first: async () => sqlite.prepare(sql).get(...args) ?? null,
-  });
-  return {
-    sqlite,
-    prepare: sql => stmt(sql),
-    batch: async stmts => Promise.all(stmts.map(s => s.all())),
-  };
-}
+import { fakeD1 } from './test-d1.js';
 
 const post = body => new Request('https://x/api/leaderboard', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
 const get = mode => new Request(`https://x/api/leaderboard?mode=${mode}`);
