@@ -51,10 +51,11 @@ string.
 4. **Deploy.** `npx wrangler deploy`, then compare
    `https://global-recall.egancheung.workers.dev/api/leaderboard?mode=sprint` with
    `https://globalrecall.app/api/leaderboard?mode=sprint`.
-5. **Git integration.** Cloudflare dashboard, Workers, `global-recall`, Settings, Build:
-   connect `eganc/global-recall`, production branch `main`, deploy command
-   `npx wrangler deploy`, and tick "Enable Preview Builds" so each PR gets a preview URL
-   in a comment.
+5. **Git integration.** Done 2026-12-03: the Worker is connected to `eganc/global-recall`
+   through Workers Builds, so a push to `main` deploys and each PR gets a preview URL in
+   a comment, on the `global-recall-preview` database. Builds don't run D1 migrations:
+   when a PR adds one, run `npm run db:migrate` before merging. `.github/workflows/ci.yml`
+   only runs the tests.
 6. **DNS cutover (production, needs a go-ahead).** Both `globalrecall.app` and
    `themillrace.ca` are zones in the same Cloudflare account, so all three hosts can be
    Worker custom domains: `globalrecall.app`, `www.globalrecall.app` and

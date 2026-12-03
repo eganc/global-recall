@@ -32,7 +32,8 @@ say so with the concrete reason and ask before doing it.
   `migrations/`). The server stores only `{initials, score, mode, ts}`. The local board
   must keep working when the global one is unreachable.
 - Hosting: a Cloudflare Worker (`wrangler.jsonc`, `worker/`), deployed from `main` by
-  Workers Builds, with a preview per PR on its own D1 database. Mid-move from Vercel
+  Workers Builds, with a preview per PR on its own D1 database. Builds don't migrate
+  D1: run `npm run db:migrate` before merging a PR that adds a migration. Mid-move from Vercel
   until the DNS cutover in `docs/cloudflare-migration.md`. `globalrecall.app` is
   canonical. `globalrecall.themillrace.ca` is what the native shells call for
   `/api/leaderboard`, so don't retire it.
