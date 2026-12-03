@@ -1,15 +1,15 @@
 // Prints SQL that copies a live global leaderboard into the D1 `scores` table.
 //
-//   node scripts/copy-leaderboard.mjs [origin] > /tmp/board.sql
+//   node scripts/copy-leaderboard.mjs <origin> > /tmp/board.sql
 //   npx wrangler d1 execute global-recall --remote --file /tmp/board.sql
 //
-// Reads the public GET /api/leaderboard for each mode (default origin is the
-// Vercel deployment, which still has the Upstash board), so it needs no
-// credentials. Safe to run more than once: a row that's already there, by
+// Reads the public GET /api/leaderboard for each mode at <origin> (written for
+// the move off the Vercel/Upstash board), so it needs no credentials. Safe to run more than once: a row that's already there, by
 // {mode, initials, score, ts}, is skipped, and each board is trimmed back to
 // 100 afterwards. Rows go in best-first so ties keep their old order.
 
-const origin = (process.argv[2] || 'https://globalrecall.themillrace.ca').replace(/\/+$/, '');
+if (!process.argv[2]) { console.error('usage: node scripts/copy-leaderboard.mjs <origin>'); process.exit(1); }
+const origin = process.argv[2].replace(/\/+$/, '');
 const MODES = ['sprint', 'strict'];
 const TOP_N = 100;
 

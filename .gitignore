@@ -1,6 +1,5 @@
 .DS_Store
 .gstack/
-.vercel
 node_modules/
 www/
 keystore/

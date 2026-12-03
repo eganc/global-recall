@@ -5,6 +5,14 @@
   "name": "global-recall",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
+  // Production hostnames. Custom domains, so Cloudflare owns their DNS records
+  // and certificates. globalrecall.themillrace.ca stays because the native
+  // shells call it for /api/leaderboard.
+  "routes": [
+    { "pattern": "globalrecall.app", "custom_domain": true },
+    { "pattern": "www.globalrecall.app", "custom_domain": true },
+    { "pattern": "globalrecall.themillrace.ca", "custom_domain": true }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

@@ -33,10 +33,10 @@ say so with the concrete reason and ask before doing it.
   must keep working when the global one is unreachable.
 - Hosting: a Cloudflare Worker (`wrangler.jsonc`, `worker/`), deployed from `main` by
   Workers Builds, with a preview per PR on its own D1 database. Builds don't migrate
-  D1: run `npm run db:migrate` before merging a PR that adds a migration. Mid-move from Vercel
-  until the DNS cutover in `docs/cloudflare-migration.md`. `globalrecall.app` is
-  canonical. `globalrecall.themillrace.ca` is what the native shells call for
-  `/api/leaderboard`, so don't retire it.
+  D1: run `npm run db:migrate` before merging a PR that adds a migration. The hostnames
+  are custom domains in `wrangler.jsonc`. `globalrecall.app` is canonical.
+  `globalrecall.themillrace.ca` is what the native shells call for `/api/leaderboard`,
+  so don't retire it. `docs/cloudflare-migration.md` is the record of the move off Vercel.
 - Served files are an allow-list in `.assetsignore`. A new public file 404s until it's
   added there.
 - Routing: `/` is the splash and `/play` serves `play.html`, both in `worker/index.js`
