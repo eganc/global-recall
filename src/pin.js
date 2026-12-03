@@ -1,0 +1,131 @@
+// Pin Drop geometry and scoring. Mirrored inline in play.html ("Mirror of
+// src/pin.js") — when you edit one, edit both.
+//
+// Pin Drop asks "where is X?" and the player taps the globe. Inside the
+// country is full marks; outside, the score decays with the distance to the
+// country's nearest edge. Distance-to-edge rather than to the centroid, so a
+// tap just over the Russian border isn't punished for Russia being enormous.
+
+export const PIN_MAX = 500;
+// Within this many km of the border still counts as a bullseye. Mostly for
+// microstates, which are smaller than a fingertip at any sane zoom.
+export const PIN_GRACE_KM = 20;
+// Decay constant: 100 km off ≈ 460, 500 km ≈ 330, 1,000 km ≈ 220, 3,000 km ≈ 40.
+export const PIN_SCALE_KM = 1200;
+
+const EARTH_KM = 6371;
+const toR = Math.PI / 180;
+
+function wrapLng(d) {
+  while (d > 180) d -= 360;
+  while (d < -180) d += 360;
+  return d;
+}
+
+export function haversineKm(lat1, lng1, lat2, lng2) {
+  const dLat = (lat2 - lat1) * toR, dLng = (lng2 - lng1) * toR;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function polygonsOf(feat) {
+  const geo = feat && feat.geometry;
+  if (!geo) return [];
+  if (geo.type === 'Polygon') return [geo.coordinates];
+  if (geo.type === 'MultiPolygon') return geo.coordinates;
+  return [];
+}
+
+// Cached per feature: the bounding box of every polygon, so the "which
+// country did I tap?" scan over 200 features skips almost all of them.
+function bboxes(feat) {
+  if (feat._pinBoxes) return feat._pinBoxes;
+  const boxes = polygonsOf(feat).map(poly => {
+    let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
+    for (const [x, y] of poly[0] || []) {
+      if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y;
+    }
+    return { w, e, s, n };
+  });
+  Object.defineProperty(feat, '_pinBoxes', { value: boxes, enumerable: false });
+  return boxes;
+}
+
+function inRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// Is the point inside the feature? Holes respected. Natural Earth already
+// splits geometry at the antimeridian, so plain lng/lat ray casting holds.
+export function pointInFeature(feat, lng, lat) {
+  const polys = polygonsOf(feat);
+  const boxes = bboxes(feat);
+  for (let p = 0; p < polys.length; p++) {
+    const b = boxes[p];
+    if (lng < b.w || lng > b.e || lat < b.s || lat > b.n) continue;
+    const poly = polys[p];
+    if (!inRing(poly[0], lng, lat)) continue;
+    let inHole = false;
+    for (let h = 1; h < poly.length; h++) if (inRing(poly[h], lng, lat)) { inHole = true; break; }
+    if (!inHole) return true;
+  }
+  return false;
+}
+
+// Distance from the point to the feature's nearest edge, plus where that
+// nearest point is (for drawing the miss line). Zero when inside.
+//
+// The nearest segment is found in a flat projection centred on the tap
+// (longitude scaled by cos(lat)), which is accurate where it matters: up
+// close. The reported km is then measured properly with haversine, so a
+// 4,000 km miss reads as 4,000 km and not a projection artefact.
+export function distanceToFeature(feat, lng, lat) {
+  if (pointInFeature(feat, lng, lat)) return { km: 0, nearest: { lng, lat } };
+  const k = Math.max(Math.cos(lat * toR), 0.01);
+  let best = Infinity, bx = 0, by = 0;
+  for (const poly of polygonsOf(feat)) {
+    for (const ring of poly) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const ax = wrapLng(ring[i][0] - lng) * k, ay = ring[i][1] - lat;
+        const cx = wrapLng(ring[i + 1][0] - lng) * k, cy = ring[i + 1][1] - lat;
+        const dx = cx - ax, dy = cy - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 ? -(ax * dx + ay * dy) / len2 : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const px = ax + t * dx, py = ay + t * dy;
+        const d2 = px * px + py * py;
+        if (d2 < best) { best = d2; bx = px; by = py; }
+      }
+    }
+  }
+  if (best === Infinity) return { km: Infinity, nearest: null };
+  const nearest = { lng: wrapLng(lng + bx / k), lat: lat + by };
+  return { km: haversineKm(lat, lng, nearest.lat, nearest.lng), nearest };
+}
+
+export function pinScore(km) {
+  if (!isFinite(km)) return 0;
+  if (km <= PIN_GRACE_KM) return PIN_MAX;
+  return Math.round(PIN_MAX * Math.exp(-(km - PIN_GRACE_KM) / PIN_SCALE_KM));
+}
+
+// Four bands for the recap and the share grid.
+export function pinBand(score) {
+  if (score >= 450) return 'perfect';
+  if (score >= 250) return 'close';
+  if (score >= 100) return 'near';
+  return 'missed';
+}
+export const PIN_BAND_EMOJI = { perfect: '🟩', close: '🟨', near: '🟧', missed: '🟥' };
+
+// Which of these countries contains the point? First hit wins; null = sea.
+export function countryAt(list, lng, lat) {
+  for (const c of list) if (c.feat && pointInFeature(c.feat, lng, lat)) return c;
+  return null;
+}

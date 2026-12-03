@@ -307,6 +307,46 @@ body { font-family: var(--font-body); color: var(--text); }
 .strict-action-btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 #000; }
 .strict-action-btn:disabled { opacity: 0.4; pointer-events: none; }
 
+/* ── PIN DROP ── */
+/* Same translucent bar as the identify modes. The prompt is the big line:
+   the name is the whole question, so it gets the space the input box
+   would otherwise take. */
+#pin-panel {
+  margin-bottom: 6px;
+  background: rgba(20,8,6,0.34);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+  padding: 6px 10px 8px;
+}
+#pin-progress-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--font-head); font-size: 11px; letter-spacing: 1.5px;
+  color: var(--text-muted);
+}
+#pin-prompt {
+  font-family: var(--font-head); font-weight: 900; font-size: 20px;
+  letter-spacing: 1px; color: #fff; margin-top: 2px; text-transform: uppercase;
+  text-shadow: 2px 2px 0 #000;
+}
+#pin-prompt .pin-q { font-size: 12px; letter-spacing: 2px; color: var(--text-muted); text-shadow: none; display: block; }
+#pin-result {
+  font-family: var(--font-head); font-weight: 700; font-size: 12px;
+  letter-spacing: 1px; margin-top: 4px; text-transform: uppercase; color: var(--text-muted);
+}
+#pin-result:empty { margin-top: 0; }
+#pin-result .pts { font-weight: 900; font-size: 15px; }
+#pin-result.perfect .pts { color: var(--mint); }
+#pin-result.close .pts   { color: #facc15; }
+#pin-result.near .pts    { color: var(--amber); }
+#pin-result.missed .pts  { color: var(--red); }
+#pin-action-btn { margin-top: 7px; width: 100%; font-size: 13px; padding: 9px 6px; }
+.pin-marker {
+  font-size: 30px; line-height: 1; pointer-events: none;
+  filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
+  animation: pin-drop 0.22s ease-out;
+}
+@keyframes pin-drop { from { transform: translateY(-18px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+
 /* ── MODE BADGE + MENU ── */
 #mode-badge {
   font-family: var(--font-head); font-weight: 700; font-size: 11px;
@@ -423,6 +463,8 @@ body { font-family: var(--font-body); color: var(--text); }
 #tile-daily    { background: var(--mint);    color: #000; }
 #tile-kids     { background: #ff5540;        color: #fff; }
 #tile-strict   { background: #1c1917;        color: var(--amber); border-color: var(--amber); }
+#tile-pin      { background: #a855f7;        color: #fff; }
+.mode-tile-wide { grid-column: 1 / -1; }
 /* Daily is the hero — the product is the daily habit; everything else is
    the gym. Full-width, bigger type, always first. */
 .mode-tile-hero { width: 100%; padding: 16px 16px 14px; }
@@ -695,8 +737,13 @@ body { font-family: var(--font-body); color: var(--text); }
   background: rgba(10,5,3,0.97);
   display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 20px;
+  justify-content: safe center; overflow-y: auto;
   text-align: center; padding: 24px;
 }
+/* On a phone the end screen is taller than the viewport once the 10-row
+   recap is in. Without this the column flex squashed the recap to an empty
+   strip; now it keeps its height and the screen scrolls instead. */
+#end-screen > * { flex-shrink: 0; }
 #end-headline {
   font-family: var(--font-head); font-weight: 900; font-size: 36px;
   letter-spacing: 4px; color: var(--mint);
@@ -743,6 +790,8 @@ body { font-family: var(--font-body); color: var(--text); }
 .recap-row.perfect { color: var(--mint); }
 .recap-row.hinted  { color: var(--amber); }
 .recap-row.missed  { color: var(--red); font-weight: 700; }
+.recap-row.close   { color: #facc15; }
+.recap-row.near    { color: var(--amber); }
 
 /* ── MISS REVIEW ── walks the globe through each missed country. Sits where
    the input bar normally lives; end screen is hidden while it's up. */
@@ -814,6 +863,7 @@ body { font-family: var(--font-body); color: var(--text); }
     <button class="menu-item" id="mode-daily-btn" onclick="setMode('daily')">📅 DAILY CHALLENGE</button>
     <button class="menu-item" id="mode-kids-btn" onclick="setMode('kids')">🎮 EASY MODE</button>
     <button class="menu-item" id="mode-strict-btn" onclick="setMode('strict')">🎯 STRICT</button>
+    <button class="menu-item" id="mode-pin-btn" onclick="setMode('pin')">📍 PIN DROP</button>
     <button class="menu-item" onclick="openLeaderboardFromMenu()">🏆 LEADERBOARD</button>
     <button class="menu-item" id="menu-install-btn" onclick="menuInstall()">📲 INSTALL APP</button>
     <button class="menu-item" onclick="toggleMenu()">CLOSE</button>
@@ -842,6 +892,15 @@ body { font-family: var(--font-body); color: var(--text); }
       <div id="strict-actions">
         <button id="strict-hint-btn" class="strict-action-btn" onclick="strictActionBtn()">💡 HINT</button>
       </div>
+    </div>
+    <div id="pin-panel" style="display:none">
+      <div id="pin-progress-row">
+        <span id="pin-progress">1 / 10</span>
+        <span>TAP THE MAP · ZOOM IF YOU NEED TO</span>
+      </div>
+      <div id="pin-prompt"></div>
+      <div id="pin-result"></div>
+      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP THE MAP TO DROP A PIN</button>
     </div>
     <div id="autocomplete" style="display:none"></div>
     <div id="input-row">
@@ -873,7 +932,7 @@ body { font-family: var(--font-body); color: var(--text); }
   <div class="stat-grid">
     <div class="stat-tile">
       <div id="end-count" class="stat-value">0/200</div>
-      <div class="stat-label">COUNTRIES NAMED</div>
+      <div class="stat-label" id="end-count-label">COUNTRIES NAMED</div>
     </div>
     <div class="stat-tile">
       <div id="end-time" class="stat-value">00:00</div>
@@ -989,6 +1048,14 @@ body { font-family: var(--font-body); color: var(--text); }
     </button>
     <div class="mode-section-label">PRACTICE MODES</div>
     <div id="mode-grid">
+      <button class="mode-tile mode-tile-wide" id="tile-pin" onclick="launchMode('pin')">
+        <div class="mode-tile-header">
+          <span class="mode-tile-icon">📍</span>
+          <span class="mode-tile-num">NEW · WHERE IS IT?</span>
+        </div>
+        <div class="mode-tile-name">PIN DROP</div>
+        <div class="mode-tile-stat" id="stat-pin">10 PINS · SCORED BY DISTANCE</div>
+      </button>
       <button class="mode-tile" id="tile-sprint" onclick="launchMode('sprint')">
         <div class="mode-tile-header">
           <span class="mode-tile-icon">⚡</span>
@@ -1609,7 +1676,7 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v58';
+const BUILD_VERSION = 'v59';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -1617,7 +1684,7 @@ const SHARE_URL = 'https://globalrecall.app/play';
 // PWA install prompts must never show there.
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function'
   && window.Capacitor.isNativePlatform());
-let currentMode = 'daily'; // 'name-all' | 'sprint' | 'daily' | 'kids' | 'strict'
+let currentMode = 'daily'; // 'name-all' | 'sprint' | 'daily' | 'kids' | 'strict' | 'pin'
 let sprintEnd = 0;
 let dailyTarget = [];
 // Per-country results for the Daily recap: [{ c, result: 'perfect'|'hinted'|'missed' }]
@@ -1648,6 +1715,21 @@ let strictIdleTimer = null;
 let strictRevealing = false; // true during the 2s reveal pause; gates HINT/SKIP
 const STRICT_IDLE_MS = 10000;
 
+// ── Pin Drop ──
+// The reverse of the identify modes: we give the name, you find the place.
+// Ten pins, up to 500 each, scored by distance to the country's edge.
+const PIN_ROUNDS = 10;
+let pinQueue    = [];
+let pinIdx      = 0;
+let pinTarget   = null;
+let pinGuess    = null;    // { lng, lat } of the pin on the map, locked in or not
+let pinRevealed = false;   // true once LOCK IN has scored the round
+let pinTotal    = 0;
+let pinOutcomes = [];      // { c, score, km, result, hit } per round, for the recap
+let pinMarker   = null;    // maplibregl.Marker, made on first use
+let pinLine     = null;    // [[lng,lat],[lng,lat]] from the pin to the nearest edge
+let pinHitList  = null;    // every map feature + display name, for "you pinned X"
+
 // ═══════════════════════════════════════════════════════════════
 // STORAGE — mirror of src/storage.js (which has the tests).
 // Keep in sync. Every piece of persistent user state flows through here so
@@ -1668,6 +1750,7 @@ const Storage = (function() {
     liteMode:         'gr_lite_mode',
     leaderboard:      'gr_leaderboard',
     myScores:         'gr_my_scores',
+    nameAllSave:      'gr_nameall_save',
     boards:           'gr_boards',
   };
   const MIGRATIONS = {
@@ -1737,6 +1820,27 @@ const Storage = (function() {
       writeJSON(K.recs, recs);
       return { isPB, prev };
     },
+    savePinDropRun(points) {
+      const recs = readJSON(K.recs, {});
+      const key = 'pin_drop';
+      if (!recs[key]) recs[key] = { best: 0, runs: 0 };
+      recs[key].runs++;
+      const prev = recs[key].best;
+      const isPB = points > prev;
+      if (isPB) recs[key].best = points;
+      writeJSON(K.recs, recs);
+      return { isPB, prev };
+    },
+    getNameAllSave() {
+      const s = readJSON(K.nameAllSave, null);
+      return s && Array.isArray(s.named) && s.named.length ? s : null;
+    },
+    saveNameAllProgress(named, timestamps, elapsed, nowMs = Date.now()) {
+      writeJSON(K.nameAllSave, {
+        named: named.slice(), timestamps: timestamps.slice(), elapsed, savedAt: nowMs,
+      });
+    },
+    clearNameAllSave: () => localStorage.removeItem(K.nameAllSave),
     getSprintBest: () => readInt(K.sprintBest),
     saveSprintResult(count) {
       const prev = readInt(K.sprintBest);
@@ -1944,6 +2048,7 @@ const MODE_BADGES = {
   kids:      '🎮 EASY',
   strict:    '🎯 STRICT',
   'name-all': null,
+  pin:       '📍 PIN',
 };
 function applyMode(mode) {
   currentMode = mode;
@@ -1951,7 +2056,7 @@ function applyMode(mode) {
   const label = MODE_BADGES[mode];
   if (label) { badge.textContent = label; badge.style.display = ''; }
   else       { badge.style.display = 'none'; }
-  ['name-all', 'sprint', 'daily', 'kids', 'strict'].forEach(m => {
+  ['name-all', 'sprint', 'daily', 'kids', 'strict', 'pin'].forEach(m => {
     const btn = document.getElementById(`mode-${m === 'name-all' ? 'nameall' : m}-btn`);
     if (btn) btn.classList.toggle('mode-active', m === mode);
   });
@@ -1960,8 +2065,10 @@ function applyMode(mode) {
   const isStrictLike = mode === 'strict' || mode === 'sprint' || mode === 'daily';
   document.getElementById('kids-panel').style.display   = isKids       ? 'block' : 'none';
   document.getElementById('strict-panel').style.display = isStrictLike ? 'block' : 'none';
-  document.getElementById('input-row').style.display    = isKids       ? 'none'  : 'flex';
-  document.getElementById('chip-strip').style.display   = (isKids || isStrictLike) ? 'none' : 'flex';
+  const isPin        = mode === 'pin';
+  document.getElementById('pin-panel').style.display    = isPin        ? 'block' : 'none';
+  document.getElementById('input-row').style.display    = (isKids || isPin) ? 'none'  : 'flex';
+  document.getElementById('chip-strip').style.display   = (isKids || isStrictLike || isPin) ? 'none' : 'flex';
   document.getElementById('chip-strip').innerHTML = '';
   document.getElementById('end-screen').style.display = 'none';
 }
@@ -2140,6 +2247,133 @@ function stopBlink() {
 }
 function maybeUpdateBlink() {
   if (shouldBlink()) startBlink(); else stopBlink();
+}
+
+// ─── Mirror of src/pin.js ─────────────────────────────────────────
+// Pin Drop geometry and scoring. Unit-tested over there; when you edit
+// one, edit both.
+const PIN_MAX = 500;
+// Within this many km of the border still counts as a bullseye. Mostly for
+// microstates, which are smaller than a fingertip at any sane zoom.
+const PIN_GRACE_KM = 20;
+// Decay constant: 100 km off ≈ 460, 500 km ≈ 330, 1,000 km ≈ 220, 3,000 km ≈ 40.
+const PIN_SCALE_KM = 1200;
+
+const EARTH_KM = 6371;
+const toR = Math.PI / 180;
+
+function wrapLng(d) {
+  while (d > 180) d -= 360;
+  while (d < -180) d += 360;
+  return d;
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const dLat = (lat2 - lat1) * toR, dLng = (lng2 - lng1) * toR;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function polygonsOf(feat) {
+  const geo = feat && feat.geometry;
+  if (!geo) return [];
+  if (geo.type === 'Polygon') return [geo.coordinates];
+  if (geo.type === 'MultiPolygon') return geo.coordinates;
+  return [];
+}
+
+// Cached per feature: the bounding box of every polygon, so the "which
+// country did I tap?" scan over 200 features skips almost all of them.
+function bboxes(feat) {
+  if (feat._pinBoxes) return feat._pinBoxes;
+  const boxes = polygonsOf(feat).map(poly => {
+    let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
+    for (const [x, y] of poly[0] || []) {
+      if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y;
+    }
+    return { w, e, s, n };
+  });
+  Object.defineProperty(feat, '_pinBoxes', { value: boxes, enumerable: false });
+  return boxes;
+}
+
+function inRing(ring, x, y) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// Is the point inside the feature? Holes respected. Natural Earth already
+// splits geometry at the antimeridian, so plain lng/lat ray casting holds.
+function pointInFeature(feat, lng, lat) {
+  const polys = polygonsOf(feat);
+  const boxes = bboxes(feat);
+  for (let p = 0; p < polys.length; p++) {
+    const b = boxes[p];
+    if (lng < b.w || lng > b.e || lat < b.s || lat > b.n) continue;
+    const poly = polys[p];
+    if (!inRing(poly[0], lng, lat)) continue;
+    let inHole = false;
+    for (let h = 1; h < poly.length; h++) if (inRing(poly[h], lng, lat)) { inHole = true; break; }
+    if (!inHole) return true;
+  }
+  return false;
+}
+
+// Distance from the point to the feature's nearest edge, plus where that
+// nearest point is (for drawing the miss line). Zero when inside.
+//
+// The nearest segment is found in a flat projection centred on the tap
+// (longitude scaled by cos(lat)), which is accurate where it matters: up
+// close. The reported km is then measured properly with haversine, so a
+// 4,000 km miss reads as 4,000 km and not a projection artefact.
+function distanceToFeature(feat, lng, lat) {
+  if (pointInFeature(feat, lng, lat)) return { km: 0, nearest: { lng, lat } };
+  const k = Math.max(Math.cos(lat * toR), 0.01);
+  let best = Infinity, bx = 0, by = 0;
+  for (const poly of polygonsOf(feat)) {
+    for (const ring of poly) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const ax = wrapLng(ring[i][0] - lng) * k, ay = ring[i][1] - lat;
+        const cx = wrapLng(ring[i + 1][0] - lng) * k, cy = ring[i + 1][1] - lat;
+        const dx = cx - ax, dy = cy - ay;
+        const len2 = dx * dx + dy * dy;
+        let t = len2 ? -(ax * dx + ay * dy) / len2 : 0;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const px = ax + t * dx, py = ay + t * dy;
+        const d2 = px * px + py * py;
+        if (d2 < best) { best = d2; bx = px; by = py; }
+      }
+    }
+  }
+  if (best === Infinity) return { km: Infinity, nearest: null };
+  const nearest = { lng: wrapLng(lng + bx / k), lat: lat + by };
+  return { km: haversineKm(lat, lng, nearest.lat, nearest.lng), nearest };
+}
+
+function pinScore(km) {
+  if (!isFinite(km)) return 0;
+  if (km <= PIN_GRACE_KM) return PIN_MAX;
+  return Math.round(PIN_MAX * Math.exp(-(km - PIN_GRACE_KM) / PIN_SCALE_KM));
+}
+
+// Four bands for the recap and the share grid.
+function pinBand(score) {
+  if (score >= 450) return 'perfect';
+  if (score >= 250) return 'close';
+  if (score >= 100) return 'near';
+  return 'missed';
+}
+const PIN_BAND_EMOJI = { perfect: '🟩', close: '🟨', near: '🟧', missed: '🟥' };
+
+// Which of these countries contains the point? First hit wins; null = sea.
+function countryAt(list, lng, lat) {
+  for (const c of list) if (c.feat && pointInFeature(c.feat, lng, lat)) return c;
+  return null;
 }
 
 // ─── Mirror of src/geo.js ─────────────────────────────────────────
@@ -2500,6 +2734,10 @@ function initGlobe(el) {
     reapplyHighlights();
   });
 
+  // Pin Drop places its pin on a tap. MapLibre only fires 'click' for a
+  // press that didn't turn into a drag, so panning the globe never drops one.
+  mapLibreMap.on('click', (e) => pinPlace(e.lngLat));
+
   mapLibreMap.on('load', async () => {
     window.__mlMap = mapLibreMap;
     try {
@@ -2633,6 +2871,20 @@ function addCountryLayers() {
     },
   });
 
+  // Pin Drop miss line: dashed, from the pin to the nearest edge of the
+  // country you were looking for, so the reveal shows how far off you were.
+  mapLibreMap.addSource('pin-line', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] },
+  });
+  mapLibreMap.addLayer({
+    id: 'pin-line',
+    type: 'line',
+    source: 'pin-line',
+    layout: { 'line-cap': 'round' },
+    paint: { 'line-color': '#ff5540', 'line-width': 3, 'line-dasharray': [1.5, 1.5] },
+  });
+
   // Target marker: a hollow amber ring dropped on microstates (Vatican,
   // Monaco, Singapore…) that are too small to see when highlighted — the ring
   // is screen-fixed, so it points you to the country sitting inside it.
@@ -2678,6 +2930,16 @@ function reapplyHighlights() {
     const admin = strictTarget.feat.properties.ADMIN;
     if (admin) mapAdapter.paintKidsTarget(admin);
     maybeMarkMicrostate(strictTarget.feat);
+  }
+  if (currentMode === 'pin' && pinRevealed && pinTarget && pinTarget.feat) {
+    const admin = pinTarget.feat.properties && pinTarget.feat.properties.ADMIN;
+    const last = pinOutcomes[pinOutcomes.length - 1];
+    if (admin) {
+      if (last && last.result === 'perfect') mapAdapter.markNamed(admin);
+      else mapAdapter.paintKidsTarget(admin);
+    }
+    maybeMarkMicrostate(pinTarget.feat);
+    pinSetLine(pinLine);
   }
   if (currentMode === 'kids' && kidsTarget && kidsTarget.feat && kidsTarget.feat.properties) {
     const admin = kidsTarget.feat.properties.ADMIN;
@@ -2856,6 +3118,12 @@ function addChip(name, fresh = true) {
 }
 
 function updateHUD() {
+  if (currentMode === 'pin') {
+    const elapsed = isRunning ? (Date.now() - sessionStart) / 1000 : 0;
+    document.getElementById('timer-display').textContent = fmt(elapsed);
+    document.getElementById('score-display').textContent = `${pinTotal} PTS`;
+    return;
+  }
   const count = currentMode === 'kids' ? kidsCorrect : namedList.length;
   const remaining = currentMode === 'kids' ? KIDS_ROUNDS - kidsRounds : modeTotal - count;
   if (currentMode === 'sprint') {
@@ -2956,10 +3224,24 @@ function startGame() {
     strictHinted = 0;
     strictMissed = 0;
     strictTarget = null;
+  } else if (currentMode === 'pin') {
+    dailyTarget = [];
+    pinQueue = seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
+    modeTotal = pinQueue.length;
+    pinIdx = 0;
+    pinTotal = 0;
+    pinOutcomes = [];
+    pinTarget = null;
   } else {
     dailyTarget = [];
     modeTotal = TOTAL;
   }
+  pinClearMarks();
+
+  // Name All saves as you go, so a big run can be done in sittings. Coming
+  // back in picks up where you left off; ☰ RESTART is the way to start over.
+  let resumed = 0;
+  if (currentMode === 'name-all') resumed = resumeNameAll();
 
   // Mode-specific kickoff. Independent of which render layer is active so
   // the MapLibre port doesn't silently skip them.
@@ -2967,13 +3249,17 @@ function startGame() {
     kidsStartRound();
   } else if (isStrictLikeMode()) {
     strictAdvance();
+  } else if (currentMode === 'pin') {
+    flyIntro(null);
+    pinStartRound();
   } else {
     // Name All has no first target — just open on the whole planet for context.
     flyIntro(null);
   }
 
   updateHUD();
-  if (currentMode !== 'kids') document.getElementById('cinput').focus();
+  if (resumed) toast(`RESUMED · ${resumed}/${TOTAL} · ☰ RESTART FOR A FRESH RUN`);
+  if (currentMode !== 'kids' && currentMode !== 'pin') document.getElementById('cinput').focus();
 
   cancelAnimationFrame(animRaf);
   let lastTimerUpdate = 0;
@@ -3028,6 +3314,8 @@ function endGame() {
   document.getElementById('review-misses-btn').style.display = 'none';
 
   let headline, countText, timeText;
+  document.getElementById('end-count-label').textContent =
+    currentMode === 'pin' ? 'POINTS' : 'COUNTRIES NAMED';
 
   if (currentMode === 'sprint') {
     const elapsed = 60;
@@ -3097,8 +3385,30 @@ function endGame() {
     shareDailyBtn.style.display = 'none';
     pendingLeaderboardEntry = { mode: 'strict', score: strictPerfect };
 
+  } else if (currentMode === 'pin') {
+    const elapsed = (Date.now() - sessionStart) / 1000;
+    const max = pinQueue.length * PIN_MAX;
+    const { isPB, prev } = Storage.savePinDropRun(pinTotal);
+    headline = pinTotal >= max * 0.9 ? 'WORLD-CLASS!'
+      : pinTotal >= max * 0.7 ? 'SHARP EYE!'
+      : `${pinTotal.toLocaleString()} POINTS`;
+    countText = `${pinTotal}/${max}`;
+    timeText = fmt(elapsed);
+    if (isPB && pinTotal > 0) {
+      pb.style.display = '';
+      pb.textContent = prev > 0 ? `NEW BEST! Previous: ${prev}` : 'NEW BEST!';
+    } else if (prev > 0) {
+      pb.style.display = ''; pb.textContent = `BEST: ${prev}`;
+      pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
+    } else pb.style.display = 'none';
+    shareGhostBtn.style.display = 'none';
+    shareDailyBtn.style.display = '';
+    shareDailyBtn.onclick = () => sharePin(max);
+    renderRecap(pinOutcomes);
+
   } else {
     const elapsed = (Date.now() - sessionStart) / 1000;
+    Storage.clearNameAllSave();
     Storage.saveGhost(namedList, namedTs, elapsed);
     const { isPB, prev } = Storage.saveNameAllRun(count, elapsed);
     headline = count === TOTAL ? 'WORLD CONQUERED!' : `${count} / ${TOTAL}`;
@@ -3149,18 +3459,26 @@ function endGame() {
 // The recap is the learning moment: after the 10th country, show which you
 // knew cold (★), which needed hints (◐), which you missed (✗) — then let the
 // player fly the globe to each miss so the answer lands as a PLACE, not text.
-function renderDailyRecap() {
+// Pin Drop reuses the same recap + review: its rows carry a points score and
+// a four-colour band instead of ★/◐/✗, and "near" counts as a miss to review.
+let recapOutcomes = [];
+function renderDailyRecap() { renderRecap(dailyOutcomes); }
+function isReviewable(o) { return o.result === 'missed' || o.result === 'near'; }
+function renderRecap(outcomes) {
+  recapOutcomes = outcomes;
   const box = document.getElementById('daily-recap');
   box.innerHTML = '';
   const icon = { perfect: '★', hinted: '◐', missed: '✗' };
-  dailyOutcomes.forEach(o => {
+  outcomes.forEach(o => {
     const row = document.createElement('div');
     row.className = `recap-row ${o.result}`;
-    row.textContent = `${icon[o.result]} ${o.c.canonical.toUpperCase()}`;
+    row.textContent = o.score != null
+      ? `${PIN_BAND_EMOJI[o.result]} ${o.c.canonical.toUpperCase()} · ${o.score}`
+      : `${icon[o.result]} ${o.c.canonical.toUpperCase()}`;
     box.appendChild(row);
   });
-  box.style.display = dailyOutcomes.length ? 'grid' : 'none';
-  const missed = dailyOutcomes.filter(o => o.result === 'missed');
+  box.style.display = outcomes.length ? 'grid' : 'none';
+  const missed = outcomes.filter(isReviewable);
   const btn = document.getElementById('review-misses-btn');
   btn.style.display = missed.length ? '' : 'none';
   btn.textContent = `◎ REVIEW MISSES (${missed.length})`;
@@ -3170,7 +3488,10 @@ let reviewQueue = [];
 let reviewIdx = -1;
 
 function startMissReview() {
-  reviewQueue = dailyOutcomes.filter(o => o.result === 'missed' && o.c.feat);
+  reviewQueue = recapOutcomes.filter(o => isReviewable(o) && o.c.feat);
+  pinClearMarks();
+  // The last "WHERE IS …?" prompt would sit under the review bar otherwise.
+  document.getElementById('pin-panel').style.display = 'none';
   if (!reviewQueue.length) return;
   reviewIdx = -1;
   document.getElementById('end-screen').style.display = 'none';
@@ -3214,6 +3535,7 @@ function endMissReview(reopenEnd = true) {
   mapAdapter.clearCapitalPin();
   mapAdapter.clearTargetMarker();
   document.getElementById('review-bar').style.display = 'none';
+  if (currentMode === 'pin') document.getElementById('pin-panel').style.display = 'block';
   reviewQueue = [];
   reviewIdx = -1;
   if (reopenEnd) document.getElementById('end-screen').style.display = 'flex';
@@ -3870,6 +4192,7 @@ function toggleMenu() {
 }
 function menuRestart() {
   toggleMenu();
+  if (currentMode === 'name-all') Storage.clearNameAllSave();
   clearTimeout(autoNextTimer);
   document.getElementById('chip-strip').innerHTML = '';
   startGame();
@@ -3883,7 +4206,9 @@ function menuEndNow() {
 // hamburger and by tapping the logo — players kept getting stranded in a
 // game with no obvious way back home.
 function goHome() {
+  if (saveNameAllProgress()) toast(`PROGRESS SAVED · ${namedList.length}/${TOTAL} · PICK UP ANY TIME`);
   isRunning = false;
+  pinClearMarks();
   cancelAnimationFrame(animRaf);
   clearTimeout(autoNextTimer);
   strictClearIdleTimer();
@@ -3940,7 +4265,7 @@ function shareGhost() {
 // SHARE CARD — renders a 1080×1080 PNG of the result for social sharing.
 // Tries native share sheet (mobile), then clipboard, then download.
 // ═══════════════════════════════════════════════════════════════
-function generateShareCard({ headline, count, total, timeText, modeLabel, accent }) {
+function generateShareCard({ headline, count, total, timeText, modeLabel, accent, unit = 'COUNTRIES' }) {
   const W = 1080, H = 1080;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -3999,7 +4324,7 @@ function generateShareCard({ headline, count, total, timeText, modeLabel, accent
   // "of N countries"
   ctx.font = '700 30px "Space Grotesk", system-ui, sans-serif';
   ctx.fillStyle = '#ebbbb4';
-  ctx.fillText(`OF ${total} COUNTRIES`, W / 2, cardY + 370);
+  ctx.fillText(`OF ${total} ${unit}`, W / 2, cardY + 370);
 
   // Time pill
   ctx.font = '900 32px "Space Grotesk", system-ui, sans-serif';
@@ -4023,7 +4348,8 @@ async function shareResultCard() {
   const modeLabel = MODE_LABELS[currentMode] || 'NAME ALL';
   const accent = MODE_ACCENTS[currentMode] || '#22c55e';
 
-  const canvas = generateShareCard({ headline, count, total, timeText, modeLabel, accent });
+  const unit = currentMode === 'pin' ? 'POINTS' : 'COUNTRIES';
+  const canvas = generateShareCard({ headline, count, total, timeText, modeLabel, accent, unit });
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
   if (!blob) { toast('IMAGE BUILD FAILED'); return; }
 
@@ -4059,14 +4385,242 @@ const MODE_LABELS = {
   daily:      'Daily Challenge',
   kids:       'Easy Mode',
   strict:     'Strict',
+  pin:        'Pin Drop',
 };
 const MODE_ACCENTS = {
   'name-all': '#22c55e',
   sprint:     '#f59e0b',
   daily:      '#22c55e',
   kids:       '#ff5540',
+  pin:        '#a855f7',
   strict:     '#f59e0b',
 };
+
+// ═══════════════════════════════════════════════════════════════
+// PIN DROP
+// ═══════════════════════════════════════════════════════════════
+// We name a country, you tap where it is. Tap again to move the pin; LOCK IN
+// scores it. The reveal paints the country, draws a dashed line from your pin
+// to its nearest edge, and says what you actually pinned, which is where
+// most of the learning happens ("that was Kazakhstan, Mongolia is east").
+function pinSetButton(text, disabled) {
+  const btn = document.getElementById('pin-action-btn');
+  btn.textContent = text;
+  btn.disabled = !!disabled;
+}
+
+function pinSetLine(coords) {
+  pinLine = coords || null;
+  const src = mapLibreMap && typeof mapLibreMap.getSource === 'function' && mapLibreMap.getSource('pin-line');
+  if (!src) return;
+  src.setData({
+    type: 'FeatureCollection',
+    features: pinLine ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: pinLine }, properties: {} }] : [],
+  });
+}
+
+function pinClearMarks() {
+  if (pinMarker) pinMarker.remove();
+  pinSetLine(null);
+}
+
+function pinStartRound() {
+  pinTarget = pinQueue[pinIdx];
+  pinGuess = null;
+  pinRevealed = false;
+  pinClearMarks();
+  mapAdapter.clear();
+  mapAdapter.clearTargetMarker();
+  document.getElementById('pin-progress').textContent = `${pinIdx + 1} / ${pinQueue.length}`;
+  const prompt = document.getElementById('pin-prompt');
+  prompt.textContent = '';
+  const q = document.createElement('span');
+  q.className = 'pin-q';
+  q.textContent = 'WHERE IS';
+  prompt.append(q, `${pinTarget.canonical}?`);
+  const res = document.getElementById('pin-result');
+  res.textContent = '';
+  res.className = '';
+  pinSetButton('TAP THE MAP TO DROP A PIN', true);
+  updateHUD();
+  // Pull back out after a zoomed-in reveal so the next question starts from
+  // the whole world. Round 1 already opens there via flyIntro.
+  if (pinIdx > 0 && mapLibreMap && mapLibreMap.getZoom() > INTRO_ZOOM + 0.6) {
+    const opts = { zoom: INTRO_ZOOM + 0.4, speed: 1.2, essential: true };
+    const pad = flyPadding();
+    if (pad) opts.padding = pad;
+    mapLibreMap.flyTo(opts);
+  }
+}
+
+function pinPlace(ll) {
+  if (currentMode !== 'pin' || !isRunning || pinRevealed || !pinTarget || !mapLibreMap) return;
+  if (!ll || !isFinite(ll.lng) || !isFinite(ll.lat)) return;
+  pinGuess = { lng: wrapLng(ll.lng), lat: Math.max(-89.9, Math.min(89.9, ll.lat)) };
+  if (!pinMarker) {
+    const el = document.createElement('div');
+    el.className = 'pin-marker';
+    el.textContent = '📍';
+    pinMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' });
+  }
+  pinMarker.setLngLat([pinGuess.lng, pinGuess.lat]).addTo(mapLibreMap);
+  pinSetButton('📍 LOCK IN', false);
+}
+
+// What did the tap land on? Scans every drawn feature, not just the 200, so
+// a pin in Greenland says Greenland rather than "open sea".
+function pinWhatsHere(lng, lat) {
+  if (!pinHitList) {
+    const byFeat = new Map(countries.filter(c => c.feat).map(c => [c.feat, c.canonical]));
+    pinHitList = geoFeatures.map(f => ({ feat: f, name: byFeat.get(f) || (f.properties && f.properties.ADMIN) || '' }));
+  }
+  const hit = countryAt(pinHitList, lng, lat);
+  return hit ? hit.name : null;
+}
+
+function fmtKm(km) {
+  return km < 10 ? `${km.toFixed(1)} KM` : `${Math.round(km).toLocaleString()} KM`;
+}
+
+function pinReveal() {
+  if (!pinGuess || pinRevealed) return;
+  pinRevealed = true;
+  const feat = pinTarget.feat;
+  const { km, nearest } = distanceToFeature(feat, pinGuess.lng, pinGuess.lat);
+  const score = pinScore(km);
+  const result = pinBand(score);
+  const hit = km === 0 ? pinTarget.canonical : pinWhatsHere(pinGuess.lng, pinGuess.lat);
+  pinTotal += score;
+  pinOutcomes.push({ c: pinTarget, score, km, result, hit });
+
+  const admin = feat.properties && feat.properties.ADMIN;
+  if (admin) {
+    if (result === 'perfect') mapAdapter.markNamed(admin);
+    else mapAdapter.paintKidsTarget(admin);
+  }
+  maybeMarkMicrostate(feat);
+  if (km > 0 && nearest) pinSetLine([[pinGuess.lng, pinGuess.lat], [nearest.lng, nearest.lat]]);
+
+  const res = document.getElementById('pin-result');
+  res.className = result;
+  res.textContent = '';
+  const pts = document.createElement('span');
+  pts.className = 'pts';
+  pts.textContent = score === PIN_MAX ? `★ +${score}` : `+${score}`;
+  let detail;
+  if (km === 0) detail = ' · RIGHT ON IT';
+  else {
+    detail = ` · ${fmtKm(km)} OFF`;
+    if (hit && hit !== pinTarget.canonical) detail += ` · THAT'S ${hit}`;
+    else if (!hit) detail += ' · THAT\'S OPEN WATER';
+  }
+  res.append(pts, detail);
+  pinSetButton(pinIdx >= pinQueue.length - 1 ? 'SEE RESULTS ▸' : 'NEXT ▸', false);
+  updateHUD();
+  pinFrame(feat, km);
+}
+
+// Camera after a reveal: a hit flies to the country like the identify modes
+// do; a miss frames both the pin and the country so the gap is visible.
+function pinFrame(feat, km) {
+  if (!mapLibreMap) return;
+  if (km === 0) { flyToFeature(feat); return; }
+  const cl = featureCluster(feat);
+  if (!cl) return;
+  // Unwrap the country's longitude to the pin's side of the antimeridian so
+  // the bounds don't stretch the long way round the planet.
+  const tLng = pinGuess.lng + wrapLng(cl.lng - pinGuess.lng);
+  const half = Math.max(cl.span / 2, 0.5);
+  const w = Math.min(pinGuess.lng, tLng - half), e = Math.max(pinGuess.lng, tLng + half);
+  const so = Math.max(-85, Math.min(pinGuess.lat, cl.lat - half)), no = Math.min(85, Math.max(pinGuess.lat, cl.lat + half));
+  const vw = window.innerWidth || 800, vh = window.innerHeight || 800;
+  const side = Math.round(Math.min(60, vw * 0.1));
+  try {
+    mapLibreMap.fitBounds([[w, so], [e, no]], {
+      padding: { top: Math.round(Math.min(90, vh * 0.12)), bottom: Math.round(Math.min(220, vh * 0.3)), left: side, right: side },
+      maxZoom: spanToZoom(cl.span),
+      duration: 1400,
+      essential: true,
+    });
+  } catch (e) {
+    flyToFeature(feat);
+  }
+}
+
+function pinNext() {
+  pinIdx++;
+  if (pinIdx >= pinQueue.length) { endGame(); return; }
+  pinStartRound();
+}
+
+function pinAction() {
+  if (currentMode !== 'pin' || !isRunning) return;
+  if (!pinRevealed) pinReveal();
+  else pinNext();
+}
+
+function sharePin(max) {
+  const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
+  const text = `Global Recall · Pin Drop\n📍 ${pinTotal.toLocaleString()} / ${max.toLocaleString()}\n${grid}\n${SHARE_URL}`;
+  navigator.clipboard.writeText(text)
+    .then(() => toast('RESULT COPIED!'))
+    .catch(() => toast('COPY FAILED'));
+}
+
+// Enter locks in / advances, so a desktop player can keep a hand on the mouse.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || currentMode !== 'pin' || !isRunning) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (document.getElementById('end-screen').style.display !== 'none') return;
+  if (document.getElementById('pin-action-btn').disabled) return;
+  e.preventDefault();
+  pinAction();
+});
+
+// ═══════════════════════════════════════════════════════════════
+// NAME ALL IN SITTINGS
+// ═══════════════════════════════════════════════════════════════
+// 200 from memory in one go is a lot. The run saves after every country and
+// when you leave, and picks up on the next launch with the clock where you
+// left it. ■ END GAME finishes it for the record; ☰ RESTART throws it away.
+function resumeNameAll() {
+  const save = Storage.getNameAllSave();
+  if (!save) return 0;
+  const byName = new Map(countries.map(c => [c.canonical, c]));
+  save.named.forEach((name, i) => {
+    const c = byName.get(name);
+    if (!c || c.named) return;
+    c.named = true;
+    namedList.push(name);
+    namedTs.push(save.timestamps[i] || 0);
+    const admin = c.feat && c.feat.properties && c.feat.properties.ADMIN;
+    if (admin) mapAdapter.markNamed(admin);
+    addChip(name, false);
+  });
+  sessionStart = Date.now() - (save.elapsed || 0) * 1000;
+  return namedList.length;
+}
+
+function saveNameAllProgress() {
+  if (currentMode !== 'name-all' || !isRunning || !namedList.length) return false;
+  Storage.saveNameAllProgress(namedList, namedTs, (Date.now() - sessionStart) / 1000);
+  return true;
+}
+
+// The clock stops while the app is in the background, and the run is saved
+// in case the OS kills the tab before it comes back.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (currentMode !== 'name-all' || !isRunning) return;
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    saveNameAllProgress();
+  } else if (hiddenAt) {
+    sessionStart += Date.now() - hiddenAt;
+    hiddenAt = 0;
+  }
+});
 
 // ═══════════════════════════════════════════════════════════════
 // KIDS MODE
@@ -4462,6 +5016,7 @@ function submitGuess(raw) {
   }
   cin.value = '';
   if (namedList.length === modeTotal) { endGame(); return; }
+  saveNameAllProgress();
   if (autoNext) { clearTimeout(autoNextTimer); autoNextTimer = setTimeout(jumpToNext, 1000); }
 }
 
@@ -4683,7 +5238,7 @@ function hideStartMenu() {
 
 function selectMenuMode(mode) {
   selectedMenuMode = mode;
-  const tileId = { 'name-all': 'tile-name-all', 'sprint': 'tile-sprint', 'daily': 'tile-daily', 'kids': 'tile-kids', 'strict': 'tile-strict' };
+  const tileId = { 'name-all': 'tile-name-all', 'sprint': 'tile-sprint', 'daily': 'tile-daily', 'kids': 'tile-kids', 'strict': 'tile-strict', 'pin': 'tile-pin' };
   document.querySelectorAll('.mode-tile').forEach(t => t.classList.remove('selected'));
   const tile = document.getElementById(tileId[mode]);
   if (tile) tile.classList.add('selected');
@@ -4702,9 +5257,16 @@ function nextDailyCountdown() {
 function updateStartMenuStats() {
   const recs = Storage.getRecs();
   const naRec = recs['name_all'];
-  document.getElementById('stat-name-all').textContent = naRec && naRec.best
-    ? `PB: ${naRec.best} / ${TOTAL}`
-    : `— / ${TOTAL} COUNTRIES`;
+  const naSave = Storage.getNameAllSave();
+  document.getElementById('stat-name-all').textContent = naSave
+    ? `▶ RESUME · ${naSave.named.length} / ${TOTAL}`
+    : naRec && naRec.best
+      ? `PB: ${naRec.best} / ${TOTAL}`
+      : `— / ${TOTAL} COUNTRIES`;
+  const pinRec = recs['pin_drop'];
+  document.getElementById('stat-pin').textContent = pinRec && pinRec.best
+    ? `BEST: ${pinRec.best.toLocaleString()} / ${(PIN_ROUNDS * PIN_MAX).toLocaleString()} · 10 PINS`
+    : '10 PINS · SCORED BY DISTANCE';
   const sb = Storage.getSprintBest();
   document.getElementById('stat-sprint').textContent = sb
     ? `PB: ${sb} COUNTRIES`

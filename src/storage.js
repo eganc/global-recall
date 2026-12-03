@@ -31,6 +31,7 @@ export const STORAGE_KEYS = Object.freeze({
   liteMode:         'gr_lite_mode',
   leaderboard:      'gr_leaderboard',
   myScores:         'gr_my_scores',
+  nameAllSave:      'gr_nameall_save',
   boards:           'gr_boards',
 });
 
@@ -167,6 +168,37 @@ export function createStorage(store) {
       if (timeS < recs[key].best_time) recs[key].best_time = timeS;
       writeJSON(store, STORAGE_KEYS.recs, recs);
       return { isPB, prev };
+    },
+
+    // Record a Pin Drop run (points out of 5,000); returns { isPB, prev }.
+    savePinDropRun(points) {
+      const recs = readJSON(store, STORAGE_KEYS.recs, {});
+      const key = 'pin_drop';
+      if (!recs[key]) recs[key] = { best: 0, runs: 0 };
+      recs[key].runs++;
+      const prev = recs[key].best;
+      const isPB = points > prev;
+      if (isPB) recs[key].best = points;
+      writeJSON(store, STORAGE_KEYS.recs, recs);
+      return { isPB, prev };
+    },
+
+    // ── Name All in chunks ──────────────────────────────────────────────
+    // An unfinished Name All run, so it can be picked up later instead of
+    // done in one sitting. A new key, not a reshape of an old one, so no
+    // migration: absent just means there's nothing to resume.
+    // Shape: { named: string[], timestamps: number[], elapsed: number, savedAt: number } | null
+    getNameAllSave() {
+      const s = readJSON(store, STORAGE_KEYS.nameAllSave, null);
+      return s && Array.isArray(s.named) && s.named.length ? s : null;
+    },
+    saveNameAllProgress(named, timestamps, elapsed, nowMs = Date.now()) {
+      writeJSON(store, STORAGE_KEYS.nameAllSave, {
+        named: named.slice(), timestamps: timestamps.slice(), elapsed, savedAt: nowMs,
+      });
+    },
+    clearNameAllSave() {
+      store.removeItem(STORAGE_KEYS.nameAllSave);
     },
 
     // ── Sprint best ─────────────────────────────────────────────────────
