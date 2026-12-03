@@ -1,4 +1,4 @@
-const CACHE = 'global-recall-v67';
+const CACHE = 'global-recall-v68';
 
 // CACHE CHECKLIST: when adding new JS module files, add their paths here AND
 // bump the CACHE version string above. Silent stale-cache failures on deploy
@@ -37,6 +37,11 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  // Only same-origin GETs go through the cache. Analytics beacons and other
+  // POSTs pass straight to the network, and a failed one must never be
+  // answered with the offline game page.
+  if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).hostname === 'static.cloudflareinsights.com') return;
   // /api/* is the leaderboard — always live, never cached. Otherwise a
   // GET /api/leaderboard?mode=sprint result would freeze on whatever
   // snapshot landed first.
