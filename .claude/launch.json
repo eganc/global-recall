@@ -4,7 +4,7 @@
     {
       "name": "global-recall",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["vercel", "dev", "--listen", "3111"],
+      "runtimeArgs": ["wrangler", "dev", "--port", "3111"],
       "port": 3111
     }
   ]
