@@ -30,6 +30,10 @@ const cdn = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSION}/dist/`;
 swap(`${cdn}maplibre-gl.js`, 'vendor/maplibre-gl.js');
 swap(`${cdn}maplibre-gl.css`, 'vendor/maplibre-gl.css');
 // Local shapes go first in loadGeoJSON's list; the CDN entries stay as fallbacks.
+// No web analytics in the store apps: the beacon would report capacitor://localhost
+// hits, and the store privacy labels say the apps collect nothing.
+html = html.replace(/<!-- Cloudflare Web Analytics[^]*?<\/script>\n/, '');
+if (html.includes('cloudflareinsights')) throw new Error('cap-copy: failed to strip the analytics beacon');
 swap('  const urls = [\n', "  const urls = [\n    'vendor/ne_50m_admin_0_countries.geojson',\n");
 
 writeFileSync(join(WWW, 'index.html'), html);
