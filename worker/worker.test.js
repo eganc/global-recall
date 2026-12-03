@@ -1,79 +1,97 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { handleLeaderboard, cleanInitials, TOP_N } from './leaderboard.js';
 import { cacheControlFor } from './index.js';
 
-// In-memory stand-in for Upstash's /pipeline endpoint, covering the four
-// sorted-set commands the leaderboard uses.
-function fakeUpstash() {
-  const sets = new Map();
-  const asc = key => [...(sets.get(key) || new Map())].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
-  const run = ([cmd, key, ...a]) => {
-    const s = sets.get(key) || new Map();
-    sets.set(key, s);
-    if (cmd === 'ZADD') { s.set(a[1], Number(a[0])); return 1; }
-    if (cmd === 'ZRANGE') return asc(key).reverse().slice(+a[0], +a[1] + 1).flatMap(([m, sc]) => [m, String(sc)]);
-    if (cmd === 'ZREMRANGEBYRANK') {
-      const l = asc(key); const end = +a[1] < 0 ? l.length + +a[1] : +a[1];
-      if (end < 0) return 0;  // Redis: a range past the low end removes nothing
-      l.slice(+a[0], end + 1).forEach(([m]) => s.delete(m));
-      return 0;
-    }
-    if (cmd === 'ZREVRANK') { const i = asc(key).reverse().findIndex(([m]) => m === a[0]); return i < 0 ? null : i; }
-    throw new Error(cmd);
+// Loaded through require because Vite's resolver drops the node: prefix on
+// newer built-ins like sqlite.
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
+
+// Just enough of the D1 binding API (prepare/bind/all/first/batch), backed by
+// a real in-memory SQLite with the production migration applied, so the
+// queries themselves get exercised.
+function fakeD1() {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(readFileSync(new URL('../migrations/0001_scores.sql', import.meta.url), 'utf8'));
+  // D1 takes ?1-style params; node:sqlite wants them as an object keyed by index.
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
+    first: async () => sqlite.prepare(sql).get(...args) ?? null,
+  });
+  return {
+    sqlite,
+    prepare: sql => stmt(sql),
+    batch: async stmts => Promise.all(stmts.map(s => s.all())),
   };
-  const fetchImpl = async (url, init) => {
-    expect(url).toBe('https://up.example/pipeline');
-    expect(init.headers.Authorization).toBe('Bearer tok');
-    return new Response(JSON.stringify(JSON.parse(init.body).map(c => ({ result: run(c) }))));
-  };
-  return { sets, fetchImpl };
 }
 
-const env = { UPSTASH_REDIS_REST_URL: 'https://up.example/', UPSTASH_REDIS_REST_TOKEN: 'tok' };
 const post = body => new Request('https://x/api/leaderboard', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
 const get = mode => new Request(`https://x/api/leaderboard?mode=${mode}`);
+const count = (db, mode) => db.sqlite.prepare('SELECT COUNT(*) AS n FROM scores WHERE mode = ?').get(mode).n;
 
 describe('leaderboard worker', () => {
-  it('503s cleanly when Upstash is not configured', async () => {
-    const res = await handleLeaderboard(get('sprint'), {});
-    expect(res.status).toBe(503);
-  });
-
-  it('accepts the old Vercel KV_REST_API_* names', async () => {
-    const { fetchImpl } = fakeUpstash();
-    const res = await handleLeaderboard(get('sprint'), { KV_REST_API_URL: 'https://up.example', KV_REST_API_TOKEN: 'tok' }, fetchImpl);
-    expect(await res.json()).toEqual({ entries: [] });
+  it('503s cleanly when the database is not bound', async () => {
+    expect((await handleLeaderboard(get('sprint'), {})).status).toBe(503);
   });
 
   it('posts, ranks and reads back highest first', async () => {
-    const { fetchImpl } = fakeUpstash();
+    const env = { DB: fakeD1() };
     const ts = Date.now() - 1000;
-    expect(await (await handleLeaderboard(post({ mode: 'sprint', initials: 'ab', score: 10, ts }), env, fetchImpl)).json()).toEqual({ rank: 1, onBoard: true });
-    expect(await (await handleLeaderboard(post({ mode: 'sprint', initials: 'xyz', score: 30, ts }), env, fetchImpl)).json()).toEqual({ rank: 1, onBoard: true });
-    const { entries } = await (await handleLeaderboard(get('SPRINT'), env, fetchImpl)).json();
-    expect(entries).toEqual([{ initials: 'XYZ', score: 30, ts }, { initials: 'ABA', score: 10, ts }]);
+    expect(await (await handleLeaderboard(post({ mode: 'sprint', initials: 'ab', score: 10, ts }), env)).json()).toEqual({ rank: 1, onBoard: true });
+    expect(await (await handleLeaderboard(post({ mode: 'sprint', initials: 'xyz', score: 30, ts }), env)).json()).toEqual({ rank: 1, onBoard: true });
+    expect(await (await handleLeaderboard(post({ mode: 'sprint', initials: 'mid', score: 20, ts }), env)).json()).toEqual({ rank: 2, onBoard: true });
+    const { entries } = await (await handleLeaderboard(get('SPRINT'), env)).json();
+    expect(entries).toEqual([
+      { initials: 'XYZ', score: 30, ts }, { initials: 'MID', score: 20, ts }, { initials: 'ABA', score: 10, ts },
+    ]);
+    expect((await (await handleLeaderboard(get('strict'), env)).json()).entries).toEqual([]);
   });
 
-  it('trims each board to the top 100', async () => {
-    const { sets, fetchImpl } = fakeUpstash();
-    for (let i = 1; i <= TOP_N + 5; i++) await handleLeaderboard(post({ mode: 'strict', initials: 'AAA', score: Math.min(i, 200) }), env, fetchImpl);
-    expect(sets.get('lb:strict').size).toBe(TOP_N);
-    const low = await (await handleLeaderboard(post({ mode: 'strict', initials: 'LOW', score: 1 }), env, fetchImpl)).json();
-    expect(low).toEqual({ rank: null, onBoard: false });
+  it('ranks a tie behind whoever got there first', async () => {
+    const env = { DB: fakeD1() };
+    await handleLeaderboard(post({ mode: 'strict', initials: 'one', score: 50 }), env);
+    expect(await (await handleLeaderboard(post({ mode: 'strict', initials: 'two', score: 50 }), env)).json()).toEqual({ rank: 2, onBoard: true });
+    const { entries } = await (await handleLeaderboard(get('strict'), env)).json();
+    expect(entries.map(e => e.initials)).toEqual(['ONE', 'TWO']);
+  });
+
+  it('trims each board to the top 100, per mode', async () => {
+    const env = { DB: fakeD1() };
+    for (let i = 1; i <= TOP_N + 5; i++) await handleLeaderboard(post({ mode: 'strict', initials: 'AAA', score: i }), env);
+    await handleLeaderboard(post({ mode: 'sprint', initials: 'SPR', score: 1 }), env);
+    expect(count(env.DB, 'strict')).toBe(TOP_N);
+    expect(count(env.DB, 'sprint')).toBe(1);
+    const { entries } = await (await handleLeaderboard(get('strict'), env)).json();
+    expect(entries[0].score).toBe(TOP_N + 5);
+    expect(entries.at(-1).score).toBe(6);
+    // Below the cut: accepted, but not on the board.
+    expect(await (await handleLeaderboard(post({ mode: 'strict', initials: 'LOW', score: 1 }), env)).json()).toEqual({ rank: null, onBoard: false });
+    expect(count(env.DB, 'strict')).toBe(TOP_N);
   });
 
   it('rejects bad input', async () => {
-    const { fetchImpl } = fakeUpstash();
-    const err = async req => (await (await handleLeaderboard(req, env, fetchImpl)).json()).error;
+    const env = { DB: fakeD1() };
+    const err = async req => (await (await handleLeaderboard(req, env)).json()).error;
     expect(await err(get('daily'))).toBe('invalid-mode');
     expect(await err(post('not json'))).toBe('invalid-json');
     expect(await err(post({ mode: 'sprint', score: 201 }))).toBe('invalid-score');
     expect(await err(post({ mode: 'sprint', score: 2.5 }))).toBe('invalid-score');
     expect(await err(new Request('https://x/api/leaderboard', { method: 'DELETE' }))).toBe('method-not-allowed');
+    expect(count(env.DB, 'sprint')).toBe(0);
+  });
+
+  it('falls back to server time for a bogus client ts', async () => {
+    const env = { DB: fakeD1() };
+    const before = Date.now();
+    await handleLeaderboard(post({ mode: 'sprint', initials: 'abc', score: 5, ts: 42 }), env);
+    const { entries } = await (await handleLeaderboard(get('sprint'), env)).json();
+    expect(entries[0].ts).toBeGreaterThanOrEqual(before);
   });
 
   it('answers CORS preflight', async () => {
-    const res = await handleLeaderboard(new Request('https://x/api/leaderboard', { method: 'OPTIONS' }), env);
+    const res = await handleLeaderboard(new Request('https://x/api/leaderboard', { method: 'OPTIONS' }), {});
     expect(res.status).toBe(204);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });

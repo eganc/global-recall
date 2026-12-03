@@ -5,7 +5,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "cap:copy": "node scripts/cap-copy.mjs",
-    "cap:sync": "npm run cap:copy && cap sync"
+    "cap:sync": "npm run cap:copy && cap sync",
+    "db:migrate": "wrangler d1 migrations apply global-recall --remote && wrangler d1 migrations apply global-recall-preview --remote -c migrations/preview.wrangler.jsonc",
+    "db:migrate:local": "wrangler d1 migrations apply global-recall --local"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.0"

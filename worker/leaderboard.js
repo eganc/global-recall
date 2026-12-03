@@ -1,15 +1,9 @@
 // Cross-player leaderboard for Global Recall, as a Cloudflare Worker route.
 //
-// Port of the old Vercel function (api/leaderboard.js). Same contract, same
-// data: the board still lives in Upstash Redis, one ZSET per mode keyed
-// `lb:<mode>`:
-//   member = "INITIALS|TS|NONCE"   (unique per submission)
-//   score  = the game score (Sprint countries / Strict perfect count)
-// Top 100 kept; lowest scores trimmed on each write.
-//
-// Talks to Upstash over its plain REST API with fetch rather than pulling in
-// @upstash/redis, so the Worker has no dependencies to bundle. The POST path
-// sends its three commands as one pipeline call, one round trip.
+// Same contract as the old Vercel function (api/leaderboard.js): GET returns
+// a mode's top 100, POST adds a score and says where it landed. Storage is a
+// D1 table (migrations/0001_scores.sql), one row per submission, trimmed to
+// the top 100 per mode on each write. Ties rank by arrival order.
 //
 // Privacy posture (locked):
 //   - No PII collected. {initials, score, mode, ts} is the entire record.
@@ -21,7 +15,8 @@
 // Anti-abuse posture (locked, simplest tier):
 //   - Server validates score range, mode, initials shape.
 //   - No rate limit. Trimming-to-top-100 + score caps bound the damage, and
-//     a single `DEL lb:sprint` wipes a board if it ever gets bad.
+//     `DELETE FROM scores WHERE mode = 'sprint'` wipes a board if it ever
+//     gets bad.
 
 export const VALID_MODES = ['sprint', 'strict'];
 export const MIN_SCORE = 1;
@@ -49,57 +44,22 @@ export function cleanInitials(raw) {
     .padEnd(3, 'A');
 }
 
-// Nonce so two identical {INITIALS, TS} submissions stay distinct members.
-export function encodeMember(initials, ts) {
-  const nonce = Math.floor(Math.random() * 1e9).toString(36);
-  return `${initials}|${ts}|${nonce}`;
-}
+const BOARD_ORDER = 'ORDER BY score DESC, id ASC';
 
-export function parseMember(m) {
-  const [initials, tsStr] = String(m).split('|');
-  return { initials: initials || 'AAA', ts: Number(tsStr) || 0 };
-}
-
-// Accept either naming: the Vercel/Upstash integration called them KV_REST_API_*.
-function upstashConfig(env) {
-  const url   = env.UPSTASH_REDIS_REST_URL   || env.KV_REST_API_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-  return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
-}
-
-// Runs a list of Redis commands through Upstash's /pipeline endpoint and
-// returns their results in order. Throws if any command errored.
-async function redis(cfg, commands, fetchImpl) {
-  const res = await fetchImpl(`${cfg.url}/pipeline`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(commands),
-  });
-  if (!res.ok) throw new Error(`upstash ${res.status}`);
-  const out = await res.json();
-  for (const r of out) if (r && r.error) throw new Error(`upstash: ${r.error}`);
-  return out.map(r => r.result);
-}
-
-export async function handleLeaderboard(request, env, fetchImpl = fetch) {
+export async function handleLeaderboard(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
-  const cfg = upstashConfig(env);
-  if (!cfg) return json(503, { error: 'leaderboard-unavailable' });
+  const db = env.DB;
+  if (!db) return json(503, { error: 'leaderboard-unavailable' });
 
   try {
     if (request.method === 'GET') {
       const mode = (new URL(request.url).searchParams.get('mode') || '').toLowerCase();
       if (!VALID_MODES.includes(mode)) return json(400, { error: 'invalid-mode' });
-      // Highest first. WITHSCORES comes back interleaved: [member, score, ...].
-      const [raw] = await redis(cfg, [
-        ['ZRANGE', `lb:${mode}`, '0', String(TOP_N - 1), 'REV', 'WITHSCORES'],
-      ], fetchImpl);
-      const entries = [];
-      for (let i = 0; i < (raw || []).length; i += 2) {
-        const { initials, ts } = parseMember(raw[i]);
-        entries.push({ initials, score: Number(raw[i + 1]) || 0, ts });
-      }
+      const { results } = await db.prepare(
+        `SELECT initials, score, ts FROM scores WHERE mode = ?1 ${BOARD_ORDER} LIMIT ?2`
+      ).bind(mode, TOP_N).all();
+      const entries = results.map(r => ({ initials: r.initials, score: r.score, ts: r.ts }));
       return json(200, { entries });
     }
 
@@ -124,15 +84,18 @@ export async function handleLeaderboard(request, env, fetchImpl = fetch) {
       const now = Date.now();
       const ts = (Number.isFinite(clientTs) && clientTs > 1.5e12 && clientTs <= now + 86400000)
         ? Math.floor(clientTs) : now;
-      const member = encodeMember(initials, ts);
-      const key = `lb:${mode}`;
-      // Trim keeps the top TOP_N (Redis ranks ascending).
-      const [, , rank] = await redis(cfg, [
-        ['ZADD', key, String(score), member],
-        ['ZREMRANGEBYRANK', key, '0', String(-TOP_N - 1)],
-        ['ZREVRANK', key, member],
-      ], fetchImpl);
-      return json(200, { rank: rank == null ? null : rank + 1, onBoard: rank != null });
+      const { id } = await db.prepare(
+        'INSERT INTO scores (mode, initials, score, ts) VALUES (?1, ?2, ?3, ?4) RETURNING id'
+      ).bind(mode, initials, score, ts).first();
+      const [, place] = await db.batch([
+        db.prepare(`DELETE FROM scores WHERE mode = ?1 AND id NOT IN
+                    (SELECT id FROM scores WHERE mode = ?1 ${BOARD_ORDER} LIMIT ?2)`).bind(mode, TOP_N),
+        db.prepare(`SELECT EXISTS (SELECT 1 FROM scores WHERE id = ?3) AS kept,
+                           (SELECT COUNT(*) FROM scores WHERE mode = ?1
+                              AND (score > ?2 OR (score = ?2 AND id < ?3))) AS ahead`).bind(mode, score, id),
+      ]);
+      const { kept, ahead } = place.results[0];
+      return json(200, { rank: kept ? ahead + 1 : null, onBoard: !!kept });
     }
 
     return json(405, { error: 'method-not-allowed' });

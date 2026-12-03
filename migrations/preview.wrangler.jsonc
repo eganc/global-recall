@@ -1,0 +1,14 @@
+// Only for `npm run db:migrate`. Wrangler doesn't look inside
+// previews.d1_databases when applying migrations, so the preview database
+// gets its own tiny config pointing at the same migrations.
+{
+  "name": "global-recall",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "global-recall-preview",
+      "database_id": "593e0b4b-351c-420d-be9a-4ae08027100b",
+      "migrations_dir": "."
+    }
+  ]
+}
