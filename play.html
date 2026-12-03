@@ -786,6 +786,16 @@ body { font-family: var(--font-body); color: var(--text); }
   font-family: var(--font-head); font-size: 11px; letter-spacing: 1px;
   text-align: left;
 }
+/* ── DAILY RATING ── one tap, then a door to the tester Discord. */
+#daily-rating { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#rating-q { font-family: var(--font-head); font-size: 12px; letter-spacing: 2px; color: var(--text); }
+#rating-btns { display: flex; gap: 12px; }
+.rating-btn {
+  font-size: 24px; line-height: 1; padding: 8px 14px; cursor: pointer;
+  background: var(--surface); border: 3px solid #000; box-shadow: var(--shadow);
+}
+.rating-btn:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 #000; }
+#discord-link { text-decoration: none; }
 .recap-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recap-row.perfect { color: var(--mint); }
 .recap-row.hinted  { color: var(--amber); }
@@ -941,6 +951,15 @@ body { font-family: var(--font-body); color: var(--text); }
   </div>
   <div id="pb-banner" style="display:none">NEW PERSONAL BEST!</div>
   <div id="daily-recap"></div>
+  <div id="daily-rating" style="display:none">
+    <div id="rating-q">HOW WAS TODAY'S DAILY?</div>
+    <div id="rating-btns">
+      <button class="rating-btn" onclick="rateDaily(1)" aria-label="Not good">👎</button>
+      <button class="rating-btn" onclick="rateDaily(2)" aria-label="Okay">😐</button>
+      <button class="rating-btn" onclick="rateDaily(3)" aria-label="Good">👍</button>
+    </div>
+    <a id="discord-link" class="end-btn secondary" style="display:none" target="_blank" rel="noopener">💬 TELL US MORE ON DISCORD</a>
+  </div>
   <div id="end-boards"></div>
   <div id="initials-prompt" style="display:none">
     <div class="initials-label" id="initials-rank">RANK #—</div>
@@ -3311,6 +3330,7 @@ function endGame() {
   // Reset banner styles + daily-only recap UI
   pb.style.background = ''; pb.style.color = '';
   document.getElementById('daily-recap').style.display = 'none';
+  document.getElementById('daily-rating').style.display = 'none';
   document.getElementById('review-misses-btn').style.display = 'none';
 
   let headline, countText, timeText;
@@ -3351,6 +3371,7 @@ function endGame() {
     shareDailyBtn.style.display = '';
     shareDailyBtn.onclick = () => shareDaily(count, modeTotal, num, timeText, dailyData);
     renderDailyRecap();
+    showDailyRating(dailyStartNum, count, modeTotal);
     submitDailyToBoards({
       kind: DAILY_KIND, day: dailyStartNum, score: count, total: modeTotal, ms: elapsed * 1000,
       points: dailyIdPoints(count, dailyOutcomes.filter(o => o.result === 'perfect').length),
@@ -3866,6 +3887,42 @@ async function boardsApi(method, params) {
 
 // Called once at the end of a Daily run. Records the result locally (first
 // of the day stands), then posts it to every board not yet told.
+// ── Daily rating ─────────────────────────────────────────────────────────
+// One tap after the Daily: 👎 😐 👍 goes to /api/feedback with the day and
+// the score, nothing else. Once per Daily per session; a replay doesn't ask
+// again. After the tap, the tester Discord is the place for anything longer.
+const DISCORD_URL = '';  // tester invite link; the Discord button stays hidden while this is empty
+const FEEDBACK_URL = `${API_ORIGIN}/api/feedback`;
+let ratedDailyDay = null;
+let pendingRating = null;
+
+function showDailyRating(day, score, total) {
+  const box = document.getElementById('daily-rating');
+  const link = document.getElementById('discord-link');
+  pendingRating = { day, score, total };
+  const rated = ratedDailyDay === day;
+  document.getElementById('rating-q').textContent = rated ? 'THANKS. NOTED.' : "HOW WAS TODAY'S DAILY?";
+  document.getElementById('rating-btns').style.display = rated ? 'none' : 'flex';
+  if (DISCORD_URL) link.href = DISCORD_URL;
+  link.style.display = rated && DISCORD_URL ? '' : 'none';
+  box.style.display = rated && !DISCORD_URL ? 'none' : 'flex';
+}
+
+function rateDaily(rating) {
+  if (!pendingRating || ratedDailyDay === pendingRating.day) return;
+  const { day, score, total } = pendingRating;
+  ratedDailyDay = day;
+  // Best effort, like the leaderboard: offline just loses the tap.
+  fetch(FEEDBACK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ day, rating, score, total }),
+  }).catch(() => {});
+  document.getElementById('rating-q').textContent = 'THANKS. NOTED.';
+  document.getElementById('rating-btns').style.display = 'none';
+  if (DISCORD_URL) document.getElementById('discord-link').style.display = '';
+}
+
 function submitDailyToBoards({ kind = DAILY_KIND, day = getDailyNumber(), points, score, total, ms }) {
   const key = boardPostKey(day, kind);
   const fresh = !Storage.getDailyPost(key);
