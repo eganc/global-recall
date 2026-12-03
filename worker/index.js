@@ -1,0 +1,52 @@
+// The Cloudflare Worker that serves globalrecall.app.
+//
+// Everything that used to live in vercel.json is here, in one place:
+//   - www.globalrecall.app redirects to the apex
+//   - /api/leaderboard is the leaderboard (worker/leaderboard.js)
+//   - /  serves index.html (the splash), /play serves play.html (the game)
+//   - the HTML and the service worker go out with no-cache headers, so a
+//     deploy reaches people on their next load
+//
+// The Worker runs first on every request (run_worker_first in
+// wrangler.jsonc) and hands static files to the assets binding. That keeps
+// the routing explicit instead of leaning on Cloudflare's html_handling,
+// which would redirect /play.html to /play and trip up the service worker's
+// precache list. What gets uploaded as an asset is the allow-list in
+// .assetsignore.
+
+import { handleLeaderboard } from './leaderboard.js';
+
+const NO_STORE = 'no-cache, no-store, must-revalidate';
+
+// Same Cache-Control rules vercel.json had.
+export function cacheControlFor(pathname) {
+  if (['/', '/index.html', '/play', '/play.html', '/sw.js'].includes(pathname)) return NO_STORE;
+  if (pathname === '/manifest.json') return 'no-cache';
+  if (pathname.startsWith('/icons/')) return 'public, max-age=86400';
+  return null;
+}
+
+const REWRITES = { '/': '/index.html', '/play': '/play.html' };
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.hostname === 'www.globalrecall.app') {
+      url.hostname = 'globalrecall.app';
+      return Response.redirect(url.toString(), 308);
+    }
+
+    if (url.pathname === '/api/leaderboard') return handleLeaderboard(request, env);
+
+    const assetUrl = new URL(url);
+    if (REWRITES[url.pathname]) assetUrl.pathname = REWRITES[url.pathname];
+    const res = await env.ASSETS.fetch(new Request(assetUrl, request));
+
+    const cc = cacheControlFor(url.pathname);
+    if (!cc || !res.ok) return res;
+    const out = new Response(res.body, res);
+    out.headers.set('Cache-Control', cc);
+    return out;
+  },
+};

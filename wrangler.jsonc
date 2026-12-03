@@ -1,0 +1,19 @@
+// Cloudflare Worker for globalrecall.app. worker/index.js has the routing;
+// .assetsignore decides which files in the repo get served.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "global-recall",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  // Per-branch previews (Workers Builds posts the URL on each PR). Previews
+  // don't inherit production secrets: set the Upstash pair once with
+  // `wrangler preview base-config secret put` so the preview leaderboard works.
+  "previews": {},
+  "observability": { "enabled": true }
+}
