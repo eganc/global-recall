@@ -1,4 +1,4 @@
-const CACHE = 'global-recall-v69';
+const CACHE = 'global-recall-v71';
 
 // CACHE CHECKLIST: when adding new JS module files, add their paths here AND
 // bump the CACHE version string above. Silent stale-cache failures on deploy

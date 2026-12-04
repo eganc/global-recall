@@ -63,8 +63,12 @@ say so with the concrete reason and ask before doing it.
   is a stale label.
 - **Matching.** Alias lists in `RAW` in `play.html` are tuned for typo tolerance and
   covered by `src/core.test.js`. Adding aliases is safe; changing the matcher needs care.
-- **Identify modes share one engine.** Daily, Sprint and Strict all highlight a country
-  and ask for its name. A change to how that feels should land in all three.
+- **The Daily is Pin Drop.** It runs as mode `pin` with `pinDaily` on, over the same
+  `getDailyCountries()` ten the old identify Daily used, and posts to the boards as kind
+  `pin10`. Before it's played, the home page *is* its first question (`homeLive`).
+- **Identify modes share one engine.** Sprint and Strict (and the old identify Daily
+  code path, no longer reachable from the UI) all highlight a country and ask for its
+  name. A change to how that feels should land in both.
 - **Bundle ID and publisher** are fixed at first store submission.
 
 ## Ask before doing
