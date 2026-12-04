@@ -350,23 +350,34 @@ body { font-family: var(--font-body); color: var(--text); }
   filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
   animation: pin-drop 0.22s ease-out;
 }
-/* Press-and-hold ring: shows only once a press has lasted past a quick tap,
-   then sweeps round and closes as the pin locks in. */
+/* Press and hold: a pin lowers onto the spot from above while a ring fills on
+   the ground round it, flattened so it reads as lying on the earth. Nothing
+   shows for the first fifth of the hold, so a quick tap doesn't flash it. */
 @property --hold { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.pin-hold { position: absolute; z-index: 4; pointer-events: none; width: 0; height: 0; }
 .pin-hold-ring {
-  position: absolute; z-index: 4; pointer-events: none;
-  width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
-  background: conic-gradient(var(--amber) var(--hold), rgba(0,0,0,0.25) 0);
-  -webkit-mask: radial-gradient(circle, transparent 23px, #000 24px);
-          mask: radial-gradient(circle, transparent 23px, #000 24px);
-  filter: drop-shadow(1px 1px 0 #000);
+  position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%;
+  background: conic-gradient(var(--amber) var(--hold), rgba(0,0,0,0.3) 0);
+  -webkit-mask: radial-gradient(circle, transparent 22px, #000 23px);
+          mask: radial-gradient(circle, transparent 22px, #000 23px);
   opacity: 0;
-  animation: pin-hold var(--hold-ms, 550ms) linear forwards;
+  animation: pin-hold-ring var(--hold-ms, 700ms) linear forwards;
 }
-@keyframes pin-hold {
-  0%, 20% { opacity: 0; --hold: 0deg; transform: scale(1.15); }
-  30%     { opacity: 1; }
-  100%    { opacity: 1; --hold: 360deg; transform: scale(0.85); }
+@keyframes pin-hold-ring {
+  0%, 20% { opacity: 0; --hold: 0deg; transform: scaleY(0.42) scale(1.3); }
+  32%     { opacity: 1; }
+  100%    { opacity: 1; --hold: 360deg; transform: scaleY(0.42) scale(0.8); }
+}
+.pin-hold-pin {
+  position: absolute; left: -15px; bottom: 0; width: 30px; text-align: center;
+  font-size: 30px; line-height: 1; transform-origin: 50% 100%;
+  opacity: 0;
+  animation: pin-hold-pin var(--hold-ms, 700ms) cubic-bezier(.45,0,.75,1) forwards;
+}
+@keyframes pin-hold-pin {
+  0%, 20% { opacity: 0; transform: translateY(-70px) scale(1.5); filter: drop-shadow(14px 26px 3px rgba(0,0,0,0.25)); }
+  32%     { opacity: 0.9; }
+  100%    { opacity: 1; transform: none; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6)); }
 }
 #globe-el { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @keyframes pin-drop { from { transform: translateY(-18px); opacity: 0.3; } to { transform: none; opacity: 1; } }
@@ -4784,17 +4795,20 @@ function pinPlace(ll) {
     el.textContent = '📍';
     pinMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' });
   }
+  pinMarker.getElement().style.animation = pinHoldLanding ? 'none' : '';
   pinMarker.setLngLat([pinGuess.lng, pinGuess.lat]).addTo(mapLibreMap);
   pinSetButton('📍 LOCK IN', false);
 }
 
-// Press and hold drops the pin and locks it in, in one gesture: a ring fills
-// under the finger and the pin lands when it closes. A quick tap still places
+// Press and hold drops the pin and locks it in, in one gesture: a pin lowers
+// onto the spot while a ring fills on the ground round it, and it lands as the
+// ring closes. A quick tap still places
 // a pin you can move, and anything that looks like panning or pinching (the
 // finger drifts, a second finger lands, the press ends early) cancels the hold.
-const PIN_HOLD_MS = 550;
+const PIN_HOLD_MS = 700;
 const PIN_HOLD_SLOP = 8;   // px a finger may drift and still count as holding
 let pinHold = null;        // { id, x0, y0, x, y, ring, timer }
+let pinHoldLanding = false; // the held pin already lowered itself: skip the drop animation
 function pinHoldCancel() {
   if (!pinHold) return;
   clearTimeout(pinHold.timer);
@@ -4807,7 +4821,9 @@ function pinHoldDone() {
   pinHold = null;
   h.ring.remove();
   if (currentMode !== 'pin' || !isRunning || pinRevealed || !mapLibreMap) return;
+  pinHoldLanding = true;
   pinPlace(mapLibreMap.unproject([h.x, h.y]));
+  pinHoldLanding = false;
   if (!pinGuess) return;
   if (navigator.vibrate) navigator.vibrate(12);
   pinReveal();
@@ -4819,7 +4835,8 @@ function pinHoldWire(box) {
     const r = box.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     const ring = document.createElement('div');
-    ring.className = 'pin-hold-ring';
+    ring.className = 'pin-hold';
+    ring.innerHTML = '<div class="pin-hold-ring"></div><div class="pin-hold-pin">📍</div>';
     ring.style.left = `${x}px`;
     ring.style.top = `${y}px`;
     ring.style.setProperty('--hold-ms', `${PIN_HOLD_MS}ms`);
