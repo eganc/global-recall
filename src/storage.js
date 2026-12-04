@@ -170,7 +170,7 @@ export function createStorage(store) {
       return { isPB, prev };
     },
 
-    // Record a Pin Drop run (points out of 5,000); returns { isPB, prev }.
+    // Record a free Pin Drop run (points out of 1,000); returns { isPB, prev }.
     savePinDropRun(points) {
       const recs = readJSON(store, STORAGE_KEYS.recs, {});
       const key = 'pin_drop';

@@ -1,17 +1,29 @@
 // Pin Drop geometry and scoring. Mirrored inline in play.html ("Mirror of
 // src/pin.js") — when you edit one, edit both.
 //
-// Pin Drop asks "where is X?" and the player taps the globe. Inside the
-// country is full marks; outside, the score decays with the distance to the
-// country's nearest edge. Distance-to-edge rather than to the centroid, so a
-// tap just over the Russian border isn't punished for Russia being enormous.
+// Pin Drop asks "where is X?" and the player taps the globe. Each pin is
+// worth up to 100, split in two halves:
+//
+//   50  for landing in the right country,
+//   +50 for closeness to its capital, losing 1 for every 20 km.
+//
+// A pin in the wrong country gets up to 25 for being close, losing the same
+// 1 per 20 km from the border. So the right country (50+) always beats the
+// wrong one (25 at most), aiming for Ottawa beats tapping Vancouver, and a
+// perfect Daily is 1,000. Distance-to-border rather than to the centroid for
+// misses, so a tap just over the Russian border isn't punished for Russia
+// being enormous.
 
-export const PIN_MAX = 500;
-// Within this many km of the border still counts as a bullseye. Mostly for
-// microstates, which are smaller than a fingertip at any sane zoom.
+export const PIN_MAX = 100;
+export const PIN_COUNTRY_PTS = 50;
+export const PIN_CAPITAL_PTS = 50;
+export const PIN_NEAR_PTS = 25;
+export const PIN_KM_PER_PT = 20;
+// Within this many km of the border still counts as the right country.
+// Mostly for microstates, which are smaller than a fingertip at any sane zoom.
 export const PIN_GRACE_KM = 20;
-// Decay constant: 100 km off ≈ 460, 500 km ≈ 330, 1,000 km ≈ 220, 3,000 km ≈ 40.
-export const PIN_SCALE_KM = 1200;
+// A found pin this close to the capital is a capital hit (🎯, 45+ bonus).
+export const PIN_CAPITAL_KM = 100;
 
 const EARTH_KM = 6371;
 const toR = Math.PI / 180;
@@ -109,20 +121,24 @@ export function distanceToFeature(feat, lng, lat) {
   return { km: haversineKm(lat, lng, nearest.lat, nearest.lng), nearest };
 }
 
-export function pinScore(km) {
-  if (!isFinite(km)) return 0;
-  if (km <= PIN_GRACE_KM) return PIN_MAX;
-  return Math.round(PIN_MAX * Math.exp(-(km - PIN_GRACE_KM) / PIN_SCALE_KM));
+// One pin's points, from its distance to the country's border (0 inside)
+// and to the capital.
+export function pinScore(borderKm, capitalKm) {
+  if (borderKm <= PIN_GRACE_KM) {
+    const bonus = isFinite(capitalKm) ? Math.round(PIN_CAPITAL_PTS - capitalKm / PIN_KM_PER_PT) : 0;
+    return PIN_COUNTRY_PTS + Math.max(0, bonus);
+  }
+  if (!isFinite(borderKm)) return 0;
+  return Math.max(0, Math.round(PIN_NEAR_PTS - borderKm / PIN_KM_PER_PT));
 }
 
-// Four bands for the recap and the share grid.
-export function pinBand(score) {
-  if (score >= 450) return 'perfect';
-  if (score >= 250) return 'close';
-  if (score >= 100) return 'near';
-  return 'missed';
+// Four bands for the result line, the recap and the share grid.
+export function pinBand(borderKm, capitalKm) {
+  if (borderKm <= PIN_GRACE_KM) return capitalKm <= PIN_CAPITAL_KM ? 'capital' : 'found';
+  return pinScore(borderKm, capitalKm) > 0 ? 'near' : 'missed';
 }
-export const PIN_BAND_EMOJI = { perfect: '🟩', close: '🟨', near: '🟧', missed: '🟥' };
+export function pinFound(band) { return band === 'capital' || band === 'found'; }
+export const PIN_BAND_EMOJI = { capital: '🎯', found: '🟩', near: '🟨', missed: '🟥' };
 
 // Which of these countries contains the point? First hit wins; null = sea.
 export function countryAt(list, lng, lat) {
