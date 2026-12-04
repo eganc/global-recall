@@ -339,12 +339,27 @@ body { font-family: var(--font-body); color: var(--text); }
   letter-spacing: 1px; margin-top: 4px; text-transform: uppercase; color: var(--text-muted);
 }
 #pin-result:empty { margin-top: 0; }
+#pin-result.rule { color: var(--amber); }
+#pin-result .pin-sub { display: block; margin-top: 2px; color: var(--text-muted); font-weight: 700; }
 #pin-result .pts { font-weight: 900; font-size: 15px; }
 #pin-result.capital .pts { color: var(--amber); }
 #pin-result.found .pts   { color: var(--mint); }
 #pin-result.near .pts    { color: #facc15; }
 #pin-result.missed .pts  { color: var(--red); }
 #pin-action-btn { margin-top: 7px; width: 100%; font-size: 13px; padding: 9px 6px; }
+.pin-cap {
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  font-family: var(--font-head); font-weight: 900; font-size: 12px; letter-spacing: 1px;
+  color: #0a0503; text-transform: uppercase;
+}
+.pin-cap .dot {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--amber);
+  border: 3px solid #0a0503; box-shadow: 0 0 0 2px #fef3c7;
+}
+.pin-cap .lbl {
+  order: -1; margin-bottom: 3px; padding: 1px 5px; background: #fef3c7;
+  border: 2px solid #0a0503; white-space: nowrap;
+}
 .pin-marker {
   font-size: 30px; line-height: 1; pointer-events: none;
   filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
@@ -1736,6 +1751,7 @@ let pinRevealed = false;   // true once LOCK IN has scored the round
 let pinTotal    = 0;
 let pinOutcomes = [];      // { c, score, result, km, capKm, cap, hit } per round, for the recap
 let pinMarker   = null;    // maplibregl.Marker, made on first use
+let pinCapMarker = null;   // the capital, marked on the reveal (DOM, so it needs no map glyphs)
 let pinLine     = null;    // [[lng,lat],[lng,lat]] from the pin to the nearest edge
 let pinHitList  = null;    // every map feature + display name, for "you pinned X"
 // The Daily is Pin Drop on the day's ten (getDailyCountries, unchanged, so
@@ -4603,7 +4619,21 @@ function pinSetLine(coords) {
 
 function pinClearMarks() {
   if (pinMarker) pinMarker.remove();
+  if (pinCapMarker) pinCapMarker.remove();
   pinSetLine(null);
+}
+
+function pinShowCapital(cap) {
+  if (!mapLibreMap || !isFinite(cap.lat)) return;
+  if (!pinCapMarker) {
+    const el = document.createElement('div');
+    el.className = 'pin-cap';
+    el.innerHTML = '<span class="dot"></span><span class="lbl"></span>';
+    // Anchored on the dot's centre: the label sits above it.
+    pinCapMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 7] });
+  }
+  pinCapMarker.getElement().querySelector('.lbl').textContent = `★ ${cap.name}`;
+  pinCapMarker.setLngLat([cap.lng, cap.lat]).addTo(mapLibreMap);
 }
 
 function pinStartRound() {
@@ -4615,17 +4645,18 @@ function pinStartRound() {
   mapAdapter.clearTargetMarker();
   document.getElementById('pin-progress').textContent =
     `${pinDaily ? `DAILY #${dailyStartNum} · ` : ''}${pinIdx + 1} / ${pinQueue.length}`;
-  // Half of every pin is for the capital, so say so where you look before tapping.
-  document.getElementById('pin-hint').textContent = 'AIM FOR THE CAPITAL · ZOOM IN';
+  document.getElementById('pin-hint').textContent = 'TAP THE MAP · ZOOM IN';
   const prompt = document.getElementById('pin-prompt');
   prompt.textContent = '';
   const q = document.createElement('span');
   q.className = 'pin-q';
   q.textContent = 'WHERE IS';
   prompt.append(q, `${pinTarget.canonical}?`);
+  // Before the tap, the result line states the rule, so aiming for the
+  // capital is part of the question and not a surprise after it.
   const res = document.getElementById('pin-result');
-  res.textContent = '';
-  res.className = '';
+  res.className = 'rule';
+  res.textContent = `🎯 50 FOR FINDING ${pinTarget.canonical} · UP TO 50 MORE NEAR ITS CAPITAL`;
   pinSetButton('TAP THE MAP TO DROP A PIN', true);
   updateHUD();
   // Pull back after a zoomed-in reveal. Round 1 opens on the planet via
@@ -4697,12 +4728,16 @@ function pinReveal() {
     else mapAdapter.paintKidsTarget(admin);
   }
   maybeMarkMicrostate(feat);
-  if (!found && nearest) pinSetLine([[pinGuess.lng, pinGuess.lat], [nearest.lng, nearest.lat]]);
+  // Show what was measured: in the country, the line runs to the capital;
+  // outside it, to the nearest border. The capital is marked either way.
+  pinShowCapital(cap);
+  if (found && isFinite(cap.lat)) pinSetLine([[pinGuess.lng, pinGuess.lat], [cap.lng, cap.lat]]);
+  else if (!found && nearest) pinSetLine([[pinGuess.lng, pinGuess.lat], [nearest.lng, nearest.lat]]);
 
-  // One line: the points, then what earned them.
-  //   🎯 +98 · 42 KM FROM OTTAWA
-  //   +50 · IN CANADA · OTTAWA WAS 3,550 KM AWAY
-  //   +19 · 120 KM OFF · THAT'S TANZANIA
+  // Two lines: the points and how they split, then the distance behind them.
+  //   🎯 +98 = 50 CANADA + 48 OTTAWA      / 42 KM FROM OTTAWA
+  //   +83 = 50 CANADA + 33 OTTAWA         / 350 KM FROM OTTAWA · 1 POINT PER 20 KM
+  //   +19 · NEAR MISS                     / 120 KM OFF · THAT'S TANZANIA
   const res = document.getElementById('pin-result');
   res.className = result;
   res.textContent = '';
@@ -4710,11 +4745,18 @@ function pinReveal() {
   pts.className = 'pts';
   pts.textContent = `${result === 'capital' ? '🎯 ' : ''}+${score}`;
   const capName = cap.name.toUpperCase();
+  const sub = document.createElement('span');
+  sub.className = 'pin-sub';
   let detail;
-  if (result === 'capital') detail = ` · ${fmtKm(capKm)} FROM ${capName}`;
-  else if (found) detail = ` · IN ${pinTarget.canonical.toUpperCase()} · ${capName} WAS ${fmtKm(capKm)} AWAY`;
-  else detail = ` · ${fmtKm(km)} OFF · ${hit ? `THAT'S ${hit.toUpperCase()}` : 'OPEN WATER'}`;
-  res.append(pts, detail);
+  if (found) {
+    const bonus = score - PIN_COUNTRY_PTS;
+    detail = ` = ${PIN_COUNTRY_PTS} ${pinTarget.canonical.toUpperCase()} + ${bonus} ${capName}`;
+    sub.textContent = `${fmtKm(capKm)} FROM ${capName}` + (result === 'capital' ? '' : ' · 1 POINT PER 20 KM');
+  } else {
+    detail = score > 0 ? ' · NEAR MISS' : ' · MISSED';
+    sub.textContent = `${fmtKm(km)} OFF · ${hit ? `THAT'S ${hit.toUpperCase()}` : 'OPEN WATER'}`;
+  }
+  res.append(pts, detail, sub);
   pinSetButton(pinIdx >= pinQueue.length - 1 ? 'SEE RESULTS ▸' : 'NEXT ▸', false);
   updateHUD();
   pinFrame(feat, found ? 0 : km);
