@@ -814,6 +814,132 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 }
 #review-info { min-width: 0; text-align: left; }
 #review-next-btn { flex-shrink: 0; }
+
+/* Running list of this run's pins. Hidden on phones, where the panel has no
+   room for it; the wide layout turns it on. */
+#pin-log { display: none; }
+#pin-log:empty { display: none !important; }
+
+/* ── WIDE SCREENS ──
+   A landscape desktop or tablet gets the globe on the left at full height
+   and one side panel on the right for everything else: the question, today's
+   board and the doors, then the results, the home sheet, the boards and the
+   leaderboard, each docked into the same column so the globe never goes
+   behind a full-screen overlay. Phones and portrait tablets keep the stacked
+   layout above untouched. WIDE_MQ in the script must match this query. */
+@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
+  :root { --side-w: clamp(360px, 30vw, 440px); --head-h: 52px; }
+  #app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--side-w);
+    grid-template-rows: var(--head-h) minmax(0, 1fr) auto;
+  }
+  #header { grid-column: 1 / -1; grid-row: 1; }
+  #globe-wrap { grid-column: 1; grid-row: 2 / 4; }
+  #bottom {
+    grid-column: 2; grid-row: 2;
+    display: flex; flex-direction: column; gap: 14px;
+    overflow-y: auto; min-height: 0;
+    border-top: 0; border-left: 3px solid #000;
+    padding: 18px 18px 16px;
+  }
+  #install-banner { grid-column: 2; grid-row: 3; border-left: 3px solid #000; }
+  #install-banner.show { box-shadow: none; }
+
+  /* The question is the headline of the panel. */
+  #pin-panel, #strict-panel { margin: 0; padding: 12px 14px 14px; background: rgba(255,255,255,0.03); }
+  #pin-progress-row { flex-wrap: wrap; gap: 2px 10px; }
+  #pin-prompt { font-size: 34px; line-height: 1.05; margin-top: 8px; overflow-wrap: anywhere; }
+  #pin-prompt .pin-q { margin-bottom: 4px; }
+  #pin-result { font-size: 13px; margin-top: 10px; line-height: 1.5; }
+  #pin-result .pts { font-size: 20px; }
+  #pin-action-btn { margin-top: 12px; padding: 12px 6px; font-size: 14px; }
+  #pin-panel, #home-live-extras { max-width: none; }
+
+  /* Today's board moves from over the globe into the panel (moved by JS). */
+  #home-live-board { position: static; width: 100%; max-width: none; min-width: 0; }
+  .home-board { padding: 10px 14px; }
+
+  /* Doors stack full width at the foot of the panel. */
+  #home-live-extras .home-doors, #home-doors { flex-direction: column; }
+  .home-door { padding: 12px 14px; }
+  .home-door b, #home-doors .home-door b { font-size: 15px; }
+  .home-door span { font-size: 11px; }
+
+  /* Pins so far in this run, under the question. Desktop only. */
+  #pin-log { display: block; }
+
+  /* Identify modes: the input sits at the top and the named chips wrap down
+     the panel instead of scrolling sideways. */
+  #chip-strip { flex-wrap: wrap; overflow: visible; align-content: flex-start; }
+  #autocomplete { flex-wrap: wrap; overflow: visible; }
+
+  /* Overlays dock into the panel instead of covering the globe. */
+  #end-screen, #start-menu, #boards-screen, #leaderboard-screen {
+    top: var(--head-h); left: auto; right: 0; bottom: 0;
+    width: var(--side-w);
+    border-left: 3px solid #000;
+  }
+  #end-screen {
+    background: #1b0c09;
+    align-items: stretch; justify-content: flex-start; gap: 14px;
+    text-align: left; padding: 18px;
+  }
+  #end-headline { font-size: 26px; letter-spacing: 2px; text-shadow: 3px 3px 0 #000; }
+  #end-screen .stat-grid { flex-wrap: nowrap; justify-content: stretch; }
+  #end-screen .stat-tile { flex: 1; padding: 10px 14px; }
+  #end-screen .stat-value { font-size: 28px; }
+  #pb-banner { text-align: center; }
+  #daily-recap { max-width: none; max-height: none; font-size: 12px; }
+  #daily-rating { flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
+  #end-boards { max-width: none; }
+  #initials-prompt { margin: 0; }
+  /* The buttons stay in reach while the rest of the results scroll. */
+  #end-screen .end-btns {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    position: sticky; bottom: -18px; margin: auto -18px -18px; padding: 12px 18px 18px;
+    background: #1b0c09; border-top: 2px solid #000;
+  }
+  #end-screen .end-btn { padding: 11px 8px; font-size: 12px; letter-spacing: 1.5px; }
+  #end-screen .end-btn.primary { grid-column: 1 / -1; font-size: 15px; padding: 14px 8px; }
+  #review-misses-btn { grid-column: 1 / -1; }
+
+  #start-menu {
+    background: #1b0c09;
+    justify-content: flex-start; align-items: stretch;
+    padding: 18px;
+  }
+  #start-menu-inner { max-width: none; flex: 1; gap: 14px; }
+  #home-done-score { font-size: 52px; }
+  #practice-sheet { flex: 1; }
+  #practice-sheet .boards-actions { margin-top: auto; }
+
+  #boards-screen, #leaderboard-screen { padding: 18px; background: #1b0c09; }
+  #boards-inner, #leaderboard-inner { max-width: none; margin: 0; }
+  #leaderboard-screen { align-items: flex-start; }
+  #leaderboard-list { max-height: none; }
+  .lb-row { grid-template-columns: 34px 1fr 60px 70px; }
+
+  #review-bar {
+    left: auto; right: 12px; bottom: 16px;
+    width: calc(var(--side-w) - 24px);
+  }
+  /* Toasts centre on the globe, not the window. */
+  #toast { left: calc((100% - var(--side-w)) / 2); }
+}
+.pin-log-row {
+  display: flex; gap: 10px; align-items: baseline;
+  font-family: var(--font-head); font-size: 12px; letter-spacing: 1px;
+  padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.pin-log-row .i { width: 18px; color: var(--text-muted); }
+.pin-log-row .n { flex: 1; font-weight: 700; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin-log-row .k { color: var(--text-muted); font-size: 11px; }
+.pin-log-row .s { font-weight: 900; min-width: 44px; text-align: right; }
+.pin-log-row.perfect .s { color: var(--mint); }
+.pin-log-row.close .s   { color: #facc15; }
+.pin-log-row.near .s    { color: var(--amber); }
+.pin-log-row.missed .s  { color: var(--red); }
 </style>
 </head>
 <body>
@@ -906,6 +1032,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
       <div id="pin-result"></div>
       <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP THE MAP TO DROP A PIN</button>
     </div>
+    <div id="pin-log"></div>
     <div id="home-live-extras">
       <div class="home-label">OR PLAY SOMETHING ELSE</div>
       <div class="home-doors">
@@ -4588,6 +4715,7 @@ function pinClearMarks() {
 
 function pinStartRound() {
   pinTarget = pinQueue[pinIdx];
+  if (pinIdx === 0) document.getElementById('pin-log').textContent = '';
   pinGuess = null;
   pinRevealed = false;
   pinClearMarks();
@@ -4688,9 +4816,20 @@ function pinReveal() {
     else if (!hit) detail += ' · THAT\'S OPEN WATER';
   }
   res.append(pts, detail);
+  pinLogAdd(pinOutcomes.length, pinTarget.canonical, km, score, result);
   pinSetButton(pinIdx >= pinQueue.length - 1 ? 'SEE RESULTS ▸' : 'NEXT ▸', false);
   updateHUD();
   pinFrame(feat, km);
+}
+
+// The wide layout lists the run's pins so far under the question; on a phone
+// #pin-log stays hidden. Newest first, so the round you just played is on top.
+function pinLogAdd(n, name, km, score, band) {
+  const row = document.createElement('div');
+  row.className = `pin-log-row ${band}`;
+  const cell = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
+  row.append(cell('i', n), cell('n', name), cell('k', km === 0 ? 'ON IT' : fmtKm(km)), cell('s', `+${score}`));
+  document.getElementById('pin-log').prepend(row);
 }
 
 // Camera after a reveal: a hit flies to the country like the identify modes
@@ -4706,7 +4845,10 @@ function pinFrame(feat, km) {
   const half = Math.max(cl.span / 2, 0.5);
   const w = Math.min(pinGuess.lng, tLng - half), e = Math.max(pinGuess.lng, tLng + half);
   const so = Math.max(-85, Math.min(pinGuess.lat, cl.lat - half)), no = Math.min(85, Math.max(pinGuess.lat, cl.lat + half));
-  const vw = window.innerWidth || 800, vh = window.innerHeight || 800;
+  // On a wide screen the map is narrower than the window (the side panel
+  // takes the rest), so pad against the map's own box there.
+  const box = WIDE_MQ.matches ? mapLibreMap.getContainer() : null;
+  const vw = (box && box.clientWidth) || window.innerWidth || 800, vh = (box && box.clientHeight) || window.innerHeight || 800;
   const side = Math.round(Math.min(60, vw * 0.1));
   try {
     mapLibreMap.fitBounds([[w, so], [e, no]], {
@@ -5358,7 +5500,7 @@ async function boot() {
 
   // Show app FIRST so globe-el has real dimensions
   document.getElementById('loading-screen').style.display = 'none';
-  document.getElementById('app').style.display = 'flex';
+  document.getElementById('app').style.display = '';   // the stylesheet picks flex or, on wide screens, grid
   syncAppViewport();
 
   // One frame for layout to settle, then init globe
@@ -5438,6 +5580,19 @@ function hideStartMenu() {
   document.body.classList.remove('home-done');
   document.getElementById('start-menu').style.display = 'none';
 }
+
+// Wide screens (the @media block at the end of the styles; keep the two in
+// step) put today's board in the side panel above the doors. On a phone it
+// floats over the top-left of the globe.
+const WIDE_MQ = window.matchMedia('(min-width: 1024px) and (min-aspect-ratio: 5/4)');
+function placeHomeBoard() {
+  const card = document.getElementById('home-live-board');
+  if (!card) return;
+  if (WIDE_MQ.matches) document.getElementById('bottom').insertBefore(card, document.getElementById('pin-log'));
+  else document.getElementById('globe-wrap').appendChild(card);
+}
+placeHomeBoard();
+if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', placeHomeBoard);
 
 function setHomeLive(on) {
   homeLive = !!on;
