@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  PIN_MAX, haversineKm, pointInFeature, distanceToFeature, pinScore, pinBand, countryAt,
+  PIN_MAX, haversineKm, pointInFeature, distanceToFeature, pinScore, pinBand, pinFound, countryAt,
 } from './pin.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -67,22 +67,34 @@ describe('distanceToFeature', () => {
 });
 
 describe('pinScore', () => {
-  it('gives full marks inside or within the grace distance', () => {
-    expect(pinScore(0)).toBe(PIN_MAX);
-    expect(pinScore(15)).toBe(PIN_MAX);
+  it('gives 50 for the country plus up to 50 for the capital', () => {
+    expect(pinScore(0, 0)).toBe(PIN_MAX);
+    expect(pinScore(0, 42)).toBe(98);       // 42 km from Ottawa
+    expect(pinScore(0, 350)).toBe(83);      // Toronto
+    expect(pinScore(0, 3550)).toBe(50);     // Vancouver: country only
+    expect(pinScore(15, 30)).toBe(99);      // grace distance counts as inside
   });
-  it('decays with distance and never goes negative', () => {
-    expect(pinScore(100)).toBeLessThan(PIN_MAX);
-    expect(pinScore(100)).toBeGreaterThan(pinScore(1000));
-    expect(pinScore(1000)).toBeGreaterThan(pinScore(5000));
-    expect(pinScore(20000)).toBeGreaterThanOrEqual(0);
-    expect(pinScore(Infinity)).toBe(0);
+  it('gives a wrong-country pin up to 25 for closeness to the border', () => {
+    expect(pinScore(120, 520)).toBe(19);    // Tanzania, aiming for Kenya
+    expect(pinScore(2400, 3400)).toBe(0);   // Chad
+    expect(pinScore(Infinity, Infinity)).toBe(0);
   });
-  it('bands scores for the share grid', () => {
-    expect(pinBand(500)).toBe('perfect');
-    expect(pinBand(pinScore(300))).toBe('close');
-    expect(pinBand(pinScore(1500))).toBe('near');
-    expect(pinBand(pinScore(4000))).toBe('missed');
+  it('always ranks the right country above the wrong one', () => {
+    expect(pinScore(0, 20000)).toBeGreaterThan(pinScore(21, 1));
+  });
+});
+
+describe('pinBand', () => {
+  it('calls a pin near the capital a capital hit, else found', () => {
+    expect(pinBand(0, 42)).toBe('capital');
+    expect(pinBand(0, 3550)).toBe('found');
+  });
+  it('splits misses into near (still scored) and missed', () => {
+    expect(pinBand(120, 520)).toBe('near');
+    expect(pinBand(2400, 3400)).toBe('missed');
+  });
+  it('treats capital and found as found', () => {
+    expect(['capital', 'found', 'near', 'missed'].map(pinFound)).toEqual([true, true, false, false]);
   });
 });
 
