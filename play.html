@@ -39,7 +39,10 @@ html, body { height: 100%; overflow: hidden; background: #0a0503; }
 body { font-family: var(--font-body); color: var(--text); }
 
 /* ── LOADING SCREEN ── */
+/* Only seen when loading is actually slow (a first visit, a poor connection):
+   it fades in after a beat, so a quick start goes straight to the game. */
 #loading-screen {
+  animation: loader-in 0.3s ease 0.7s both;
   position: fixed; inset: 0; z-index: 100;
   background: #0a0503;
   display: flex; flex-direction: column;
@@ -57,6 +60,7 @@ body { font-family: var(--font-body); color: var(--text); }
   animation: blink 0.5s step-end infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
+@keyframes loader-in { from { opacity: 0; } to { opacity: 1; } }
 #load-bar-wrap {
   width: 320px; height: 18px;
   background: #000;
@@ -124,7 +128,13 @@ body { font-family: var(--font-body); color: var(--text); }
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px; height: 52px; z-index: 10;
 }
+#logo-globe {
+  width: 26px; height: 26px; flex-shrink: 0;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  border-radius: 50%; box-shadow: 2px 2px 0 #000;
+}
 #logo {
+  display: flex; align-items: center; gap: 9px;
   font-family: var(--font-head); font-weight: 900; font-size: 18px;
   letter-spacing: 2px; color: #fff;
 }
@@ -365,6 +375,36 @@ body { font-family: var(--font-body); color: var(--text); }
   filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
   animation: pin-drop 0.22s ease-out;
 }
+/* Press and hold: a pin lowers onto the spot from above while a ring fills on
+   the ground round it, flattened so it reads as lying on the earth. Nothing
+   shows for the first fifth of the hold, so a quick tap doesn't flash it. */
+@property --hold { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.pin-hold { position: absolute; z-index: 4; pointer-events: none; width: 0; height: 0; }
+.pin-hold-ring {
+  position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%;
+  background: conic-gradient(var(--amber) var(--hold), rgba(0,0,0,0.3) 0);
+  -webkit-mask: radial-gradient(circle, transparent 22px, #000 23px);
+          mask: radial-gradient(circle, transparent 22px, #000 23px);
+  opacity: 0;
+  animation: pin-hold-ring var(--hold-ms, 700ms) linear forwards;
+}
+@keyframes pin-hold-ring {
+  0%, 20% { opacity: 0; --hold: 0deg; transform: scaleY(0.42) scale(1.3); }
+  32%     { opacity: 1; }
+  100%    { opacity: 1; --hold: 360deg; transform: scaleY(0.42) scale(0.8); }
+}
+.pin-hold-pin {
+  position: absolute; left: -15px; bottom: 0; width: 30px; text-align: center;
+  font-size: 30px; line-height: 1; transform-origin: 50% 100%;
+  opacity: 0;
+  animation: pin-hold-pin var(--hold-ms, 700ms) cubic-bezier(.45,0,.75,1) forwards;
+}
+@keyframes pin-hold-pin {
+  0%, 20% { opacity: 0; transform: translateY(-70px) scale(1.5); filter: drop-shadow(14px 26px 3px rgba(0,0,0,0.25)); }
+  32%     { opacity: 0.9; }
+  100%    { opacity: 1; transform: none; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6)); }
+}
+#globe-el { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @keyframes pin-drop { from { transform: translateY(-18px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 
 /* ── MODE BADGE + MENU ── */
@@ -984,7 +1024,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 <div id="app" style="display:none">
   <div id="header">
     <button id="menu-btn" title="Menu" onclick="toggleMenu()">☰</button>
-    <div id="logo" onclick="goHome()" title="Main menu" style="cursor:pointer">GLOBAL RECALL</div>
+    <div id="logo" onclick="goHome(); if (logoGlobe) logoGlobe.spinFor(2600, 0.04)" title="Main menu" style="cursor:pointer"><canvas id="logo-globe" width="54" height="54" aria-hidden="true"></canvas><span>GLOBAL RECALL</span></div>
     <div id="hud">
       <div id="mode-badge" style="display:none"></div>
       <div id="ghost-display" class="hud-chip ghost-chip" style="display:none">👻 0</div>
@@ -1046,7 +1086,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
       </div>
       <div id="pin-prompt"></div>
       <div id="pin-result"></div>
-      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP THE MAP TO DROP A PIN</button>
+      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP TO PLACE · HOLD TO LOCK IN</button>
     </div>
     <div id="pin-log"></div>
     <div id="home-live-extras">
@@ -2921,6 +2961,7 @@ function initGlobe(el) {
   // Pin Drop places its pin on a tap. MapLibre only fires 'click' for a
   // press that didn't turn into a drag, so panning the globe never drops one.
   mapLibreMap.on('click', (e) => pinPlace(e.lngLat));
+  pinHoldWire(mapLibreMap.getCanvasContainer());
 
   mapLibreMap.on('load', async () => {
     window.__mlMap = mapLibreMap;
@@ -4785,7 +4826,7 @@ function pinStartRound() {
   const res = document.getElementById('pin-result');
   res.className = 'rule';
   res.textContent = `🎯 50 FOR FINDING ${pinTarget.canonical} · UP TO 50 MORE NEAR ITS CAPITAL`;
-  pinSetButton('TAP THE MAP TO DROP A PIN', true);
+  pinSetButton('TAP TO PLACE · HOLD TO LOCK IN', true);
   updateHUD();
   // Pull back after a zoomed-in reveal. Round 1 opens on the planet via
   // flyIntro. Step back a couple of levels from where the reveal left you, never past
@@ -4816,8 +4857,63 @@ function pinPlace(ll) {
     el.textContent = '📍';
     pinMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' });
   }
+  pinMarker.getElement().style.animation = pinHoldLanding ? 'none' : '';
   pinMarker.setLngLat([pinGuess.lng, pinGuess.lat]).addTo(mapLibreMap);
   pinSetButton('📍 LOCK IN', false);
+}
+
+// Press and hold drops the pin and locks it in, in one gesture: a pin lowers
+// onto the spot while a ring fills on the ground round it, and it lands as the
+// ring closes. A quick tap still places
+// a pin you can move, and anything that looks like panning or pinching (the
+// finger drifts, a second finger lands, the press ends early) cancels the hold.
+const PIN_HOLD_MS = 700;
+const PIN_HOLD_SLOP = 8;   // px a finger may drift and still count as holding
+let pinHold = null;        // { id, x0, y0, x, y, ring, timer }
+let pinHoldLanding = false; // the held pin already lowered itself: skip the drop animation
+function pinHoldCancel() {
+  if (!pinHold) return;
+  clearTimeout(pinHold.timer);
+  pinHold.ring.remove();
+  pinHold = null;
+}
+function pinHoldDone() {
+  const h = pinHold;
+  if (!h) return;
+  pinHold = null;
+  h.ring.remove();
+  if (currentMode !== 'pin' || !isRunning || pinRevealed || !mapLibreMap) return;
+  pinHoldLanding = true;
+  pinPlace(mapLibreMap.unproject([h.x, h.y]));
+  pinHoldLanding = false;
+  if (!pinGuess) return;
+  if (navigator.vibrate) navigator.vibrate(12);
+  pinReveal();
+}
+function pinHoldWire(box) {
+  box.addEventListener('pointerdown', (e) => {
+    if (pinHold) { pinHoldCancel(); return; }                // second finger: a pinch
+    if (e.button > 0 || currentMode !== 'pin' || !isRunning || pinRevealed) return;
+    const r = box.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const ring = document.createElement('div');
+    ring.className = 'pin-hold';
+    ring.innerHTML = '<div class="pin-hold-ring"></div><div class="pin-hold-pin">📍</div>';
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    ring.style.setProperty('--hold-ms', `${PIN_HOLD_MS}ms`);
+    box.appendChild(ring);
+    pinHold = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x, y, ring, timer: setTimeout(pinHoldDone, PIN_HOLD_MS) };
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (pinHold && e.pointerId === pinHold.id &&
+        Math.hypot(e.clientX - pinHold.x0, e.clientY - pinHold.y0) > PIN_HOLD_SLOP) pinHoldCancel();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => box.addEventListener(t, (e) => {
+    if (pinHold && e.pointerId === pinHold.id) pinHoldCancel();
+  }));
+  // A long press on Android opens the context menu; in Pin Drop it's a hold.
+  box.addEventListener('contextmenu', (e) => { if (currentMode === 'pin') e.preventDefault(); });
 }
 
 // What did the tap land on? Scans every drawn feature, not just the 200, so
@@ -5464,9 +5560,11 @@ function isLandLL(latRad, lonRad) {
   return (_landBits[idx >> 3] & (128 >> (idx & 7))) !== 0;
 }
 
-function startBootGlobe() {
-  const cv = document.getElementById('boot-globe');
-  if (!cv || !cv.getContext) return;
+// The same little globe draws on the loading screen and, smaller, in front of
+// the logo. It only animates while asked to spin (spinFor), then holds a
+// still frame, so the header one costs nothing while you play.
+function makePixelGlobe(cv) {
+  if (!cv || !cv.getContext) return null;
   const ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, R = W / 2 - 2;
@@ -5474,14 +5572,10 @@ function startBootGlobe() {
   const OCEAN = ['#0b1d3a', '#12305e'], LAND = ['#15803d', '#22c55e'];
   const GRID = '#1e3a6e', BG = '#050912';
   const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) & 1;  // 2-tone dither
-  let phi = 0, dotTick = 0, prevTs = performance.now(), blips = [];
+  let phi = 0, prevTs = performance.now(), blips = [], speed = 0.012, until = 0, raf = 0;
 
-  function frame(ts) {
-    const ls = document.getElementById('loading-screen');
-    if (!cv.isConnected || !ls || ls.style.display === 'none') return;  // stop when loader hides
-    const dt = Math.min(2.5, (ts - prevTs) / 16.67); prevTs = ts;
+  function draw(dt) {
     ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-
     for (let sy = 0; sy < H; sy += PX) {
       for (let sx = 0; sx < W; sx += PX) {
         const nx = (sx + PX / 2 - cx) / R, ny = (sy + PX / 2 - cy) / R;
@@ -5502,7 +5596,7 @@ function startBootGlobe() {
         ctx.fillRect(sx, sy, PX, PX);
       }
     }
-
+    if (!dt) return;
     // Gold "blips" light up on random land points and fade — scanning the globe.
     if (Math.random() < 0.10) {
       const lat = (Math.random() - 0.5) * 2.6, lon = Math.random() * Math.PI * 2;
@@ -5522,25 +5616,43 @@ function startBootGlobe() {
       }
       blips = next;
     }
-
-    phi += 0.012 * dt;
-    if (++dotTick % 18 === 0) {
-      const d = document.getElementById('boot-dots');
-      if (d) d.textContent = '.'.repeat((dotTick / 18) % 4);
-    }
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+
+  function frame(ts) {
+    raf = 0;
+    if (!cv.isConnected) return;
+    const dt = Math.min(2.5, (ts - prevTs) / 16.67); prevTs = ts;
+    phi += speed * dt;
+    if (ts >= until) { blips = []; draw(0); return; }   // settle on a clean frame
+    draw(dt);
+    raf = requestAnimationFrame(frame);
+  }
+
+  draw(0);
+  return {
+    spinFor(ms, spd) {
+      until = performance.now() + ms;
+      speed = spd || 0.012;
+      if (!raf) { prevTs = performance.now(); raf = requestAnimationFrame(frame); }
+    },
+  };
 }
 
-// Minimum time the loading screen stays up. On fast/cached loads boot finished
-// in a few hundred ms and the globe just flashed past — hold it long enough to
-// enjoy the spin.
-const MIN_BOOT_MS = 5000;
+// No minimum time on the loading screen any more: it used to hold every launch
+// for five seconds so its globe didn't flash past. The globe now lives in the
+// header, and the loader only fades in if loading is genuinely slow.
+let logoGlobe = null;
 
 async function boot() {
-  const bootStart = Date.now();
-  startBootGlobe();
+  const bootGlobe = makePixelGlobe(document.getElementById('boot-globe'));
+  if (bootGlobe) bootGlobe.spinFor(Infinity);
+  logoGlobe = makePixelGlobe(document.getElementById('logo-globe'));
+  if (logoGlobe) logoGlobe.spinFor(Infinity);
+  let dots = 0;
+  const dotTimer = setInterval(() => {
+    const d = document.getElementById('boot-dots');
+    if (d) d.textContent = '.'.repeat(++dots % 4);
+  }, 300);
   // Intel cards moved to the start menu — boot was too brief to read
   // them. The loading screen card stays hidden to avoid an empty box.
   const bootIntel = document.getElementById('intel-card');
@@ -5555,18 +5667,10 @@ async function boot() {
   await loadGeoJSON();
   msg.textContent = 'RENDERING GLOBE...';
 
-  // Pace the bar across whatever time is left to reach MIN_BOOT_MS so it reads
-  // as genuine progress, not a snap-to-100% then a stall. The globe keeps
-  // spinning the whole time.
-  let elapsed = Date.now() - bootStart;
-  while (elapsed < MIN_BOOT_MS - 400) {
-    bar.style.width = Math.min(95, 10 + Math.round(85 * (elapsed / MIN_BOOT_MS))) + '%';
-    await new Promise(r => setTimeout(r, 150));
-    elapsed = Date.now() - bootStart;
-  }
   bar.style.width = '100%';
   msg.textContent = 'READY.';
-  await new Promise(r => setTimeout(r, 400));
+  clearInterval(dotTimer);
+  if (bootGlobe) bootGlobe.spinFor(0);
 
   // Show app FIRST so globe-el has real dimensions
   document.getElementById('loading-screen').style.display = 'none';
@@ -5588,6 +5692,8 @@ async function boot() {
   const tag = document.getElementById('menu-build-tag');
   if (tag) tag.textContent = 'BUILD ' + BUILD_VERSION;
   showStartMenu();
+  // The header globe spins until the map has drawn, then a moment more.
+  if (logoGlobe && mapLibreMap) mapLibreMap.once('idle', () => logoGlobe.spinFor(1500));
   trackOpen();
   boardsOnBoot();
   setTimeout(showInstallBanner, 2000);
