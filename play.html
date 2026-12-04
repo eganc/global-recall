@@ -350,6 +350,25 @@ body { font-family: var(--font-body); color: var(--text); }
   filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
   animation: pin-drop 0.22s ease-out;
 }
+/* Press-and-hold ring: shows only once a press has lasted past a quick tap,
+   then sweeps round and closes as the pin locks in. */
+@property --hold { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.pin-hold-ring {
+  position: absolute; z-index: 4; pointer-events: none;
+  width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  background: conic-gradient(var(--amber) var(--hold), rgba(0,0,0,0.25) 0);
+  -webkit-mask: radial-gradient(circle, transparent 23px, #000 24px);
+          mask: radial-gradient(circle, transparent 23px, #000 24px);
+  filter: drop-shadow(1px 1px 0 #000);
+  opacity: 0;
+  animation: pin-hold var(--hold-ms, 550ms) linear forwards;
+}
+@keyframes pin-hold {
+  0%, 20% { opacity: 0; --hold: 0deg; transform: scale(1.15); }
+  30%     { opacity: 1; }
+  100%    { opacity: 1; --hold: 360deg; transform: scale(0.85); }
+}
+#globe-el { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @keyframes pin-drop { from { transform: translateY(-18px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 
 /* ── MODE BADGE + MENU ── */
@@ -1030,7 +1049,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
       </div>
       <div id="pin-prompt"></div>
       <div id="pin-result"></div>
-      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP THE MAP TO DROP A PIN</button>
+      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP TO PLACE · HOLD TO LOCK IN</button>
     </div>
     <div id="pin-log"></div>
     <div id="home-live-extras">
@@ -2896,6 +2915,7 @@ function initGlobe(el) {
   // Pin Drop places its pin on a tap. MapLibre only fires 'click' for a
   // press that didn't turn into a drag, so panning the globe never drops one.
   mapLibreMap.on('click', (e) => pinPlace(e.lngLat));
+  pinHoldWire(mapLibreMap.getCanvasContainer());
 
   mapLibreMap.on('load', async () => {
     window.__mlMap = mapLibreMap;
@@ -4733,7 +4753,7 @@ function pinStartRound() {
   const res = document.getElementById('pin-result');
   res.textContent = '';
   res.className = '';
-  pinSetButton('TAP THE MAP TO DROP A PIN', true);
+  pinSetButton('TAP TO PLACE · HOLD TO LOCK IN', true);
   updateHUD();
   // Pull back after a zoomed-in reveal. Round 1 opens on the planet via
   // flyIntro. Step back a couple of levels from where the reveal left you, never past
@@ -4766,6 +4786,55 @@ function pinPlace(ll) {
   }
   pinMarker.setLngLat([pinGuess.lng, pinGuess.lat]).addTo(mapLibreMap);
   pinSetButton('📍 LOCK IN', false);
+}
+
+// Press and hold drops the pin and locks it in, in one gesture: a ring fills
+// under the finger and the pin lands when it closes. A quick tap still places
+// a pin you can move, and anything that looks like panning or pinching (the
+// finger drifts, a second finger lands, the press ends early) cancels the hold.
+const PIN_HOLD_MS = 550;
+const PIN_HOLD_SLOP = 8;   // px a finger may drift and still count as holding
+let pinHold = null;        // { id, x0, y0, x, y, ring, timer }
+function pinHoldCancel() {
+  if (!pinHold) return;
+  clearTimeout(pinHold.timer);
+  pinHold.ring.remove();
+  pinHold = null;
+}
+function pinHoldDone() {
+  const h = pinHold;
+  if (!h) return;
+  pinHold = null;
+  h.ring.remove();
+  if (currentMode !== 'pin' || !isRunning || pinRevealed || !mapLibreMap) return;
+  pinPlace(mapLibreMap.unproject([h.x, h.y]));
+  if (!pinGuess) return;
+  if (navigator.vibrate) navigator.vibrate(12);
+  pinReveal();
+}
+function pinHoldWire(box) {
+  box.addEventListener('pointerdown', (e) => {
+    if (pinHold) { pinHoldCancel(); return; }                // second finger: a pinch
+    if (e.button > 0 || currentMode !== 'pin' || !isRunning || pinRevealed) return;
+    const r = box.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const ring = document.createElement('div');
+    ring.className = 'pin-hold-ring';
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    ring.style.setProperty('--hold-ms', `${PIN_HOLD_MS}ms`);
+    box.appendChild(ring);
+    pinHold = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x, y, ring, timer: setTimeout(pinHoldDone, PIN_HOLD_MS) };
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (pinHold && e.pointerId === pinHold.id &&
+        Math.hypot(e.clientX - pinHold.x0, e.clientY - pinHold.y0) > PIN_HOLD_SLOP) pinHoldCancel();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => box.addEventListener(t, (e) => {
+    if (pinHold && e.pointerId === pinHold.id) pinHoldCancel();
+  }));
+  // A long press on Android opens the context menu; in Pin Drop it's a hold.
+  box.addEventListener('contextmenu', (e) => { if (currentMode === 'pin') e.preventDefault(); });
 }
 
 // What did the tap land on? Scans every drawn feature, not just the 200, so
