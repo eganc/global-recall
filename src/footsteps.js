@@ -84,13 +84,14 @@ export function dailySeedFor(num) {
 }
 
 // The pin the postcard front celebrates: highest score, then the shortest
-// distance, then the earliest round.
+// distance (d, else km), then the earliest round.
 export function bestPinIndex(outcomes) {
+  const dist = o => (o.d != null ? o.d : o.km);
   let best = -1;
   (outcomes || []).forEach((o, i) => {
     if (!o) return;
     const b = outcomes[best];
-    if (best < 0 || o.score > b.score || (o.score === b.score && o.km < b.km)) best = i;
+    if (best < 0 || o.score > b.score || (o.score === b.score && dist(o) < dist(b))) best = i;
   });
   return best;
 }

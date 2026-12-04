@@ -41,12 +41,6 @@ home screen, and FT-016 (async shared-seed race, the growth loop, gated on reten
   who played before opening the link sees only the sharer's pin on the postcard. Both
   want the day's pins in storage (a schema change, so ask first).
 
-- **Capital-city accuracy bonus / scoring rethink.** Inside a big country is full marks
-  today, so aiming for Ottawa vs Vancouver doesn't matter. Stars (0 to 3), km-golf and a
-  fuel tank were mocked; Egan liked that km has a perfect 0 but not that a near-capital
-  pin in the wrong country could win. Paused 2026-12-04. Land any change on a new board
-  kind so scores on one day stay comparable.
-
 - **Remove the old identify Daily code path.** Unreachable since the Pin Drop Daily;
   its branches in `startGame`/`endGame` can go once nobody's mid-run on it.
 

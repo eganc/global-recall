@@ -349,12 +349,27 @@ body { font-family: var(--font-body); color: var(--text); }
   letter-spacing: 1px; margin-top: 4px; text-transform: uppercase; color: var(--text-muted);
 }
 #pin-result:empty { margin-top: 0; }
+#pin-result.rule { color: var(--amber); }
+#pin-result .pin-sub { display: block; margin-top: 2px; color: var(--text-muted); font-weight: 700; }
 #pin-result .pts { font-weight: 900; font-size: 15px; }
-#pin-result.perfect .pts { color: var(--mint); }
-#pin-result.close .pts   { color: #facc15; }
-#pin-result.near .pts    { color: var(--amber); }
+#pin-result.capital .pts { color: var(--amber); }
+#pin-result.found .pts   { color: var(--mint); }
+#pin-result.near .pts    { color: #facc15; }
 #pin-result.missed .pts  { color: var(--red); }
 #pin-action-btn { margin-top: 7px; width: 100%; font-size: 13px; padding: 9px 6px; }
+.pin-cap {
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  font-family: var(--font-head); font-weight: 900; font-size: 12px; letter-spacing: 1px;
+  color: #0a0503; text-transform: uppercase;
+}
+.pin-cap .dot {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--amber);
+  border: 3px solid #0a0503; box-shadow: 0 0 0 2px #fef3c7;
+}
+.pin-cap .lbl {
+  order: -1; margin-bottom: 3px; padding: 1px 5px; background: #fef3c7;
+  border: 2px solid #0a0503; white-space: nowrap;
+}
 .pin-marker {
   font-size: 30px; line-height: 1; pointer-events: none;
   filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
@@ -904,8 +919,9 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 .recap-row.perfect { color: var(--mint); }
 .recap-row.hinted  { color: var(--amber); }
 .recap-row.missed  { color: var(--red); font-weight: 700; }
-.recap-row.close   { color: #facc15; }
-.recap-row.near    { color: var(--amber); }
+.recap-row.capital { color: var(--amber); font-weight: 700; }
+.recap-row.found   { color: var(--mint); }
+.recap-row.near    { color: #facc15; }
 
 /* ── MISS REVIEW ── walks the globe through each missed country. Sits where
    the input bar normally lives; end screen is hidden while it's up. */
@@ -1051,9 +1067,9 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 .pin-log-row .n { flex: 1; font-weight: 700; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pin-log-row .k { color: var(--text-muted); font-size: 11px; }
 .pin-log-row .s { font-weight: 900; min-width: 44px; text-align: right; }
-.pin-log-row.perfect .s { color: var(--mint); }
-.pin-log-row.close .s   { color: #facc15; }
-.pin-log-row.near .s    { color: var(--amber); }
+.pin-log-row.capital .s { color: var(--amber); }
+.pin-log-row.found .s   { color: var(--mint); }
+.pin-log-row.near .s    { color: #facc15; }
 .pin-log-row.missed .s  { color: var(--red); }
 </style>
 </head>
@@ -1329,7 +1345,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
             <span class="mode-tile-num">AS MANY AS YOU LIKE</span>
           </div>
           <div class="mode-tile-name">PIN DROP</div>
-          <div class="mode-tile-stat" id="stat-pin">10 RANDOM PINS · SCORED BY DISTANCE</div>
+          <div class="mode-tile-stat" id="stat-pin">10 RANDOM PINS · AIM FOR THE CAPITAL</div>
         </button>
         <button class="mode-tile" id="tile-sprint" onclick="launchMode('sprint')">
           <div class="mode-tile-header">
@@ -1931,7 +1947,7 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v60';
+const BUILD_VERSION = 'v61';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -1980,8 +1996,9 @@ let pinTarget   = null;
 let pinGuess    = null;    // { lng, lat } of the pin on the map, locked in or not
 let pinRevealed = false;   // true once LOCK IN has scored the round
 let pinTotal    = 0;
-let pinOutcomes = [];      // { c, score, km, result, hit } per round, for the recap
+let pinOutcomes = [];      // { c, score, result, km, capKm, cap, hit } per round, for the recap
 let pinMarker   = null;    // maplibregl.Marker, made on first use
+let pinCapMarker = null;   // the capital, marked on the reveal (DOM, so it needs no map glyphs)
 let pinLine     = null;    // [[lng,lat],[lng,lat]] from the pin to the nearest edge
 let pinHitList  = null;    // every map feature + display name, for "you pinned X"
 // The Daily is Pin Drop on the day's ten (getDailyCountries, unchanged, so
@@ -2519,12 +2536,16 @@ function maybeUpdateBlink() {
 // ─── Mirror of src/pin.js ─────────────────────────────────────────
 // Pin Drop geometry and scoring. Unit-tested over there; when you edit
 // one, edit both.
-const PIN_MAX = 500;
-// Within this many km of the border still counts as a bullseye. Mostly for
-// microstates, which are smaller than a fingertip at any sane zoom.
+const PIN_MAX = 100;
+const PIN_COUNTRY_PTS = 50;
+const PIN_CAPITAL_PTS = 50;
+const PIN_NEAR_PTS = 25;
+const PIN_KM_PER_PT = 20;
+// Within this many km of the border still counts as the right country.
+// Mostly for microstates, which are smaller than a fingertip at any sane zoom.
 const PIN_GRACE_KM = 20;
-// Decay constant: 100 km off ≈ 460, 500 km ≈ 330, 1,000 km ≈ 220, 3,000 km ≈ 40.
-const PIN_SCALE_KM = 1200;
+// A found pin this close to the capital is a capital hit (🎯, 45+ bonus).
+const PIN_CAPITAL_KM = 100;
 
 const EARTH_KM = 6371;
 const toR = Math.PI / 180;
@@ -2622,20 +2643,24 @@ function distanceToFeature(feat, lng, lat) {
   return { km: haversineKm(lat, lng, nearest.lat, nearest.lng), nearest };
 }
 
-function pinScore(km) {
-  if (!isFinite(km)) return 0;
-  if (km <= PIN_GRACE_KM) return PIN_MAX;
-  return Math.round(PIN_MAX * Math.exp(-(km - PIN_GRACE_KM) / PIN_SCALE_KM));
+// One pin's points, from its distance to the country's border (0 inside)
+// and to the capital.
+function pinScore(borderKm, capitalKm) {
+  if (borderKm <= PIN_GRACE_KM) {
+    const bonus = isFinite(capitalKm) ? Math.round(PIN_CAPITAL_PTS - capitalKm / PIN_KM_PER_PT) : 0;
+    return PIN_COUNTRY_PTS + Math.max(0, bonus);
+  }
+  if (!isFinite(borderKm)) return 0;
+  return Math.max(0, Math.round(PIN_NEAR_PTS - borderKm / PIN_KM_PER_PT));
 }
 
-// Four bands for the recap and the share grid.
-function pinBand(score) {
-  if (score >= 450) return 'perfect';
-  if (score >= 250) return 'close';
-  if (score >= 100) return 'near';
-  return 'missed';
+// Four bands for the result line, the recap and the share grid.
+function pinBand(borderKm, capitalKm) {
+  if (borderKm <= PIN_GRACE_KM) return capitalKm <= PIN_CAPITAL_KM ? 'capital' : 'found';
+  return pinScore(borderKm, capitalKm) > 0 ? 'near' : 'missed';
 }
-const PIN_BAND_EMOJI = { perfect: '🟩', close: '🟨', near: '🟧', missed: '🟥' };
+function pinFound(band) { return band === 'capital' || band === 'found'; }
+const PIN_BAND_EMOJI = { capital: '🎯', found: '🟩', near: '🟨', missed: '🟥' };
 
 // Which of these countries contains the point? First hit wins; null = sea.
 function countryAt(list, lng, lat) {
@@ -3215,7 +3240,7 @@ function reapplyHighlights() {
     const admin = pinTarget.feat.properties && pinTarget.feat.properties.ADMIN;
     const last = pinOutcomes[pinOutcomes.length - 1];
     if (admin) {
-      if (last && last.result === 'perfect') mapAdapter.markNamed(admin);
+      if (last && pinFound(last.result)) mapAdapter.markNamed(admin);
       else mapAdapter.paintKidsTarget(admin);
     }
     maybeMarkMicrostate(pinTarget.feat);
@@ -3722,16 +3747,17 @@ function endGame() {
   } else if (currentMode === 'pin') {
     const elapsed = (Date.now() - sessionStart) / 1000;
     const max = pinQueue.length * PIN_MAX;
-    const { isPB, prev } = Storage.savePinDropRun(pinTotal);
+    const { isPB, prev: prevRaw } = Storage.savePinDropRun(pinTotal);
+    const prev = pinBestText(prevRaw);
     headline = pinTotal >= max * 0.9 ? 'WORLD-CLASS!'
       : pinTotal >= max * 0.7 ? 'SHARP EYE!'
       : `${pinTotal.toLocaleString()} POINTS`;
     countText = `${pinTotal}/${max}`;
     timeText = fmt(elapsed);
-    if (isPB && pinTotal > 0) {
+    if (isPB) {
       pb.style.display = '';
-      pb.textContent = prev > 0 ? `NEW BEST! Previous: ${prev}` : 'NEW BEST!';
-    } else if (prev > 0) {
+      pb.textContent = prev ? `NEW BEST! Previous: ${prev}` : 'NEW BEST!';
+    } else if (prev) {
       pb.style.display = ''; pb.textContent = `BEST: ${prev}`;
       pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
     } else pb.style.display = 'none';
@@ -3800,8 +3826,9 @@ function endGame() {
 // The recap is the learning moment: after the 10th country, show which you
 // knew cold (★), which needed hints (◐), which you missed (✗) — then let the
 // player fly the globe to each miss so the answer lands as a PLACE, not text.
-// Pin Drop reuses the same recap + review: its rows carry a points score and
-// a four-colour band instead of ★/◐/✗, and "near" counts as a miss to review.
+// Pin Drop reuses the same recap + review: its rows carry the points and the
+// km to the capital, with a four-way band instead of ★/◐/✗, and "near"
+// counts as a miss to review.
 let recapOutcomes = [];
 function renderDailyRecap() { renderRecap(dailyOutcomes); }
 function isReviewable(o) { return o.result === 'missed' || o.result === 'near'; }
@@ -4182,9 +4209,10 @@ function ordinal(n) {
 }
 // ── end mirror ──────────────────────────────────────────────────────
 
-// Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' is the
-// Pin Drop Daily on the same ten, ranked by points. Old id10 posts stay put.
-const DAILY_KIND = 'pin10';
+// Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' was the
+// Pin Drop Daily out of 5,000; 'pin100' is the same ten at 100 a pin, half
+// of it for the capital. Old posts stay put.
+const DAILY_KIND = 'pin100';
 const BOARDS_URL = `${API_ORIGIN}/api/boards`;
 let boardsReturnTo = 'start';
 let boardsDayOffset = 0;
@@ -4426,11 +4454,19 @@ function boardCardHtml(b, data, post, day) {
     ${rows}${foot}</div>`;
 }
 
-// The Pin Drop Daily is out of thousands of points: show the points. The old
+// The Pin Drop Daily is out of 1,000 points: show the points. The old
 // identify Daily (and anything small) reads as n/total.
 function boardScoreText(score, total) {
   if (score == null) return '—';
   return total > 100 ? Number(score).toLocaleString() : `${score}/${total ?? '—'}`;
+}
+
+// A free Pin Drop best. Bests from the old scoring were out of 5,000 and
+// aren't comparable, so anything over today's max reads as no best and the
+// next run replaces it.
+function pinBestText(best) {
+  if (!best || best > PIN_ROUNDS * PIN_MAX) return '';
+  return `${best.toLocaleString()} / ${(PIN_ROUNDS * PIN_MAX).toLocaleString()}`;
 }
 
 function worldInitialsOf(name) {
@@ -4852,8 +4888,22 @@ function pinSetLine(coords) {
 
 function pinClearMarks() {
   if (pinMarker) pinMarker.remove();
+  if (pinCapMarker) pinCapMarker.remove();
   hidePinSnap();
   pinSetLine(null);
+}
+
+function pinShowCapital(cap) {
+  if (!mapLibreMap || !isFinite(cap.lat)) return;
+  if (!pinCapMarker) {
+    const el = document.createElement('div');
+    el.className = 'pin-cap';
+    el.innerHTML = '<span class="dot"></span><span class="lbl"></span>';
+    // Anchored on the dot's centre: the label sits above it.
+    pinCapMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 7] });
+  }
+  pinCapMarker.getElement().querySelector('.lbl').textContent = `★ ${cap.name}`;
+  pinCapMarker.setLngLat([cap.lng, cap.lat]).addTo(mapLibreMap);
 }
 
 function pinStartRound() {
@@ -4869,16 +4919,18 @@ function pinStartRound() {
   document.getElementById('pin-hint').textContent =
     pinDaily && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
       ? '✉ POSTCARD OPENS AFTER #10'
-      : pinDaily ? 'TAP THE MAP · ZOOM IN' : 'TAP THE MAP · ZOOM IF YOU NEED TO';
+      : 'TAP THE MAP · ZOOM IN';
   const prompt = document.getElementById('pin-prompt');
   prompt.textContent = '';
   const q = document.createElement('span');
   q.className = 'pin-q';
   q.textContent = 'WHERE IS';
   prompt.append(q, `${pinTarget.canonical}?`);
+  // Before the tap, the result line states the rule, so aiming for the
+  // capital is part of the question and not a surprise after it.
   const res = document.getElementById('pin-result');
-  res.textContent = '';
-  res.className = '';
+  res.className = 'rule';
+  res.textContent = `🎯 50 FOR FINDING ${pinTarget.canonical} · UP TO 50 MORE NEAR ITS CAPITAL`;
   pinSetButton('TAP TO PLACE · HOLD TO LOCK IN', true);
   updateHUD();
   // Pull back after a zoomed-in reveal. Round 1 opens on the planet via
@@ -4989,48 +5041,66 @@ function pinReveal() {
   pinRevealed = true;
   const feat = pinTarget.feat;
   const { km, nearest } = distanceToFeature(feat, pinGuess.lng, pinGuess.lat);
-  const score = pinScore(km);
-  const result = pinBand(score);
-  const hit = km === 0 ? pinTarget.canonical : pinWhatsHere(pinGuess.lng, pinGuess.lat);
+  // Every pin is measured to the capital, found or not; that's the km score.
+  const cap = CAPITALS[pinTarget.canonical] || Object.assign({ name: pinTarget.canonical }, featureCentroid(feat));
+  const capKm = isFinite(cap.lat) ? haversineKm(pinGuess.lat, pinGuess.lng, cap.lat, cap.lng) : Infinity;
+  const score = pinScore(km, capKm);
+  const result = pinBand(km, capKm);
+  const found = pinFound(result);
+  const hit = found ? pinTarget.canonical : pinWhatsHere(pinGuess.lng, pinGuess.lat);
   pinTotal += score;
-  pinOutcomes.push({ c: pinTarget, score, km, result, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
+  pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
 
   const admin = feat.properties && feat.properties.ADMIN;
   if (admin) {
-    if (result === 'perfect') mapAdapter.markNamed(admin);
+    if (found) mapAdapter.markNamed(admin);
     else mapAdapter.paintKidsTarget(admin);
   }
   maybeMarkMicrostate(feat);
-  if (km > 0 && nearest) pinSetLine([[pinGuess.lng, pinGuess.lat], [nearest.lng, nearest.lat]]);
+  // Show what was measured: in the country, the line runs to the capital;
+  // outside it, to the nearest border. The capital is marked either way.
+  pinShowCapital(cap);
+  if (found && isFinite(cap.lat)) pinSetLine([[pinGuess.lng, pinGuess.lat], [cap.lng, cap.lat]]);
+  else if (!found && nearest) pinSetLine([[pinGuess.lng, pinGuess.lat], [nearest.lng, nearest.lat]]);
 
+  // Two lines: the points and how they split, then the distance behind them.
+  //   🎯 +98 = 50 CANADA + 48 OTTAWA      / 42 KM FROM OTTAWA
+  //   +83 = 50 CANADA + 33 OTTAWA         / 350 KM FROM OTTAWA · 1 POINT PER 20 KM
+  //   +19 · NEAR MISS                     / 120 KM OFF · THAT'S TANZANIA
   const res = document.getElementById('pin-result');
   res.className = result;
   res.textContent = '';
   const pts = document.createElement('span');
   pts.className = 'pts';
-  pts.textContent = score === PIN_MAX ? `★ +${score}` : `+${score}`;
+  pts.textContent = `${result === 'capital' ? '🎯 ' : ''}+${score}`;
+  const capName = cap.name.toUpperCase();
+  const sub = document.createElement('span');
+  sub.className = 'pin-sub';
   let detail;
-  if (km === 0) detail = ' · RIGHT ON IT';
-  else {
-    detail = ` · ${fmtKm(km)} OFF`;
-    if (hit && hit !== pinTarget.canonical) detail += ` · THAT'S ${hit}`;
-    else if (!hit) detail += ' · THAT\'S OPEN WATER';
+  if (found) {
+    const bonus = score - PIN_COUNTRY_PTS;
+    detail = ` = ${PIN_COUNTRY_PTS} ${pinTarget.canonical.toUpperCase()} + ${bonus} ${capName}`;
+    sub.textContent = `${fmtKm(capKm)} FROM ${capName}` + (result === 'capital' ? '' : ' · 1 POINT PER 20 KM');
+  } else {
+    detail = score > 0 ? ' · NEAR MISS' : ' · MISSED';
+    sub.textContent = `${fmtKm(km)} OFF · ${hit ? `THAT'S ${hit.toUpperCase()}` : 'OPEN WATER'}`;
   }
-  res.append(pts, detail);
-  pinLogAdd(pinOutcomes.length, pinTarget.canonical, km, score, result);
+  res.append(pts, detail, sub);
+  pinLogAdd(pinOutcomes.length, pinTarget.canonical, found ? capKm : km, score, result);
   pinSetButton(pinIdx >= pinQueue.length - 1 ? 'SEE RESULTS ▸' : 'NEXT ▸', false);
   updateHUD();
   if (pinDaily) showPinSnap(pinOutcomes[pinOutcomes.length - 1], pinIdx);
-  pinFrame(feat, km);
+  pinFrame(feat, found ? 0 : km);
 }
 
 // The wide layout lists the run's pins so far under the question; on a phone
 // #pin-log stays hidden. Newest first, so the round you just played is on top.
+// The km is to the capital for a found pin, to the border for a miss.
 function pinLogAdd(n, name, km, score, band) {
   const row = document.createElement('div');
   row.className = `pin-log-row ${band}`;
   const cell = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
-  row.append(cell('i', n), cell('n', name), cell('k', km === 0 ? 'ON IT' : fmtKm(km)), cell('s', `+${score}`));
+  row.append(cell('i', n), cell('n', name), cell('k', fmtKm(km)), cell('s', `+${score}`));
   document.getElementById('pin-log').prepend(row);
 }
 
@@ -5159,11 +5229,12 @@ function dailySeedFor(num) {
   return (d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate()) >>> 0;
 }
 function bestPinIndex(outcomes) {
+  const dist = o => (o.d != null ? o.d : o.km);
   let best = -1;
   (outcomes || []).forEach((o, i) => {
     if (!o) return;
     const b = outcomes[best];
-    if (best < 0 || o.score > b.score || (o.score === b.score && o.km < b.km)) best = i;
+    if (best < 0 || o.score > b.score || (o.score === b.score && dist(o) < dist(b))) best = i;
   });
   return best;
 }
@@ -5238,7 +5309,10 @@ function snapSky(c) {
   const p = c && c.feat && c.feat.properties;
   return SNAP_SKIES[SNAP_SKY_BY_REGION[p && p.SUBREGION] || 'ocean'];
 }
-const FS_BAND = { perfect: '#7cb342', close: '#fdd835', near: '#fb8c00', missed: '#e53935' };
+const FS_BAND = { capital: '#2e7d32', found: '#7cb342', near: '#fdd835', missed: '#e53935' };
+// The distance a snapshot quotes: to the capital once you found the country
+// (that's what the bonus counts), to the border when you missed it.
+function fsDist(o) { return pinFound(o.result) ? o.capKm : o.km; }
 const FS_TILT = [-4, 3, -2, 5, -3, 2, -5, 4, -1, 3];
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
@@ -5361,7 +5435,11 @@ function polaroidEl(opts) {
   return el;
 }
 
-function kmOff(km) { return km > 0 ? `${kmCaption(km)} off` : 'bullseye'; }
+// Short enough for a polaroid: ★ is the capital, as on the map.
+function kmOff(o) {
+  if (pinFound(o.result)) return `${o.result === 'capital' ? '🎯' : '★'} ${kmCaption(o.capKm)}`;
+  return `${kmCaption(o.km)} off`;
+}
 
 // During the Daily: the snapshot develops over the panel once a pin is locked.
 function showPinSnap(o, idx) {
@@ -5370,9 +5448,9 @@ function showPinSnap(o, idx) {
   const fs = fsIncoming;
   if (fs && fs.day === dailyStartNum) {
     const fo = fsOutcomes(fs)[idx];
-    if (fo && fo.c === o.c) sub2 = `${fsWhoShort(fs)}: ${kmCaption(fo.km)}`;
+    if (fo && fo.c === o.c) sub2 = `${fsWhoShort(fs)}: +${fo.score}`;
   }
-  const el = polaroidEl({ c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o.km), sub2, tilt: FS_TILT[idx % 10], delay: 0.15 });
+  const el = polaroidEl({ c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), sub2, tilt: FS_TILT[idx % 10], delay: 0.15 });
   el.id = 'pin-snap';
   document.getElementById('pin-panel').appendChild(el);
 }
@@ -5392,7 +5470,7 @@ function renderFootstepsRecap(outcomes) {
   const grid = document.createElement('div');
   grid.className = 'fs-grid';
   outcomes.forEach((o, i) => grid.appendChild(polaroidEl({
-    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o.km), tilt: FS_TILT[i % 10], delay: 0.2 + i * 0.12,
+    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.2 + i * 0.12,
   })));
   box.append(label, grid);
   box.style.display = 'block';
@@ -5455,7 +5533,7 @@ function generateFootstepsCard(run) {
     drawSnapshot(ctx, o.c, -pw / 2 + pad, -ph / 2 + pad, img, false, o.result);
     // caption: "#3 ■ 140 km"
     const capY = -ph / 2 + pad + img + 46;
-    const num = `#${i + 1}`, km = kmCaption(o.km), sq = 16, sp = 10;
+    const num = `#${i + 1}`, km = kmCaption(fsDist(o)), sq = 16, sp = 10;
     let fpx = 34, wNum, wKm;
     do {
       ctx.font = `600 ${fpx}px ${hand}`;
@@ -5465,7 +5543,12 @@ function generateFootstepsCard(run) {
     let x0 = -(wNum + sp + sq + sp + wKm) / 2;
     ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(num, x0, capY);
     x0 += wNum + sp;
-    ctx.fillStyle = FS_BAND[o.result] || '#888'; ctx.fillRect(x0, capY - 20, sq, sq);
+    if (o.result === 'capital') {
+      ctx.font = `20px ${EMOJI_FONT}`; ctx.fillText('🎯', x0 - 3, capY - 2);
+      ctx.font = `600 ${fpx}px ${hand}`;
+    } else {
+      ctx.fillStyle = FS_BAND[o.result] || '#888'; ctx.fillRect(x0, capY - 20, sq, sq);
+    }
     x0 += sq + sp;
     ctx.fillStyle = ink; ctx.fillText(km, x0, capY);
     ctx.restore();
@@ -5525,9 +5608,14 @@ function fsOutcomes(fs) {
   const queue = seededShuffle(countries, dailySeedFor(fs.day)).slice(0, 10).filter(c => c.feat);
   fs._outcomes = fs.pins.slice(0, queue.length).map((g, i) => {
     const c = queue[i];
+    // Scored exactly as pinReveal does it.
     const { km } = distanceToFeature(c.feat, g.lng, g.lat);
-    const score = pinScore(km);
-    return { c, km, score, result: pinBand(score), g };
+    const cap = CAPITALS[c.canonical] || Object.assign({ name: c.canonical }, featureCentroid(c.feat));
+    const capKm = isFinite(cap.lat) ? haversineKm(g.lat, g.lng, cap.lat, cap.lng) : Infinity;
+    const result = pinBand(km, capKm);
+    const o = { c, km, capKm, cap: cap.name, capLL: cap, score: pinScore(km, capKm), result, g };
+    o.d = fsDist(o);
+    return o;
   });
   return fs._outcomes;
 }
@@ -5567,7 +5655,10 @@ function drawPostcardHero(cv, best, mine, who) {
   const ctx = cv.getContext('2d');
   snapSkyFill(ctx, best.c, 0, 0, W, H);
   const shape = snapShape(best.c.feat);
-  const pts = [best.g].concat(mine ? [mine.g] : []);
+    // Your pin only joins the frame if you found the country; a miss far out
+  // at sea would shrink the shape to a speck. The note still says how far.
+  if (mine && !pinFound(mine.result)) mine = null;
+  const pts = [best.g].concat(mine ? [mine.g] : [], best.capLL && isFinite(best.capLL.lat) ? [best.capLL] : []);
   const P = snapFit(shape, pts, 50, 40, W - 100, H - 110);
   snapTrace(ctx, shape, P, '#fbf6ea', '#3b2a1a', 4);
   // Their label goes on the roomier side; yours on the other, so two pins
@@ -5584,6 +5675,12 @@ function drawPostcardHero(cv, best, mine, who) {
     ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fbf6ea'; ctx.strokeText(label, tx, y);
     ctx.fillStyle = '#000'; ctx.fillText(label, tx, y);
   };
+  // The capital, since that's what the bonus is measured to.
+  if (best.capLL && isFinite(best.capLL.lat)) {
+    const [cx, cy] = P(best.capLL.lng, best.capLL.lat);
+    ctx.font = `30px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⭐', cx, cy);
+  }
   if (mine) pin(mine.g, '#4f46e5', 'YOU', !theirsRight);
   pin(best.g, '#e53935', who, theirsRight);
   ctx.font = `56px ${EMOJI_FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -5617,11 +5714,12 @@ function openPostcard() {
   const hero = document.createElement('canvas');
   hero.id = 'pc-hero';
   drawPostcardHero(hero, best, mine, fs.name ? fs.name.toUpperCase().slice(0, 10) : 'THEM');
-  let note = best.km > 0 ? `My best pin today: ${kmCaption(best.km)} off.` : 'My best pin today: dead on.';
+  const where = o => pinFound(o.result) ? (o.capKm > 0.5 ? `${kmCaption(o.capKm)} from ${o.cap}` : `right on ${o.cap}`) : `${kmCaption(o.km)} off`;
+  let note = `My best pin today: ${where(best)}.${best.result === 'capital' ? ' 🎯' : ''}`;
   if (mine) {
-    if (mine.km <= 0 && best.km <= 0) note += ' You nailed it too. 🤝';
-    else if (mine.km < best.km) note += ` You beat me there${mine.km > 0 ? `: ${kmCaption(mine.km)} off` : ''}. 😤`;
-    else note += ` You were ${kmCaption(mine.km)} off. 😏`;
+    if (mine.score > best.score) note += ` You beat me: ${where(mine)}. 😤`;
+    else if (mine.score === best.score) note += ` You matched it: ${where(mine)}. 🤝`;
+    else note += ` You were ${where(mine)}. 😏`;
   } else if (passed) note += ' Did you know where it was?';
   paper.append(div('pc-hand pc-greet', 'Greetings from'), place, hero, div('pc-hand pc-note', note));
 
@@ -5629,7 +5727,7 @@ function openPostcard() {
   label.style.marginTop = '14px';
   const grid = div('fs-grid');
   outs.forEach((o, i) => grid.appendChild(polaroidEl({
-    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o.km), tilt: FS_TILT[i % 10], delay: 0.6 + i * 0.15,
+    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.6 + i * 0.15,
   })));
 
   const btns = div('end-btns');
@@ -6429,9 +6527,10 @@ function updateStartMenuStats() {
       : `Name all ${TOTAL} countries`;
   document.querySelectorAll('.stat-name-all').forEach(el => { el.textContent = bigText; });
   const pinRec = recs['pin_drop'];
-  document.getElementById('stat-pin').textContent = pinRec && pinRec.best
-    ? `BEST: ${pinRec.best.toLocaleString()} / ${(PIN_ROUNDS * PIN_MAX).toLocaleString()} · 10 RANDOM PINS`
-    : '10 RANDOM PINS · SCORED BY DISTANCE';
+  const pinBest = pinRec ? pinBestText(pinRec.best) : '';
+  document.getElementById('stat-pin').textContent = pinBest
+    ? `BEST: ${pinBest} · 10 RANDOM PINS`
+    : '10 RANDOM PINS · AIM FOR THE CAPITAL';
   const sb = Storage.getSprintBest();
   document.getElementById('stat-sprint').textContent = sb
     ? `PB: ${sb} COUNTRIES`

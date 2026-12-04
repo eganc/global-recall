@@ -81,6 +81,7 @@ describe('bestPinIndex', () => {
   it('prefers score, then distance, then the earliest round', () => {
     expect(bestPinIndex([{ score: 400, km: 90 }, { score: 500, km: 0 }, { score: 500, km: 0 }])).toBe(1);
     expect(bestPinIndex([{ score: 500, km: 12 }, { score: 500, km: 3 }])).toBe(1);
+    expect(bestPinIndex([{ score: 90, km: 0, d: 80 }, { score: 90, km: 0, d: 40 }])).toBe(1);
     expect(bestPinIndex([])).toBe(-1);
   });
 });
