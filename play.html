@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 <link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&family=Caveat:wght@600&family=Alfa+Slab+One&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: #0a0503; }
@@ -406,6 +406,78 @@ body { font-family: var(--font-body); color: var(--text); }
 }
 #globe-el { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 @keyframes pin-drop { from { transform: translateY(-18px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+
+/* ── FOOTSTEPS ── the Daily's snapshots. Each lock-in develops a little
+   illustrated polaroid (shape, sky, one emoji) over the pin panel; the end
+   screen lays out all ten; the share sends them undeveloped. */
+#pin-panel { position: relative; }
+.pol {
+  background: #fbf8f0; padding: 5px 5px 0; box-shadow: 2px 3px 6px rgba(0,0,0,0.45);
+  display: flex; flex-direction: column; width: 100%;
+}
+.pol .pol-img { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; }
+.pol canvas { display: block; width: 100%; height: 100%; }
+.pol .pol-fog {
+  position: absolute; inset: 0; background: linear-gradient(135deg, #3a3330, #1d1816);
+  opacity: 0; pointer-events: none;
+}
+.pol.developing canvas { animation: pol-dev-img 2.2s ease-out both; animation-delay: var(--dev-delay, 0s); }
+.pol.developing .pol-fog { animation: pol-dev-fog 2.2s ease-out both; animation-delay: var(--dev-delay, 0s); }
+@keyframes pol-dev-img { from { filter: sepia(1) blur(3px) brightness(0.5); } to { filter: none; } }
+@keyframes pol-dev-fog { from { opacity: 1; } to { opacity: 0; } }
+.pol .pol-cap {
+  font-family: 'Caveat', cursive; font-weight: 600; color: #3b2a1a;
+  text-align: center; line-height: 1; padding: 4px 0 6px; font-size: 15px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pol .pol-cap small { display: block; font-size: 0.8em; opacity: 0.7; margin-top: 1px; }
+#pin-snap {
+  position: absolute; right: 10px; bottom: calc(100% + 10px); width: 84px;
+  pointer-events: none; animation: snap-in 0.35s ease-out both;
+}
+@media (min-width: 900px) { #pin-snap { width: 120px; } #pin-snap .pol-cap { font-size: 19px; } }
+@keyframes snap-in { from { transform: translateY(14px) rotate(0deg); opacity: 0; } }
+.fs-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 6px;
+  justify-items: center; align-items: start; width: 100%;
+}
+.fs-grid .pol .pol-cap { font-size: 13px; }
+#daily-recap.fs { background: none; border: 0; box-shadow: none; padding: 4px 0; max-width: 420px; max-height: none; overflow: visible; }
+/* The footsteps share leads the end-screen buttons in the Daily. */
+#share-daily-btn.share { order: -1; }
+.fs-label { font-family: var(--font-head); font-weight: 900; font-size: 11px; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 10px; text-align: left; }
+
+/* The postcard a friend's footsteps arrive as. Sealed until you've played
+   that Daily (or the day is over); then the front opens on their best pin. */
+#postcard {
+  position: fixed; inset: 0; z-index: 94; display: none;
+  background: rgba(10,5,3,0.98); overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+}
+#postcard-inner { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+#postcard .pc-row { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-head); }
+#postcard .pc-tag { font-weight: 700; font-size: 11px; letter-spacing: 1.5px; background: #000; color: #fff; padding: 4px 8px; }
+#postcard .pc-you { font-weight: 700; font-size: 12px; letter-spacing: 2px; color: var(--text); }
+#postcard .pc-from { font-family: var(--font-head); font-weight: 900; font-size: 13px; letter-spacing: 2px; color: var(--text-muted); }
+.pc-paper {
+  background: #efe1c3; color: #3b2a1a;
+  background-image: radial-gradient(rgba(80,50,20,0.06) 1px, transparent 1px); background-size: 6px 6px;
+  border: 2px solid #3b2a1a; box-shadow: 6px 6px 0 #000; transform: rotate(-1deg);
+  padding: 14px 14px 16px;
+}
+.pc-hand { font-family: 'Caveat', cursive; font-weight: 600; }
+.pc-greet { font-size: 24px; line-height: 1; }
+.pc-place {
+  font-family: 'Alfa Slab One', 'Space Grotesk', serif; font-size: 44px; line-height: 1.05;
+  text-transform: uppercase; word-break: break-word;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 1.5px #3b2a1a;
+}
+.pc-place.long { font-size: 30px; }
+#pc-hero { display: block; width: 100%; aspect-ratio: 1.6; border: 2px solid #3b2a1a; margin-top: 10px; }
+.pc-note { font-size: 23px; line-height: 1.1; margin-top: 8px; }
+#postcard .end-btns { margin-top: 6px; }
+#postcard .end-btn { flex: 1; padding: 12px 10px; font-size: 13px; }
 
 /* ── MODE BADGE + MENU ── */
 #mode-badge {
@@ -924,6 +996,9 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 
   /* Pins so far in this run, under the question. Desktop only. */
   #pin-log { display: block; }
+  /* The panel scrolls, so the developing snapshot sits inside it, under
+     the button, rather than floating above it. */
+  #pin-snap { position: static; width: 150px; margin: 16px auto 4px; }
 
   /* Identify modes: the input sits at the top and the named chips wrap down
      the panel instead of scrolling sideways. */
@@ -1154,7 +1229,8 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   <div class="end-btns">
     <button class="end-btn share" id="review-misses-btn" style="display:none" onclick="startMissReview()">◎ REVIEW MISSES</button>
     <button class="end-btn primary" onclick="resetGame()">PLAY AGAIN</button>
-    <button class="end-btn share" onclick="shareResultCard()">📸 SHARE CARD</button>
+    <button class="end-btn share" id="end-postcard-btn" style="display:none" onclick="openPostcard()">✉ OPEN POSTCARD</button>
+    <button class="end-btn share" id="share-card-btn" onclick="shareResultCard()">📸 SHARE CARD</button>
     <button class="end-btn secondary" onclick="goToMenu()">↩ MENU</button>
     <button class="end-btn secondary" id="end-leaderboard-btn" onclick="openLeaderboardFromEnd()">🏆 LEADERBOARD</button>
     <button class="end-btn share" id="end-boards-btn" style="display:none" onclick="openBoards('end')">👥 FRIEND BOARDS</button>
@@ -1162,6 +1238,9 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
     <button class="end-btn secondary" id="share-daily-btn" style="display:none">SHARE RESULT</button>
   </div>
 </div>
+
+<!-- Postcard: a friend's footsteps, opened (built in JS, see FOOTSTEPS) -->
+<div id="postcard"><div id="postcard-inner"></div></div>
 
 <!-- MISS REVIEW BAR — shown while flying the globe through missed countries -->
 <div id="review-bar" style="display:none">
@@ -1243,6 +1322,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
       </div>
     </div>
     <button class="home-board" id="home-done-board" style="display:none" onclick="openBoards('start')"></button>
+    <button class="home-board" id="home-postcard-btn" style="display:none" onclick="openPostcard()"></button>
     <div class="home-doors" id="home-doors">
       <button class="home-door replay" onclick="launchMode('daily')"><b>↻ REPLAY</b><span>First run counts</span></button>
       <button class="home-door practice" onclick="openPractice()"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
@@ -1867,7 +1947,7 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v59';
+const BUILD_VERSION = 'v61';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -3546,6 +3626,10 @@ function endGame() {
   document.getElementById('daily-recap').style.display = 'none';
   document.getElementById('daily-rating').style.display = 'none';
   document.getElementById('review-misses-btn').style.display = 'none';
+  document.getElementById('end-postcard-btn').style.display = 'none';
+  document.getElementById('share-card-btn').style.display = '';
+  shareDailyBtn.textContent = 'SHARE RESULT';
+  shareDailyBtn.className = 'end-btn secondary';
 
   let headline, countText, timeText;
   document.getElementById('end-count-label').textContent =
@@ -3637,8 +3721,24 @@ function endGame() {
         : 'FIRST DAILY DONE!';
     shareGhostBtn.style.display = 'none';
     shareDailyBtn.style.display = '';
-    shareDailyBtn.onclick = () => shareDailyPin(max, num, timeText, dailyData);
+    // The Daily's share is the footsteps card: ten undeveloped snapshots.
+    lastDailyRun = {
+      day: num, outcomes: pinOutcomes.slice(), score: pinTotal, max,
+      streak: dailyData.streak || 0, name: fsCleanName(Storage.getBoards().name),
+    };
+    fsPrepareCard(lastDailyRun);
+    shareDailyBtn.textContent = '📷 SHARE YOUR FOOTSTEPS';
+    shareDailyBtn.className = 'end-btn share';
+    shareDailyBtn.onclick = shareFootsteps;
+    document.getElementById('share-card-btn').style.display = 'none';
     renderRecap(pinOutcomes);
+    renderFootstepsRecap(pinOutcomes);
+    if (fsIncoming && fsIncoming.day === num) {
+      const pcBtn = document.getElementById('end-postcard-btn');
+      pcBtn.textContent = `✉ OPEN ${fsWhose(fsIncoming)} POSTCARD`;
+      pcBtn.style.display = '';
+      setTimeout(() => { if (document.getElementById('end-screen').style.display !== 'none') openPostcard(); }, 1400);
+    }
     showDailyRating(num, pinTotal, max);
     submitDailyToBoards({
       kind: DAILY_KIND, day: num, points: pinTotal, score: pinTotal, total: max, ms: elapsed * 1000,
@@ -3736,6 +3836,7 @@ function renderRecap(outcomes) {
   recapOutcomes = outcomes;
   const box = document.getElementById('daily-recap');
   box.innerHTML = '';
+  box.classList.remove('fs');
   const icon = { perfect: '★', hinted: '◐', missed: '✗' };
   outcomes.forEach(o => {
     const row = document.createElement('div');
@@ -4788,6 +4889,7 @@ function pinSetLine(coords) {
 function pinClearMarks() {
   if (pinMarker) pinMarker.remove();
   if (pinCapMarker) pinCapMarker.remove();
+  hidePinSnap();
   pinSetLine(null);
 }
 
@@ -4814,7 +4916,10 @@ function pinStartRound() {
   mapAdapter.clearTargetMarker();
   document.getElementById('pin-progress').textContent =
     `${pinDaily ? `DAILY #${dailyStartNum} · ` : ''}${pinIdx + 1} / ${pinQueue.length}`;
-  document.getElementById('pin-hint').textContent = 'TAP THE MAP · ZOOM IN';
+  document.getElementById('pin-hint').textContent =
+    pinDaily && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
+      ? '✉ POSTCARD OPENS AFTER #10'
+      : 'TAP THE MAP · ZOOM IN';
   const prompt = document.getElementById('pin-prompt');
   prompt.textContent = '';
   const q = document.createElement('span');
@@ -4944,7 +5049,7 @@ function pinReveal() {
   const found = pinFound(result);
   const hit = found ? pinTarget.canonical : pinWhatsHere(pinGuess.lng, pinGuess.lat);
   pinTotal += score;
-  pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit });
+  pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
 
   const admin = feat.properties && feat.properties.ADMIN;
   if (admin) {
@@ -4984,6 +5089,7 @@ function pinReveal() {
   pinLogAdd(pinOutcomes.length, pinTarget.canonical, found ? capKm : km, score, result);
   pinSetButton(pinIdx >= pinQueue.length - 1 ? 'SEE RESULTS ▸' : 'NEXT ▸', false);
   updateHUD();
+  if (pinDaily) showPinSnap(pinOutcomes[pinOutcomes.length - 1], pinIdx);
   pinFrame(feat, found ? 0 : km);
 }
 
@@ -5040,17 +5146,6 @@ function pinAction() {
   else pinNext();
 }
 
-function shareDailyPin(max, num, time, dailyData) {
-  const d = dailyData || Storage.getDaily();
-  const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
-  const streakLine = d.streak ? `🔥 ${d.streak} day streak${d.isNewBest ? ' (new best!)' : ''}\n` : '';
-  const text = `Global Recall Daily #${num} · 📍 Pin Drop\n${pinTotal.toLocaleString()} / ${max.toLocaleString()} · ${time}\n${grid}\n${streakLine}${SHARE_URL}?ref=daily`;
-  track('share', { mode: 'daily', tag: 'text' });
-  navigator.clipboard.writeText(text)
-    .then(() => toast('RESULT COPIED!'))
-    .catch(() => toast('COPY FAILED'));
-}
-
 function sharePin(max) {
   const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
   const text = `Global Recall · Pin Drop\n📍 ${pinTotal.toLocaleString()} / ${max.toLocaleString()}\n${grid}\n${SHARE_URL}?ref=pin`;
@@ -5058,6 +5153,605 @@ function sharePin(max) {
   navigator.clipboard.writeText(text)
     .then(() => toast('RESULT COPIED!'))
     .catch(() => toast('COPY FAILED'));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FOOTSTEPS — the Daily's snapshots and the spoiler-free share
+// ═══════════════════════════════════════════════════════════════
+// Every lock-in in the Daily develops an illustrated polaroid of that
+// country. The share sends all ten undeveloped, with only the distances, so
+// it gives nothing away. A friend who opens the link plays the same Daily;
+// when they finish (or once the day is over) the postcard opens on the
+// sharer's best pin and their ten snapshots develop. The pins ride in the
+// link, so nothing new is stored on the server.
+
+// ── Mirror of src/footsteps.js (tests live there) ──────────────
+const FS_VERSION = '1';
+const FS_NAME_MAX = 14;
+const FS_MAX_PINS = 10;
+function fsB64(bytes) {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fsBytes(str) {
+  if (!/^[A-Za-z0-9_-]*$/.test(str)) throw new Error('bad base64url');
+  const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
+  const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function fsCleanName(name) {
+  return Array.from(String(name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim())
+    .slice(0, FS_NAME_MAX).join('').trim();
+}
+function encodeFootsteps({ day, name, pins }) {
+  const list = (pins || []).slice(0, FS_MAX_PINS);
+  const buf = new Uint8Array(list.length * 4);
+  const dv = new DataView(buf.buffer);
+  list.forEach((p, i) => {
+    dv.setInt16(i * 4, Math.round(Math.max(-180, Math.min(180, p.lng)) * 100), true);
+    dv.setInt16(i * 4 + 2, Math.round(Math.max(-90, Math.min(90, p.lat)) * 100), true);
+  });
+  const nameBytes = new TextEncoder().encode(fsCleanName(name));
+  return [FS_VERSION, String(day | 0), fsB64(nameBytes), fsB64(buf)].join('.');
+}
+function decodeFootsteps(raw) {
+  try {
+    const parts = String(raw || '').split('.');
+    if (parts.length !== 4 || parts[0] !== FS_VERSION) return null;
+    if (!/^\d{1,6}$/.test(parts[1])) return null;
+    const day = Number(parts[1]);
+    if (day < 1) return null;
+    const name = fsCleanName(new TextDecoder().decode(fsBytes(parts[2])));
+    const buf = fsBytes(parts[3]);
+    if (!buf.length || buf.length % 4 || buf.length / 4 > FS_MAX_PINS) return null;
+    const dv = new DataView(buf.buffer);
+    const pins = [];
+    for (let i = 0; i < buf.length; i += 4) {
+      const lng = dv.getInt16(i, true) / 100, lat = dv.getInt16(i + 2, true) / 100;
+      if (Math.abs(lng) > 180 || Math.abs(lat) > 90) return null;
+      pins.push({ lng, lat });
+    }
+    return { day, name, pins };
+  } catch {
+    return null;
+  }
+}
+// The UTC date Daily #num ran on. Same seed formula as getDailySeed, which
+// stays untouched (it only knows "today").
+function dailyDateFor(num) {
+  return new Date(Date.UTC(2026, 4, 12) + (Math.max(1, num | 0) - 1) * 86400000);
+}
+function dailySeedFor(num) {
+  const d = dailyDateFor(num);
+  return (d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate()) >>> 0;
+}
+function bestPinIndex(outcomes) {
+  const dist = o => (o.d != null ? o.d : o.km);
+  let best = -1;
+  (outcomes || []).forEach((o, i) => {
+    if (!o) return;
+    const b = outcomes[best];
+    if (best < 0 || o.score > b.score || (o.score === b.score && dist(o) < dist(b))) best = i;
+  });
+  return best;
+}
+function kmCaption(km) {
+  if (!(km > 0)) return 'bullseye';
+  return `${Math.max(1, Math.round(km)).toLocaleString('en-US')} km`;
+}
+// ── end mirror ─────────────────────────────────────────────────
+
+// One illustration per country for the snapshots: a landmark, animal or
+// food people tend to associate with it. Not flags: they don't render on
+// Windows, and they'd turn a snapshot into a flag quiz.
+const SNAP_EMOJI = {
+  'Afghanistan': '🏔️', 'Albania': '🦅', 'Algeria': '🐪', 'Andorra': '⛷️', 'Angola': '🦬',
+  'Antigua and Barbuda': '🏖️', 'Argentina': '🥩', 'Armenia': '⛪', 'Australia': '🦘', 'Austria': '🎻',
+  'Azerbaijan': '🔥', 'Bahamas': '🐚', 'Bahrain': '🦪', 'Bangladesh': '🐅', 'Barbados': '🏏',
+  'Belarus': '🦬', 'Belgium': '🧇', 'Belize': '🐆', 'Benin': '🐍', 'Bhutan': '🏯',
+  'Bolivia': '🦙', 'Bosnia and Herzegovina': '🌉', 'Botswana': '🐘', 'Brazil': '⚽', 'Brunei': '🕌',
+  'Bulgaria': '🌹', 'Burkina Faso': '🎭', 'Burundi': '🥁', 'Cabo Verde': '🌋', 'Cambodia': '🛕',
+  'Cameroon': '🦍', 'Canada': '🍁', 'Central African Republic': '🦋', 'Chad': '🐫', 'Chile': '🌋',
+  'China': '🐼', 'Colombia': '☕', 'Comoros': '🌸', 'Republic of the Congo': '🦍', 'DR Congo': '🌳',
+  'Costa Rica': '🦥', 'Croatia': '⛵', 'Cuba': '🎺', 'Cyprus': '🫒', 'Czech Republic': '🏰',
+  'Denmark': '🧜', 'Djibouti': '🧂', 'Dominica': '🦜', 'Dominican Republic': '⚾', 'Ecuador': '🐢',
+  'Egypt': '🐫', 'El Salvador': '🌋', 'Equatorial Guinea': '🌴', 'Eritrea': '🚂', 'Estonia': '💻',
+  'Eswatini': '🛡️', 'Ethiopia': '☕', 'Fiji': '🏝️', 'Finland': '🧖', 'France': '🥐',
+  'Gabon': '🐘', 'Gambia': '🐊', 'Georgia': '🍇', 'Germany': '🥨', 'Ghana': '🍫',
+  'Greece': '🏛️', 'Grenada': '🌰', 'Guatemala': '🌋', 'Guinea': '💧', 'Guinea-Bissau': '🥜',
+  'Guyana': '🐆', 'Haiti': '🥁', 'Honduras': '🐠', 'Hungary': '🌶️', 'Iceland': '🌋',
+  'India': '🐘', 'Indonesia': '🦎', 'Iran': '🕌', 'Iraq': '🌴', 'Ireland': '☘️',
+  'Israel': '🕍', 'Italy': '🍕', 'Jamaica': '🎶', 'Japan': '🗻', 'Jordan': '🏜️',
+  'Kazakhstan': '🚀', 'Kenya': '🦒', 'Kiribati': '🐟', 'North Korea': '🚩', 'South Korea': '🥢',
+  'Kuwait': '🛢️', 'Kyrgyzstan': '🐎', 'Laos': '🐘', 'Latvia': '🌲', 'Lebanon': '🌲',
+  'Lesotho': '🏔️', 'Liberia': '🚢', 'Libya': '🏜️', 'Liechtenstein': '🏰', 'Lithuania': '🏀',
+  'Luxembourg': '🏰', 'Madagascar': '🐒', 'Malawi': '🐟', 'Malaysia': '🏙️', 'Maldives': '🐠',
+  'Mali': '🕌', 'Malta': '⚓', 'Marshall Islands': '🛶', 'Mauritania': '🐪', 'Mauritius': '🦤',
+  'Mexico': '🌮', 'Micronesia': '🗿', 'Moldova': '🍷', 'Monaco': '🏎️', 'Mongolia': '🐎',
+  'Montenegro': '⛰️', 'Morocco': '🐪', 'Mozambique': '🦐', 'Myanmar': '🛕', 'Namibia': '🏜️',
+  'Nauru': '🪨', 'Nepal': '🏔️', 'Netherlands': '🌷', 'New Zealand': '🥝', 'Nicaragua': '🌋',
+  'Niger': '🐪', 'Nigeria': '🎬', 'North Macedonia': '⛪', 'Norway': '🏔️', 'Oman': '⛵',
+  'Pakistan': '🏏', 'Palau': '🐬', 'Palestine': '🫒', 'Panama': '🚢', 'Papua New Guinea': '🦜',
+  'Paraguay': '🧉', 'Peru': '🦙', 'Philippines': '🥭', 'Poland': '🥟', 'Portugal': '🐓',
+  'Qatar': '🏟️', 'Romania': '🦇', 'Russia': '🪆', 'Rwanda': '🦍', 'Saint Kitts and Nevis': '🐒',
+  'Saint Lucia': '⛰️', 'Saint Vincent and the Grenadines': '⛵', 'Samoa': '🌺', 'San Marino': '🏰', 'São Tomé and Príncipe': '🍫',
+  'Saudi Arabia': '🐪', 'Senegal': '🌳', 'Serbia': '🎺', 'Seychelles': '🐢', 'Sierra Leone': '💎',
+  'Singapore': '🦁', 'Slovakia': '🏰', 'Slovenia': '🐻', 'Solomon Islands': '🐊', 'Somalia': '🐪',
+  'South Africa': '🦁', 'South Sudan': '🐄', 'Spain': '💃', 'Sri Lanka': '🍵', 'Sudan': '🔺',
+  'Suriname': '🦜', 'Sweden': '🦌', 'Switzerland': '🧀', 'Syria': '🏺', 'Taiwan': '🧋',
+  'Tajikistan': '🏔️', 'Tanzania': '🦓', 'Thailand': '🐘', 'Timor-Leste': '🐊', 'Togo': '🥥',
+  'Tonga': '🐋', 'Trinidad and Tobago': '🥁', 'Tunisia': '🏺', 'Turkey': '🎈', 'Turkmenistan': '🐎',
+  'Tuvalu': '🌊', 'Uganda': '🦍', 'Ukraine': '🌻', 'United Arab Emirates': '🏙️', 'United Kingdom': '💂',
+  'United States': '🗽', 'Uruguay': '🧉', 'Uzbekistan': '🕌', 'Vanuatu': '🌋', 'Venezuela': '🏞️',
+  'Vietnam': '🛶', 'Yemen': '☕', 'Zambia': '🌊', 'Zimbabwe': '🐘', 'Ivory Coast': '🍫',
+  'Kosovo': '🏛️', 'Western Sahara': '🏜️', 'Vatican City': '⛪', 'Somaliland': '🐪', 'Northern Cyprus': '🏰',
+};
+
+// Sky colours by Natural Earth subregion, so a run reads as a trip:
+// teal for the Americas' tropics, gold for the deserts, blue for the north.
+const SNAP_SKIES = {
+  tropic: ['#8fd3b6', '#1f7a6a'], desert: ['#f2c14e', '#c0702a'], savanna: ['#f6c77a', '#c0582e'],
+  dusk: ['#f0a04b', '#b5462c'], north: ['#7fb3d5', '#2b5f8a'], med: ['#9fd0e8', '#3a7bbf'],
+  ocean: ['#70c1e8', '#2a5aa0'], prairie: ['#a9c7e8', '#41608f'],
+};
+const SNAP_SKY_BY_REGION = {
+  'South America': 'tropic', 'Central America': 'tropic', 'Caribbean': 'tropic',
+  'Northern Africa': 'desert', 'Western Asia': 'desert',
+  'Eastern Africa': 'savanna', 'Western Africa': 'savanna', 'Middle Africa': 'savanna', 'Southern Africa': 'savanna',
+  'Eastern Asia': 'dusk', 'Central Asia': 'dusk', 'Southern Asia': 'dusk', 'South-Eastern Asia': 'dusk',
+  'Northern Europe': 'north', 'Western Europe': 'north', 'Eastern Europe': 'north',
+  'Southern Europe': 'med', 'Northern America': 'prairie',
+};
+function snapSky(c) {
+  const p = c && c.feat && c.feat.properties;
+  return SNAP_SKIES[SNAP_SKY_BY_REGION[p && p.SUBREGION] || 'ocean'];
+}
+const FS_BAND = { capital: '#2e7d32', found: '#7cb342', near: '#fdd835', missed: '#e53935' };
+// The distance a snapshot quotes: to the capital once you found the country
+// (that's what the bonus counts), to the border when you missed it.
+function fsDist(o) { return pinFound(o.result) ? o.capKm : o.km; }
+const FS_TILT = [-4, 3, -2, 5, -3, 2, -5, 4, -1, 3];
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+// The country as one drawable shape: polygons pulled to the same side of the
+// antimeridian (Fiji, Kiribati, Russia), keeping the main landmass and what's
+// near it, so France is France and not France plus French Guiana.
+function snapShape(feat) {
+  if (feat._snapShape) return feat._snapShape;
+  const geo = feat.geometry;
+  const raw = geo.type === 'Polygon' ? [geo.coordinates] : geo.type === 'MultiPolygon' ? geo.coordinates : [];
+  const info = raw.map(p => {
+    const r = p[0];
+    let a = 0, mx = 0, my = 0;
+    for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1];
+    for (const [x, y] of r) { mx += x; my += y; }
+    return { p, a: Math.abs(a), mx: mx / r.length, my: my / r.length };
+  }).sort((a, b) => b.a - a.a);
+  const main = info[0];
+  let mw = Infinity, me = -Infinity, ms = Infinity, mn = -Infinity;
+  for (const [x, y] of main.p[0]) { mw = Math.min(mw, x); me = Math.max(me, x); ms = Math.min(ms, y); mn = Math.max(mn, y); }
+  const reach = Math.max(25, 2 * Math.max(me - mw, mn - ms));
+  const polys = [];
+  for (const q of info) {
+    if (q.a < main.a * 0.04) continue;
+    const shift = Math.round((main.mx - q.mx) / 360) * 360;
+    if (Math.hypot(q.mx + shift - main.mx, q.my - main.my) > reach) continue;
+    polys.push(q.p.map(ring => ring.map(([x, y]) => [x + shift, y])));
+  }
+  const shape = { polys, refLng: main.mx, lat0: main.my };
+  Object.defineProperty(feat, '_snapShape', { value: shape, enumerable: false });
+  return shape;
+}
+
+// Fits the shape (and any extra points) into a box; returns lng/lat → x/y.
+function snapFit(shape, pts, x, y, w, h) {
+  const k = Math.cos(shape.lat0 * Math.PI / 180);
+  const un = lng => lng + Math.round((shape.refLng - lng) / 360) * 360;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const add = (lng, lat) => {
+    const X = lng * k, Y = -lat;
+    minX = Math.min(minX, X); maxX = Math.max(maxX, X); minY = Math.min(minY, Y); maxY = Math.max(maxY, Y);
+  };
+  for (const p of shape.polys) for (const [lng, lat] of p[0]) add(lng, lat);
+  for (const p of pts || []) add(un(p.lng), p.lat);
+  const s = Math.min(w / Math.max(maxX - minX, 1e-6), h / Math.max(maxY - minY, 1e-6));
+  const ox = x + (w - (maxX - minX) * s) / 2, oy = y + (h - (maxY - minY) * s) / 2;
+  return (lng, lat, raw) => [ox + ((raw ? lng : un(lng)) * k - minX) * s, oy + (-lat - minY) * s];
+}
+
+function snapTrace(ctx, shape, P, fill, stroke, lw) {
+  ctx.beginPath();
+  for (const p of shape.polys) for (const ring of p) ring.forEach(([lng, lat], i) => {
+    const [X, Y] = P(lng, lat, true);
+    i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+  });
+  ctx.fillStyle = fill; ctx.fill('evenodd');
+  ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke();
+}
+
+function snapSkyFill(ctx, c, x, y, w, h) {
+  const [a, b] = snapSky(c);
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, a); g.addColorStop(1, b);
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,250,230,0.55)';
+  ctx.beginPath(); ctx.arc(x + w * 0.8, y + h * 0.18, Math.min(w, h) * 0.1, 0, Math.PI * 2); ctx.fill();
+}
+
+// One snapshot, drawn into a square at (x, y). Undeveloped is a dark frame
+// tinted by how close the pin was, with a question mark.
+function drawSnapshot(ctx, c, x, y, S, developed, result) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, S, S); ctx.clip();
+  if (!developed) {
+    const g = ctx.createLinearGradient(x, y, x + S, y + S);
+    g.addColorStop(0, '#3a3330'); g.addColorStop(1, '#1d1816');
+    ctx.fillStyle = g; ctx.fillRect(x, y, S, S);
+    ctx.globalAlpha = 0.22; ctx.fillStyle = FS_BAND[result] || '#888'; ctx.fillRect(x, y, S, S); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.13)';
+    ctx.font = `900 ${Math.round(S * 0.5)}px "Space Grotesk", system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('?', x + S / 2, y + S / 2 + S * 0.03);
+  } else {
+    snapSkyFill(ctx, c, x, y, S, S);
+    if (c.feat) {
+      const shape = snapShape(c.feat);
+      snapTrace(ctx, shape, snapFit(shape, null, x + S * 0.1, y + S * 0.12, S * 0.8, S * 0.7), '#fbf6ea', '#3b2a1a', Math.max(1.5, S / 100));
+    }
+    ctx.font = `${Math.round(S * 0.2)}px ${EMOJI_FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(SNAP_EMOJI[c.canonical] || '📍', x + S * 0.17, y + S * 0.84);
+  }
+  ctx.restore();
+}
+
+// A polaroid element. opts: { c, result, developed, cap, sub, sub2, tilt, delay }
+function polaroidEl(opts) {
+  const el = document.createElement('div');
+  el.className = 'pol' + (opts.delay != null ? ' developing' : '');
+  if (opts.tilt != null) el.style.transform = `rotate(${opts.tilt}deg)`;
+  if (opts.delay != null) el.style.setProperty('--dev-delay', `${opts.delay}s`);
+  const img = document.createElement('div');
+  img.className = 'pol-img';
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 240;
+  drawSnapshot(cv.getContext('2d'), opts.c, 0, 0, 240, opts.developed !== false, opts.result);
+  const fog = document.createElement('div');
+  fog.className = 'pol-fog';
+  img.append(cv, fog);
+  const cap = document.createElement('div');
+  cap.className = 'pol-cap';
+  cap.textContent = opts.cap || '';
+  for (const t of [opts.sub, opts.sub2]) {
+    if (!t) continue;
+    const s = document.createElement('small');
+    s.textContent = t;
+    cap.appendChild(s);
+  }
+  el.append(img, cap);
+  return el;
+}
+
+// Short enough for a polaroid: ★ is the capital, as on the map.
+function kmOff(o) {
+  if (pinFound(o.result)) return `${o.result === 'capital' ? '🎯' : '★'} ${kmCaption(o.capKm)}`;
+  return `${kmCaption(o.km)} off`;
+}
+
+// During the Daily: the snapshot develops over the panel once a pin is locked.
+function showPinSnap(o, idx) {
+  hidePinSnap();
+  let sub2 = '';
+  const fs = fsIncoming;
+  if (fs && fs.day === dailyStartNum) {
+    const fo = fsOutcomes(fs)[idx];
+    if (fo && fo.c === o.c) sub2 = `${fsWhoShort(fs)}: +${fo.score}`;
+  }
+  const el = polaroidEl({ c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), sub2, tilt: FS_TILT[idx % 10], delay: 0.15 });
+  el.id = 'pin-snap';
+  document.getElementById('pin-panel').appendChild(el);
+}
+function hidePinSnap() {
+  const old = document.getElementById('pin-snap');
+  if (old) old.remove();
+}
+
+// End of the Daily: your ten, developing in turn.
+function renderFootstepsRecap(outcomes) {
+  const box = document.getElementById('daily-recap');
+  box.innerHTML = '';
+  box.classList.add('fs');
+  const label = document.createElement('div');
+  label.className = 'fs-label';
+  label.textContent = '📷 YOUR 10 SNAPSHOTS';
+  const grid = document.createElement('div');
+  grid.className = 'fs-grid';
+  outcomes.forEach((o, i) => grid.appendChild(polaroidEl({
+    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.2 + i * 0.12,
+  })));
+  box.append(label, grid);
+  box.style.display = 'block';
+}
+
+function fsFontsReady() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve();
+  const all = Promise.all([
+    document.fonts.load('600 40px Caveat'),
+    document.fonts.load('40px "Alfa Slab One"'),
+    document.fonts.load('900 40px "Space Grotesk"'),
+    document.fonts.load('700 40px "Space Grotesk"'),
+  ]).catch(() => {});
+  return Promise.race([all, new Promise(r => setTimeout(r, 1500))]);
+}
+
+function fsDateLabel(num) {
+  const d = dailyDateFor(num);
+  return `${d.getUTCDate()} ${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+// The shared image: 1080×1350, ten undeveloped snapshots, no places named.
+function generateFootstepsCard(run) {
+  const W = 1080, H = 1350, M = 56;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const ink = '#3b2a1a';
+  ctx.fillStyle = '#efe1c3'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(80,50,20,0.07)';
+  for (let x = 6; x < W; x += 12) for (let y = 6; y < H; y += 12) ctx.fillRect(x, y, 2, 2);
+  ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  const spaced = (text, x, y, font, color, spacing, align = 'left') => {
+    ctx.font = font; ctx.fillStyle = color; ctx.textBaseline = 'alphabetic';
+    if ('letterSpacing' in ctx) { ctx.letterSpacing = `${spacing}px`; ctx.textAlign = align; ctx.fillText(text, x, y); ctx.letterSpacing = '0px'; }
+    else { ctx.textAlign = align; ctx.fillText(text, x, y); }
+  };
+  const head = '"Space Grotesk", system-ui, sans-serif';
+  const hand = 'Caveat, "Segoe Print", cursive';
+  spaced('GLOBAL RECALL', M, 108, `900 30px ${head}`, ink, 7);
+  spaced(`📍 DAILY #${run.day} · ${fsDateLabel(run.day)}`, M, 150, `400 24px ${head}`, 'rgba(59,42,26,0.75)', 4);
+  spaced(run.score.toLocaleString('en-US'), W - M, 118, `900 80px ${head}`, ink, 0, 'right');
+  spaced(`/ ${run.max.toLocaleString('en-US')}${run.streak ? ` · 🔥 ${run.streak}` : ''}`, W - M, 158, `400 26px ${head}`, 'rgba(59,42,26,0.75)', 2, 'right');
+
+  ctx.font = `600 76px ${hand}`; ctx.fillStyle = ink; ctx.textAlign = 'left';
+  ctx.fillText('Ten places I visited today.', M, 285);
+  ctx.fillText('Can you follow in my footsteps?', M, 365);
+
+  const cols = 5, gap = 14, pw = Math.floor((W - 2 * M - gap * (cols - 1)) / cols), pad = 12;
+  const img = pw - pad * 2, ph = img + pad + 64;
+  run.outcomes.slice(0, 10).forEach((o, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const cx = M + col * (pw + gap) + pw / 2, cy = 500 + row * (ph + 90) + ph / 2;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(FS_TILT[i] * Math.PI / 180);
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#fbf8f0'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+    ctx.shadowColor = 'transparent';
+    drawSnapshot(ctx, o.c, -pw / 2 + pad, -ph / 2 + pad, img, false, o.result);
+    // caption: "#3 ■ 140 km"
+    const capY = -ph / 2 + pad + img + 46;
+    const num = `#${i + 1}`, km = kmCaption(fsDist(o)), sq = 16, sp = 10;
+    let fpx = 34, wNum, wKm;
+    do {
+      ctx.font = `600 ${fpx}px ${hand}`;
+      wNum = ctx.measureText(num).width; wKm = ctx.measureText(km).width;
+    } while (wNum + wKm + sq + sp * 2 > pw - 16 && --fpx > 20);
+    ctx.textBaseline = 'alphabetic';
+    let x0 = -(wNum + sp + sq + sp + wKm) / 2;
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(num, x0, capY);
+    x0 += wNum + sp;
+    if (o.result === 'capital') {
+      ctx.font = `20px ${EMOJI_FONT}`; ctx.fillText('🎯', x0 - 3, capY - 2);
+      ctx.font = `600 ${fpx}px ${hand}`;
+    } else {
+      ctx.fillStyle = FS_BAND[o.result] || '#888'; ctx.fillRect(x0, capY - 20, sq, sq);
+    }
+    x0 += sq + sp;
+    ctx.fillStyle = ink; ctx.fillText(km, x0, capY);
+    ctx.restore();
+  });
+
+  ctx.font = `600 50px ${hand}`; ctx.fillStyle = ink; ctx.textAlign = 'left';
+  ctx.fillText('The photos develop once you’ve played. 📷', M, H - 130);
+  spaced('globalrecall.app', W - M, H - 52, `700 28px ${head}`, ink, 3, 'right');
+  if (run.name) {
+    ctx.font = `600 40px ${hand}`; ctx.fillStyle = 'rgba(59,42,26,0.8)'; ctx.textAlign = 'left';
+    ctx.fillText(`— ${run.name}`, M, H - 52);
+  }
+  return cv;
+}
+
+let fsIncoming  = null;   // a friend's footsteps from ?fs=, decoded
+let lastDailyRun = null;  // your last finished Daily this session, for sharing and the postcard
+
+function fsFooterUrl(run) {
+  const payload = encodeFootsteps({ day: run.day, name: run.name, pins: run.outcomes.map(o => o.g) });
+  return `${SHARE_URL}?fs=${payload}&ref=footsteps`;
+}
+
+// Build the image as soon as the run ends, so the share sheet opens straight
+// from the tap (iOS drops the gesture if we make it wait on a canvas).
+function fsPrepareCard(run) {
+  run.file = null;
+  fsFontsReady().then(() => new Promise(r => generateFootstepsCard(run).toBlob(r, 'image/png')))
+    .then(blob => { if (blob) run.file = new File([blob], `global-recall-daily-${run.day}.png`, { type: 'image/png' }); })
+    .catch(() => {});
+}
+
+async function shareFootsteps() {
+  const run = lastDailyRun;
+  if (!run) return;
+  const url = fsFooterUrl(run);
+  const grid = run.outcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
+  const text = `Ten places I visited today. Can you follow in my footsteps?\n`
+    + `Global Recall Daily #${run.day} · ${run.score.toLocaleString()} / ${run.max.toLocaleString()}${run.streak ? ` · 🔥 ${run.streak}` : ''}\n${grid}`;
+  track('share', { mode: 'daily', tag: 'footsteps' });
+  const file = run.file;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: `${text}\n${url}` }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Global Recall', text, url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('LINK COPIED!'); }
+  catch { toast('COPY FAILED'); }
+}
+
+// The friend's side: their pins, scored against that day's ten.
+function fsOutcomes(fs) {
+  if (fs._outcomes) return fs._outcomes;
+  const queue = seededShuffle(countries, dailySeedFor(fs.day)).slice(0, 10).filter(c => c.feat);
+  fs._outcomes = fs.pins.slice(0, queue.length).map((g, i) => {
+    const c = queue[i];
+    // Scored exactly as pinReveal does it.
+    const { km } = distanceToFeature(c.feat, g.lng, g.lat);
+    const cap = CAPITALS[c.canonical] || Object.assign({ name: c.canonical }, featureCentroid(c.feat));
+    const capKm = isFinite(cap.lat) ? haversineKm(g.lat, g.lng, cap.lat, cap.lng) : Infinity;
+    const result = pinBand(km, capKm);
+    const o = { c, km, capKm, cap: cap.name, capLL: cap, score: pinScore(km, capKm), result, g };
+    o.d = fsDist(o);
+    return o;
+  });
+  return fs._outcomes;
+}
+function fsWho(fs) { return fs.name ? fs.name.toUpperCase() : 'A FRIEND'; }
+function fsWhoShort(fs) { return fs.name ? (fs.name.length > 8 ? fs.name.slice(0, 7) + '…' : fs.name) : 'Them'; }
+function fsWhose(fs) { return fs.name ? `${fs.name.toUpperCase()}'S` : 'YOUR FRIEND\'S'; }
+
+// Open once you've played that Daily, or once the day is over for everyone.
+function fsUnlocked() {
+  const fs = fsIncoming;
+  if (!fs) return false;
+  const today = getDailyNumber();
+  if (fs.day < today) return true;
+  if (lastDailyRun && lastDailyRun.day === fs.day) return true;
+  return fs.day === today && Storage.getDaily().lastDay === Storage.localToday();
+}
+
+function footstepsOnBoot() {
+  const fs = decodeFootsteps(new URLSearchParams(location.search).get('fs'));
+  if (!fs || fs.day > getDailyNumber() + 1 || !fsOutcomes(fs).length) return;
+  fsIncoming = fs;
+  if (fsUnlocked()) { openPostcard(); return; }
+  setTimeout(() => toast(`✉ ${fsWho(fs)} SENT YOU TODAY'S DAILY`), 600);
+}
+
+function updatePostcardDoor() {
+  const btn = document.getElementById('home-postcard-btn');
+  if (!btn) return;
+  const on = !!fsIncoming && fsUnlocked();
+  btn.style.display = on ? '' : 'none';
+  if (on) btn.innerHTML = `<div class="home-label" style="color:var(--amber)">✉ ${esc(fsWhose(fsIncoming))} POSTCARD · OPEN IT</div>`;
+}
+
+function drawPostcardHero(cv, best, mine, who) {
+  const W = 640, H = 400;
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  snapSkyFill(ctx, best.c, 0, 0, W, H);
+  const shape = snapShape(best.c.feat);
+    // Your pin only joins the frame if you found the country; a miss far out
+  // at sea would shrink the shape to a speck. The note still says how far.
+  if (mine && !pinFound(mine.result)) mine = null;
+  const pts = [best.g].concat(mine ? [mine.g] : [], best.capLL && isFinite(best.capLL.lat) ? [best.capLL] : []);
+  const P = snapFit(shape, pts, 50, 40, W - 100, H - 110);
+  snapTrace(ctx, shape, P, '#fbf6ea', '#3b2a1a', 4);
+  // Their label goes on the roomier side; yours on the other, so two pins
+  // that land close together don't print over each other.
+  const [bx] = P(best.g.lng, best.g.lat);
+  const theirsRight = bx < W - 180;
+  const pin = (g, col, label, right) => {
+    const [x, y] = P(g.lng, g.lat);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.font = '700 22px "Space Grotesk", system-ui, sans-serif';
+    ctx.textAlign = right ? 'left' : 'right'; ctx.textBaseline = 'middle';
+    const tx = right ? x + 20 : x - 20;
+    ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fbf6ea'; ctx.strokeText(label, tx, y);
+    ctx.fillStyle = '#000'; ctx.fillText(label, tx, y);
+  };
+  // The capital, since that's what the bonus is measured to.
+  if (best.capLL && isFinite(best.capLL.lat)) {
+    const [cx, cy] = P(best.capLL.lng, best.capLL.lat);
+    ctx.font = `30px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⭐', cx, cy);
+  }
+  if (mine) pin(mine.g, '#4f46e5', 'YOU', !theirsRight);
+  pin(best.g, '#e53935', who, theirsRight);
+  ctx.font = `56px ${EMOJI_FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(SNAP_EMOJI[best.c.canonical] || '📍', 24, H - 24);
+}
+
+function openPostcard() {
+  const fs = fsIncoming;
+  if (!fs) return;
+  const outs = fsOutcomes(fs);
+  const best = outs[bestPinIndex(outs)];
+  if (!best) return;
+  const run = lastDailyRun && lastDailyRun.day === fs.day ? lastDailyRun : null;
+  const mine = run ? run.outcomes.find(o => o.c === best.c) : null;
+  const who = fsWho(fs);
+  const box = document.getElementById('postcard-inner');
+  box.innerHTML = '';
+  const div = (cls, text) => { const d = document.createElement('div'); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; };
+
+  const top = div('pc-row');
+  const passed = fs.day < getDailyNumber();
+  top.append(div('pc-tag', `📍 DAILY #${fs.day} · ${run || !passed ? 'DONE ✓' : 'OPENED AT MIDNIGHT'}`),
+    div('pc-you', run ? `YOU ${run.score.toLocaleString()}` : ''));
+  const from = div('pc-from', `✉ FROM ${who} · NOW OPEN`);
+
+  const paper = div('pc-paper');
+  const place = div('pc-place', best.c.canonical);
+  const [skyA, skyB] = snapSky(best.c);
+  place.style.backgroundImage = `linear-gradient(${skyA}, ${skyB})`;
+  if (best.c.canonical.length > 10) place.classList.add('long');
+  const hero = document.createElement('canvas');
+  hero.id = 'pc-hero';
+  drawPostcardHero(hero, best, mine, fs.name ? fs.name.toUpperCase().slice(0, 10) : 'THEM');
+  const where = o => pinFound(o.result) ? (o.capKm > 0.5 ? `${kmCaption(o.capKm)} from ${o.cap}` : `right on ${o.cap}`) : `${kmCaption(o.km)} off`;
+  let note = `My best pin today: ${where(best)}.${best.result === 'capital' ? ' 🎯' : ''}`;
+  if (mine) {
+    if (mine.score > best.score) note += ` You beat me: ${where(mine)}. 😤`;
+    else if (mine.score === best.score) note += ` You matched it: ${where(mine)}. 🤝`;
+    else note += ` You were ${where(mine)}. 😏`;
+  } else if (passed) note += ' Did you know where it was?';
+  paper.append(div('pc-hand pc-greet', 'Greetings from'), place, hero, div('pc-hand pc-note', note));
+
+  const label = div('fs-label', `${fsWhose(fs)} 10 SNAPSHOTS`);
+  label.style.marginTop = '14px';
+  const grid = div('fs-grid');
+  outs.forEach((o, i) => grid.appendChild(polaroidEl({
+    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.6 + i * 0.15,
+  })));
+
+  const btns = div('end-btns');
+  if (run) {
+    const send = document.createElement('button');
+    send.className = 'end-btn share';
+    send.textContent = '✉ SEND YOURS BACK';
+    send.onclick = shareFootsteps;
+    btns.appendChild(send);
+  }
+  const back = document.createElement('button');
+  back.className = 'end-btn ' + (run ? 'secondary' : 'primary');
+  back.textContent = homeLive ? '▶ PLAY TODAY\'S DAILY' : '↩ BACK';
+  back.onclick = closePostcard;
+  btns.appendChild(back);
+
+  box.append(top, from, paper, label, grid, btns);
+  const pc = document.getElementById('postcard');
+  pc.style.display = 'block';
+  pc.scrollTop = 0;
+}
+
+function closePostcard() {
+  document.getElementById('postcard').style.display = 'none';
 }
 
 // Enter locks in / advances, so a desktop player can keep a hand on the mouse.
@@ -5696,6 +6390,7 @@ async function boot() {
   if (logoGlobe && mapLibreMap) mapLibreMap.once('idle', () => logoGlobe.spinFor(1500));
   trackOpen();
   boardsOnBoot();
+  footstepsOnBoot();
   setTimeout(showInstallBanner, 2000);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
@@ -5748,6 +6443,7 @@ function showStartMenu() {
   document.body.classList.add('home-done');
   document.getElementById('start-menu').style.display = 'flex';
   renderHomeBoard();
+  updatePostcardDoor();
 }
 
 function hideStartMenu() {
@@ -5797,6 +6493,7 @@ function openPractice() {
   }
   document.getElementById('home-done').style.display = 'none';
   document.getElementById('home-done-board').style.display = 'none';
+  document.getElementById('home-postcard-btn').style.display = 'none';
   document.getElementById('home-doors').style.display = 'none';
   document.getElementById('practice-sheet').style.display = 'flex';
   document.body.classList.add('home-done');
