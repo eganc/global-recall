@@ -374,54 +374,72 @@ body { font-family: var(--font-body); color: var(--text); }
   .hud-chip { font-size: 12px; padding: 3px 8px; }
 }
 
-/* ── START MENU ── */
+/* ── HOME ──
+   Two states. Before today's Daily the home IS the Daily: its first
+   question is live on the globe, with today's board floating top-left and
+   two doors (Practice, The Big One) under the pin panel; those live in
+   #app and show via body.home-live. After the Daily, #start-menu is a sheet
+   over the idle globe: score, streak, board, countdown, the same doors. */
 #start-menu {
   position: fixed; inset: 0; z-index: 92;
-  background: rgba(10,5,3,0.93);
-  display: flex; align-items: center; justify-content: center;
-  padding: 20px;
+  background: linear-gradient(180deg, rgba(10,5,3,0) 0%, rgba(10,5,3,0.55) 35%, rgba(10,5,3,0.96) 62%);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
 }
 #start-menu-inner {
-  background: var(--surface);
-  border: 4px solid #000; box-shadow: 10px 10px 0 #000;
-  padding: 28px 28px 24px;
-  max-width: 460px; width: 100%;
-  display: flex; flex-direction: column; gap: 18px;
-  position: relative;
+  width: 100%; max-width: 460px;
+  display: flex; flex-direction: column; gap: 12px;
 }
-#start-title-group { text-align: center; }
-#start-title-big {
-  font-family: var(--font-head); font-weight: 900; font-size: 34px;
-  letter-spacing: 5px; color: #fff;
-  text-shadow: 4px 4px 0 #000;
+.home-label {
+  font-family: var(--font-head); font-size: 10px; font-weight: 700;
+  letter-spacing: 2px; color: var(--text-muted);
 }
-#start-divider {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  margin-top: 7px;
+.home-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#home-done-score {
+  font-family: var(--font-head); font-weight: 900; font-size: 40px; line-height: 1;
+  color: var(--amber); text-shadow: 3px 3px 0 #000;
 }
-.start-div-bar { height: 2px; width: 36px; background: var(--amber); }
-#start-subtitle {
-  font-family: var(--font-head); font-size: 9px; letter-spacing: 3px;
-  color: var(--text-muted);
+#home-done-sub { font-family: var(--font-head); font-size: 13px; color: var(--text-muted); letter-spacing: 1px; }
+.home-board {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  background: rgba(10,5,3,0.88); color: var(--text);
+  border: 3px solid #000; box-shadow: 3px 3px 0 #000;
+  padding: 8px 12px; font-family: var(--font-head);
 }
-#start-streak-row {
-  display: flex; border: 4px solid #000;
-  box-shadow: 5px 5px 0 rgba(0,0,0,0.55);
-  font-family: var(--font-head); overflow: hidden;
+.home-board-row { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+.home-board-row .r { width: 20px; opacity: 0.7; font-weight: 900; }
+.home-board-row .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-board-row .s { font-weight: 900; }
+.home-board-row.me { color: var(--amber); }
+.home-board-big { font-weight: 900; font-size: 18px; color: #fff; }
+.home-board-note { font-size: 11px; letter-spacing: 1px; color: var(--text-muted); padding-top: 2px; }
+#home-live-board {
+  position: absolute; top: 10px; left: 10px; z-index: 6;
+  width: auto; min-width: 190px; max-width: 62%;
 }
-#start-streak-row.empty {
-  background: var(--surface); justify-content: center; align-items: center;
-  padding: 14px 10px;
-  font-size: 11px; letter-spacing: 3px; color: var(--text-muted);
+.home-doors { display: flex; gap: 10px; }
+.home-door {
+  flex: 1; text-align: left; cursor: pointer;
+  border: 3px solid #000; box-shadow: 3px 3px 0 #000;
+  padding: 8px 10px; font-family: var(--font-head);
 }
-.streak-cell {
-  flex: 1; display: flex; flex-direction: column; align-items: center;
-  padding: 12px 8px;
+.home-door b { display: block; font-weight: 900; font-size: 13px; letter-spacing: 1px; }
+.home-door span { display: block; font-size: 10px; letter-spacing: 0.5px; opacity: 0.8; margin-top: 2px; }
+.home-door.practice { background: var(--mint); color: #000; }
+.home-door.big      { background: var(--blue); color: #fff; }
+.home-door.replay   { background: var(--amber); color: #000; }
+@media (hover: hover) {
+  .home-door:hover { transform: translate(1px,1px); box-shadow: 2px 2px 0 #000; }
 }
-.streak-cell.current { background: var(--amber); color: #000; }
-.streak-cell.best    { background: #000;         color: #fff; }
-.streak-num   { font-weight: 900; font-size: 22px; line-height: 1; }
-.streak-label { font-size: 9px; letter-spacing: 2px; margin-top: 5px; opacity: 0.85; }
+#home-live-extras { display: none; margin-top: 2px; }
+#home-live-extras .home-label { margin: 2px 0 6px; }
+body.home-live #home-live-extras { display: block; }
+body.home-live #timer-display { visibility: hidden; }
+/* After the Daily the sheet owns the screen: no stale HUD or pin panel. */
+body.home-done #hud, body.home-done #bottom { visibility: hidden; }
+#home-doors .home-door b { font-size: 12px; }
+/* Practice: the rest of the modes, one level in from the home page. */
+#practice-sheet { display: flex; flex-direction: column; gap: 10px; }
 #mode-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
 }
@@ -458,34 +476,11 @@ body { font-family: var(--font-body); color: var(--text); }
   font-family: var(--font-head); font-size: 10px; letter-spacing: 1px;
   opacity: 0.72;
 }
-#tile-name-all { background: var(--blue);    color: #fff; }
 #tile-sprint   { background: var(--amber);   color: #000; }
-#tile-daily    { background: var(--mint);    color: #000; }
 #tile-kids     { background: #ff5540;        color: #fff; }
 #tile-strict   { background: #1c1917;        color: var(--amber); border-color: var(--amber); }
 #tile-pin      { background: #a855f7;        color: #fff; }
 .mode-tile-wide { grid-column: 1 / -1; }
-/* Daily is the hero — the product is the daily habit; everything else is
-   the gym. Full-width, bigger type, always first. */
-.mode-tile-hero { width: 100%; padding: 16px 16px 14px; }
-.mode-tile-hero .mode-tile-name { font-size: 21px; letter-spacing: 1px; }
-.mode-tile-hero .mode-tile-stat { font-size: 11px; opacity: 0.8; }
-/* Played today → tile chills out but stays tappable (replay). */
-#tile-daily.done { filter: saturate(0.5) brightness(0.92); }
-.mode-section-label {
-  font-family: var(--font-head); font-size: 9px; letter-spacing: 3px;
-  color: var(--text-muted); text-align: left;
-  margin: -6px 0 -10px 2px;
-}
-#menu-intel-card {
-  margin-top: 4px;
-  background: rgba(0,0,0,0.25); border: 1px solid rgba(245,158,11,0.25);
-  padding: 10px 12px;
-}
-#menu-intel-text {
-  font-family: 'Inter', system-ui, sans-serif; font-size: 12px;
-  color: var(--text-muted); line-height: 1.5;
-}
 
 /* ── LEADERBOARD + INITIALS ── */
 #initials-prompt {
@@ -672,17 +667,9 @@ body { font-family: var(--font-body); color: var(--text); }
 .end-board-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .end-board-note { color: var(--text-muted); font-size: 10px; letter-spacing: 1.5px; text-align: center; padding-top: 4px; }
 
-#start-hint {
-  font-family: var(--font-head); font-size: 10px; letter-spacing: 2px;
-  color: var(--text-muted); text-align: center; opacity: 0.55;
-}
 @media (orientation: portrait) {
-  #start-menu-inner { padding: 20px 18px 18px; gap: 14px; }
-  #start-title-big { font-size: 26px; letter-spacing: 4px; }
   .mode-tile { padding: 10px 10px 8px; }
   .mode-tile-name { font-size: 13px; }
-  .mode-tile-hero { padding: 14px 14px 12px; }
-  .mode-tile-hero .mode-tile-name { font-size: 18px; }
 }
 
 /* ── TOAST ── */
@@ -870,10 +857,11 @@ body { font-family: var(--font-body); color: var(--text); }
     <div class="menu-divider">MODES</div>
     <button class="menu-item mode-active" id="mode-nameall-btn" onclick="setMode('name-all')">◎ NAME ALL</button>
     <button class="menu-item" id="mode-sprint-btn" onclick="setMode('sprint')">⏱ SPRINT · 1 MIN</button>
-    <button class="menu-item" id="mode-daily-btn" onclick="setMode('daily')">📅 DAILY CHALLENGE</button>
+    <button class="menu-item" id="mode-daily-btn" onclick="toggleMenu(); launchMode('daily')">📅 TODAY'S DAILY</button>
     <button class="menu-item" id="mode-kids-btn" onclick="setMode('kids')">🎮 EASY MODE</button>
     <button class="menu-item" id="mode-strict-btn" onclick="setMode('strict')">🎯 STRICT</button>
-    <button class="menu-item" id="mode-pin-btn" onclick="setMode('pin')">📍 PIN DROP</button>
+    <button class="menu-item" id="mode-pin-btn" onclick="setMode('pin')">📍 PIN DROP PRACTICE</button>
+    <button class="menu-item" onclick="toggleMenu(); openBoards('start')">👥 FRIEND BOARDS</button>
     <button class="menu-item" onclick="openLeaderboardFromMenu()">🏆 LEADERBOARD</button>
     <button class="menu-item" id="menu-install-btn" onclick="menuInstall()">📲 INSTALL APP</button>
     <button class="menu-item" onclick="toggleMenu()">CLOSE</button>
@@ -881,6 +869,7 @@ body { font-family: var(--font-body); color: var(--text); }
   </div>
   <div id="globe-wrap">
     <div id="globe-el"></div>
+    <button class="home-board" id="home-live-board" style="display:none" onclick="openBoards('start')"></button>
   </div>
   <!-- Install banner: in-flow above the input bar so it can't cover it -->
   <div id="install-banner">
@@ -906,11 +895,18 @@ body { font-family: var(--font-body); color: var(--text); }
     <div id="pin-panel" style="display:none">
       <div id="pin-progress-row">
         <span id="pin-progress">1 / 10</span>
-        <span>TAP THE MAP · ZOOM IF YOU NEED TO</span>
+        <span id="pin-hint">TAP THE MAP · ZOOM IF YOU NEED TO</span>
       </div>
       <div id="pin-prompt"></div>
       <div id="pin-result"></div>
       <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP THE MAP TO DROP A PIN</button>
+    </div>
+    <div id="home-live-extras">
+      <div class="home-label">OR PLAY SOMETHING ELSE</div>
+      <div class="home-doors">
+        <button class="home-door practice" onclick="openPractice()"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
+        <button class="home-door big" onclick="launchMode('name-all')"><b>🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
+      </div>
     </div>
     <div id="autocomplete" style="display:none"></div>
     <div id="input-row">
@@ -1045,77 +1041,65 @@ body { font-family: var(--font-body); color: var(--text); }
   </div>
 </div>
 
-<!-- Start Menu -->
+<!-- Home, after today's Daily (before it, the home is the Daily itself:
+     see #home-live-board and #home-live-extras inside #app) -->
 <div id="start-menu" style="display:none">
   <div id="start-menu-inner">
-    <div id="start-title-group">
-      <div id="start-title-big">GLOBAL RECALL</div>
-      <div id="start-divider">
-        <div class="start-div-bar"></div>
-        <div id="start-subtitle">THE ULTIMATE GEOGRAPHY CHALLENGE</div>
-        <div class="start-div-bar"></div>
+    <div id="home-done">
+      <div class="home-row">
+        <span class="home-label" id="home-done-day">📍 DAILY · DONE ✓</span>
+        <span class="home-label" id="home-done-next">NEXT IN —</span>
+      </div>
+      <div class="home-row" style="justify-content:flex-start;gap:10px;margin-top:6px">
+        <span id="home-done-score">—</span><span id="home-done-sub"></span>
       </div>
     </div>
-    <div id="start-streak-row"></div>
-    <button class="mode-tile mode-tile-hero" id="tile-daily" onclick="launchMode('daily')">
-      <div class="mode-tile-header">
-        <span class="mode-tile-icon">📅</span>
-        <span class="mode-tile-num" id="daily-hero-num">DAILY</span>
+    <button class="home-board" id="home-done-board" style="display:none" onclick="openBoards('start')"></button>
+    <div class="home-doors" id="home-doors">
+      <button class="home-door replay" onclick="launchMode('daily')"><b>↻ REPLAY</b><span>First run counts</span></button>
+      <button class="home-door practice" onclick="openPractice()"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
+      <button class="home-door big" onclick="launchMode('name-all')"><b>🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
+    </div>
+    <div id="practice-sheet" style="display:none">
+      <div class="home-label">🎓 PRACTICE · PICK ONE</div>
+      <div id="mode-grid">
+        <button class="mode-tile mode-tile-wide" id="tile-kids" onclick="launchMode('kids')">
+          <div class="mode-tile-header">
+            <span class="mode-tile-icon">🎮</span>
+            <span class="mode-tile-num">START HERE</span>
+          </div>
+          <div class="mode-tile-name">EASY MODE</div>
+          <div class="mode-tile-stat" id="stat-kids">10 ROUNDS · MULTIPLE CHOICE</div>
+        </button>
+        <button class="mode-tile mode-tile-wide" id="tile-pin" onclick="launchMode('pin')">
+          <div class="mode-tile-header">
+            <span class="mode-tile-icon">📍</span>
+            <span class="mode-tile-num">AS MANY AS YOU LIKE</span>
+          </div>
+          <div class="mode-tile-name">PIN DROP</div>
+          <div class="mode-tile-stat" id="stat-pin">10 RANDOM PINS · SCORED BY DISTANCE</div>
+        </button>
+        <button class="mode-tile" id="tile-sprint" onclick="launchMode('sprint')">
+          <div class="mode-tile-header">
+            <span class="mode-tile-icon">⚡</span>
+            <span class="mode-tile-num">SPEED RUN</span>
+          </div>
+          <div class="mode-tile-name">SPRINT · 1 MIN</div>
+          <div class="mode-tile-stat" id="stat-sprint">BEST: — COUNTRIES</div>
+        </button>
+        <button class="mode-tile" id="tile-strict" onclick="launchMode('strict')">
+          <div class="mode-tile-header">
+            <span class="mode-tile-icon">🎯</span>
+            <span class="mode-tile-num">THE TEST</span>
+          </div>
+          <div class="mode-tile-name">STRICT</div>
+          <div class="mode-tile-stat" id="stat-strict">ALL 200 · NAME ON SIGHT</div>
+        </button>
       </div>
-      <div class="mode-tile-name" id="daily-hero-name">TODAY'S CHALLENGE</div>
-      <div class="mode-tile-stat" id="stat-daily">10 COUNTRIES · PLAY NOW ▸</div>
-    </button>
-    <div class="mode-section-label">PRACTICE MODES</div>
-    <div id="mode-grid">
-      <button class="mode-tile mode-tile-wide" id="tile-pin" onclick="launchMode('pin')">
-        <div class="mode-tile-header">
-          <span class="mode-tile-icon">📍</span>
-          <span class="mode-tile-num">NEW · WHERE IS IT?</span>
-        </div>
-        <div class="mode-tile-name">PIN DROP</div>
-        <div class="mode-tile-stat" id="stat-pin">10 PINS · SCORED BY DISTANCE</div>
-      </button>
-      <button class="mode-tile" id="tile-sprint" onclick="launchMode('sprint')">
-        <div class="mode-tile-header">
-          <span class="mode-tile-icon">⚡</span>
-          <span class="mode-tile-num">SPEED RUN</span>
-        </div>
-        <div class="mode-tile-name">SPRINT · 1 MIN</div>
-        <div class="mode-tile-stat" id="stat-sprint">BEST: — COUNTRIES</div>
-      </button>
-      <button class="mode-tile" id="tile-strict" onclick="launchMode('strict')">
-        <div class="mode-tile-header">
-          <span class="mode-tile-icon">🎯</span>
-          <span class="mode-tile-num">THE TEST</span>
-        </div>
-        <div class="mode-tile-name">STRICT</div>
-        <div class="mode-tile-stat" id="stat-strict">ALL 200 · NAME ON SIGHT</div>
-      </button>
-      <button class="mode-tile" id="tile-name-all" onclick="launchMode('name-all')">
-        <div class="mode-tile-header">
-          <span class="mode-tile-icon">◎</span>
-          <span class="mode-tile-num">THE FLEX</span>
-        </div>
-        <div class="mode-tile-name">NAME ALL</div>
-        <div class="mode-tile-stat" id="stat-name-all">— / 200 COUNTRIES</div>
-      </button>
-      <button class="mode-tile" id="tile-kids" onclick="launchMode('kids')">
-        <div class="mode-tile-header">
-          <span class="mode-tile-icon">🎮</span>
-          <span class="mode-tile-num">START HERE</span>
-        </div>
-        <div class="mode-tile-name">EASY MODE</div>
-        <div class="mode-tile-stat" id="stat-kids">10 ROUNDS · MULTIPLE CHOICE</div>
-      </button>
-    </div>
-    <div class="boards-actions">
-      <button id="start-leaderboard-btn" class="end-btn secondary" onclick="openLeaderboardFromStart()">🏆 HIGH SCORES</button>
-      <button id="start-boards-btn" class="end-btn secondary" onclick="openBoards('start')">👥 FRIEND BOARDS</button>
-    </div>
-    <div id="start-hint">TAP A MODE TO BEGIN YOUR EXPEDITION</div>
-    <div id="menu-intel-card">
-      <div class="intel-label">// INTEL</div>
-      <div id="menu-intel-text"></div>
+      <div class="boards-actions">
+        <button class="end-btn secondary" onclick="closePractice()">↩ BACK</button>
+        <button id="start-leaderboard-btn" class="end-btn secondary" onclick="openLeaderboardFromStart()">🏆 HIGH SCORES</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1748,6 +1732,15 @@ let pinOutcomes = [];      // { c, score, km, result, hit } per round, for the r
 let pinMarker   = null;    // maplibregl.Marker, made on first use
 let pinLine     = null;    // [[lng,lat],[lng,lat]] from the pin to the nearest edge
 let pinHitList  = null;    // every map feature + display name, for "you pinned X"
+// The Daily is Pin Drop on the day's ten (getDailyCountries, unchanged, so
+// streaks and the seed carry over). It runs as mode 'pin' with this flag on.
+let pinDaily    = false;
+// Before today's Daily is played, the home page is that Daily's first
+// question, live. homeLive is true until the first pin goes down.
+let homeLive    = false;
+const isDailyRun = () => currentMode === 'daily' || (currentMode === 'pin' && pinDaily);
+// Event-log mode: the Pin Drop Daily logs as 'daily', so the funnel continues.
+const runMode = () => (currentMode === 'pin' && pinDaily ? 'daily' : currentMode);
 
 // ═══════════════════════════════════════════════════════════════
 // STORAGE — mirror of src/storage.js (which has the tests).
@@ -2061,7 +2054,7 @@ function shareDaily(count, total, num, time, dailyData) {
 }
 
 // Shared: update all UI to reflect the chosen mode. Does NOT start the game.
-// Used by both the hamburger menu (setMode) and the start menu (launchFromMenu).
+// Used by both the hamburger menu (setMode) and the home page (launchMode).
 const MODE_BADGES = {
   sprint:    '⏱ SPRINT',
   daily:     '📅 DAILY',
@@ -2072,6 +2065,8 @@ const MODE_BADGES = {
 };
 function applyMode(mode) {
   currentMode = mode;
+  pinDaily = false;
+  setHomeLive(false);
   const badge = document.getElementById('mode-badge');
   const label = MODE_BADGES[mode];
   if (label) { badge.textContent = label; badge.style.display = ''; }
@@ -3141,7 +3136,10 @@ function updateHUD() {
   if (currentMode === 'pin') {
     const elapsed = isRunning ? (Date.now() - sessionStart) / 1000 : 0;
     document.getElementById('timer-display').textContent = fmt(elapsed);
-    document.getElementById('score-display').textContent = `${pinTotal} PTS`;
+    const sd = document.getElementById('score-display');
+    const streak = homeLive ? homeStreak() : 0;
+    sd.textContent = homeLive ? `🔥 ${streak}` : `${pinTotal} PTS`;
+    sd.style.visibility = homeLive && !streak ? 'hidden' : '';
     return;
   }
   const count = currentMode === 'kids' ? kidsCorrect : namedList.length;
@@ -3192,7 +3190,8 @@ function startGame() {
   }
   isRunning = true;
   sessionStart = Date.now();
-  track('start', { mode: currentMode });
+  // On the live home the run only counts as started at the first pin.
+  if (!homeLive) track('start', { mode: runMode() });
 
   // Mode setup. Auto-next is now always on — the floating manual NEXT
   // button is gone and there's no toggle for it.
@@ -3247,7 +3246,10 @@ function startGame() {
     strictTarget = null;
   } else if (currentMode === 'pin') {
     dailyTarget = [];
-    pinQueue = seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
+    pinQueue = pinDaily
+      ? getDailyCountries().filter(c => c.feat)
+      : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
+    if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight UTC
     modeTotal = pinQueue.length;
     pinIdx = 0;
     pinTotal = 0;
@@ -3408,6 +3410,30 @@ function endGame() {
     shareDailyBtn.style.display = 'none';
     pendingLeaderboardEntry = { mode: 'strict', score: strictPerfect };
 
+  } else if (currentMode === 'pin' && pinDaily) {
+    const elapsed = (Date.now() - sessionStart) / 1000;
+    const max = pinQueue.length * PIN_MAX;
+    const num = dailyStartNum;
+    const dailyData = Storage.saveDailyResult(pinTotal, max);
+    headline = `DAILY #${num} DONE!`;
+    countText = `${pinTotal}/${max}`;
+    timeText = fmt(elapsed);
+    pb.style.display = '';
+    pb.style.background = 'var(--blue)'; pb.style.color = '#fff';
+    pb.textContent = dailyData.isNewBest
+      ? `🔥 ${dailyData.streak} DAY STREAK — NEW BEST!`
+      : dailyData.streak > 1
+        ? `🔥 ${dailyData.streak} DAY STREAK!`
+        : 'FIRST DAILY DONE!';
+    shareGhostBtn.style.display = 'none';
+    shareDailyBtn.style.display = '';
+    shareDailyBtn.onclick = () => shareDailyPin(max, num, timeText, dailyData);
+    renderRecap(pinOutcomes);
+    showDailyRating(num, pinTotal, max);
+    submitDailyToBoards({
+      kind: DAILY_KIND, day: num, points: pinTotal, score: pinTotal, total: max, ms: elapsed * 1000,
+    });
+
   } else if (currentMode === 'pin') {
     const elapsed = (Date.now() - sessionStart) / 1000;
     const max = pinQueue.length * PIN_MAX;
@@ -3445,15 +3471,15 @@ function endGame() {
     shareDailyBtn.style.display = 'none';
   }
 
-  if (currentMode !== 'daily') document.getElementById('end-boards').style.display = 'none';
-  document.getElementById('end-boards-btn').style.display = currentMode === 'daily' ? '' : 'none';
+  if (!isDailyRun()) document.getElementById('end-boards').style.display = 'none';
+  document.getElementById('end-boards-btn').style.display = isDailyRun() ? '' : 'none';
   document.getElementById('end-headline').textContent = headline;
   document.getElementById('end-count').textContent = countText;
   {
     const [score, total] = String(countText).split('/').map(n => parseInt(n, 10));
     track('finish', {
-      mode: currentMode, score, total,
-      streak: currentMode === 'daily' ? (Storage.getDaily().streak || 0) : undefined,
+      mode: runMode(), score, total,
+      streak: isDailyRun() ? (Storage.getDaily().streak || 0) : undefined,
     });
   }
   document.getElementById('end-time').textContent = timeText;
@@ -3870,7 +3896,9 @@ function ordinal(n) {
 }
 // ── end mirror ──────────────────────────────────────────────────────
 
-const DAILY_KIND = 'id10';          // today's Daily: 10 countries, identify
+// Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' is the
+// Pin Drop Daily on the same ten, ranked by points. Old id10 posts stay put.
+const DAILY_KIND = 'pin10';
 const BOARDS_URL = `${API_ORIGIN}/api/boards`;
 let boardsReturnTo = 'start';
 let boardsDayOffset = 0;
@@ -4020,7 +4048,7 @@ function renderEndBoards(key, fresh) {
     return `<div class="end-board-row"><span>${esc(b.name)}</span><b>${right}</b></div>`;
   }).join('');
   const notes = [];
-  if (!fresh) notes.push(`YOUR FIRST RUN TODAY COUNTS · ${post.score}/${post.total}`);
+  if (!fresh) notes.push(`YOUR FIRST RUN TODAY COUNTS · ${boardScoreText(post.score, post.total)}`);
   if (boardsLastSendFailed && rows.some(b => !post.sent[b.id])) notes.push('OFFLINE? WILL POST NEXT TIME');
   if (!st.list.length) notes.push('START A BOARD AND SEND THE LINK TO FAMILY OR FRIENDS');
   if (notes.length) html += notes.map(n => `<div class="end-board-note">${n}</div>`).join('');
@@ -4085,7 +4113,7 @@ function boardCardHtml(b, data, post, day) {
     const row = (e) => `<div class="board-row${e.me ? ' lb-row-mine' : ''}">
         <div class="lb-rank">#${e.rank}</div>
         <div class="lb-initials">${esc(e.name)}${e.me ? '<span class="lb-you">YOU</span>' : ''}</div>
-        <div class="lb-score">${e.score ?? '—'}/${e.total ?? '—'}</div>
+        <div class="lb-score">${boardScoreText(e.score, e.total)}</div>
         <div class="lb-date">${e.ms != null ? fmt(e.ms / 1000) : ''}</div>
       </div>`;
     rows = shown.map(row).join('');
@@ -4112,6 +4140,13 @@ function boardCardHtml(b, data, post, day) {
     ${rows}${foot}</div>`;
 }
 
+// The Pin Drop Daily is out of thousands of points: show the points. The old
+// identify Daily (and anything small) reads as n/total.
+function boardScoreText(score, total) {
+  if (score == null) return '—';
+  return total > 100 ? Number(score).toLocaleString() : `${score}/${total ?? '—'}`;
+}
+
 function worldInitialsOf(name) {
   return String(name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || '???';
 }
@@ -4124,7 +4159,7 @@ async function renderBoards() {
   const day = getDailyNumber() - boardsDayOffset;
   const post = Storage.getDailyPost(boardPostKey(day, DAILY_KIND));
   document.getElementById('boards-sub').textContent = `DAILY #${day} · ` + (post
-    ? `YOU: ${post.score}/${post.total} IN ${fmt(post.ms / 1000)}`
+    ? `YOU: ${boardScoreText(post.score, post.total)} IN ${fmt(post.ms / 1000)}`
     : boardsDayOffset === 0 ? 'PLAY TODAY\'S DAILY TO POST A SCORE' : 'YOU DIDN\'T PLAY');
   document.getElementById('boards-name-note').innerHTML = st.name
     ? `PLAYING AS ${esc(st.name.toUpperCase())} · <a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">CHANGE</a>`
@@ -4541,7 +4576,9 @@ function pinStartRound() {
   pinClearMarks();
   mapAdapter.clear();
   mapAdapter.clearTargetMarker();
-  document.getElementById('pin-progress').textContent = `${pinIdx + 1} / ${pinQueue.length}`;
+  document.getElementById('pin-progress').textContent =
+    `${pinDaily ? `DAILY #${dailyStartNum} · ` : ''}${pinIdx + 1} / ${pinQueue.length}`;
+  document.getElementById('pin-hint').textContent = pinDaily ? 'TAP THE MAP · ZOOM IN' : 'TAP THE MAP · ZOOM IF YOU NEED TO';
   const prompt = document.getElementById('pin-prompt');
   prompt.textContent = '';
   const q = document.createElement('span');
@@ -4567,6 +4604,12 @@ function pinPlace(ll) {
   if (currentMode !== 'pin' || !isRunning || pinRevealed || !pinTarget || !mapLibreMap) return;
   if (!ll || !isFinite(ll.lng) || !isFinite(ll.lat)) return;
   pinGuess = { lng: wrapLng(ll.lng), lat: Math.max(-89.9, Math.min(89.9, ll.lat)) };
+  if (homeLive) {
+    setHomeLive(false);
+    sessionStart = Date.now();
+    track('start', { mode: runMode() });
+    updateHUD();
+  }
   if (!pinMarker) {
     const el = document.createElement('div');
     el.className = 'pin-marker';
@@ -4667,6 +4710,17 @@ function pinAction() {
   if (currentMode !== 'pin' || !isRunning) return;
   if (!pinRevealed) pinReveal();
   else pinNext();
+}
+
+function shareDailyPin(max, num, time, dailyData) {
+  const d = dailyData || Storage.getDaily();
+  const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
+  const streakLine = d.streak ? `🔥 ${d.streak} day streak${d.isNewBest ? ' (new best!)' : ''}\n` : '';
+  const text = `Global Recall Daily #${num} · 📍 Pin Drop\n${pinTotal.toLocaleString()} / ${max.toLocaleString()} · ${time}\n${grid}\n${streakLine}${SHARE_URL}?ref=daily`;
+  track('share', { mode: 'daily', tag: 'text' });
+  navigator.clipboard.writeText(text)
+    .then(() => toast('RESULT COPIED!'))
+    .catch(() => toast('COPY FAILED'));
 }
 
 function sharePin(max) {
@@ -5321,39 +5375,87 @@ if ('serviceWorker' in navigator) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// START MENU
+// HOME
 // ═══════════════════════════════════════════════════════════════
-let selectedMenuMode = 'daily';
-
+// Before today's Daily: the home is the Daily. Its first question is live on
+// the globe, today's board floats top-left, and two doors sit under the pin
+// panel. The first pin turns it into an ordinary run (see pinPlace).
+// After the Daily: an idle globe with a sheet showing the score, streak,
+// board and countdown, plus Replay / Practice / The Big One.
 let menuTicker = null;
 function showStartMenu() {
-  updateStartMenuStats();
-  // Keep the "NEXT DAILY IN…" countdown honest while the menu sits open.
   clearInterval(menuTicker);
-  menuTicker = setInterval(updateStartMenuStats, 30000);
-  selectMenuMode(currentMode);
-  // Rotating intel fact — fresh pick each time the menu is shown, which
-  // is way more reading time than the boot screen used to give it.
-  const intelEl = document.getElementById('menu-intel-text');
-  if (intelEl && typeof FACTS !== 'undefined' && FACTS.length) {
-    intelEl.textContent = FACTS[Math.floor(Math.random() * FACTS.length)];
-  }
-  document.getElementById('start-menu').style.display = 'flex';
+  menuTicker = null;
   document.getElementById('end-screen').style.display = 'none';
+  resetHomeSheet();
+  updateStartMenuStats();
+  const dd = Storage.getDaily();
+  if (dd.lastDay !== Storage.localToday()) {
+    hideStartMenu();
+    applyMode('pin');
+    pinDaily = true;
+    setHomeLive(true);
+    startGame();
+    renderHomeBoard();
+    return;
+  }
+  isRunning = false;
+  cancelAnimationFrame(animRaf);
+  pinClearMarks();
+  mapAdapter.clear();
+  setHomeLive(false);
+  flyIntro(null);
+  // Keep the "NEXT IN…" countdown honest while the sheet sits open.
+  menuTicker = setInterval(updateStartMenuStats, 30000);
+  document.body.classList.add('home-done');
+  document.getElementById('start-menu').style.display = 'flex';
+  renderHomeBoard();
 }
 
 function hideStartMenu() {
   clearInterval(menuTicker);
   menuTicker = null;
+  document.body.classList.remove('home-done');
   document.getElementById('start-menu').style.display = 'none';
 }
 
-function selectMenuMode(mode) {
-  selectedMenuMode = mode;
-  const tileId = { 'name-all': 'tile-name-all', 'sprint': 'tile-sprint', 'daily': 'tile-daily', 'kids': 'tile-kids', 'strict': 'tile-strict', 'pin': 'tile-pin' };
-  document.querySelectorAll('.mode-tile').forEach(t => t.classList.remove('selected'));
-  const tile = document.getElementById(tileId[mode]);
-  if (tile) tile.classList.add('selected');
+function setHomeLive(on) {
+  homeLive = !!on;
+  document.body.classList.toggle('home-live', homeLive);
+  const card = document.getElementById('home-live-board');
+  if (card && !homeLive) card.style.display = 'none';
+  if (!homeLive) document.getElementById('score-display').style.visibility = '';
+  const badge = document.getElementById('mode-badge');
+  if (badge && homeLive) { badge.textContent = '📅 DAILY'; badge.style.display = ''; }
+}
+
+function homeStreak() {
+  const d = Storage.getDaily();
+  // A streak only survives if yesterday was played.
+  return Number.isInteger(d.lastDay) && Storage.localToday() - d.lastDay <= 1 ? (d.streak || 0) : 0;
+}
+
+// Practice: Easy Mode first, then free Pin Drop, Sprint and Strict.
+function openPractice() {
+  if (homeLive) {
+    // Leave the live Daily quietly; nothing was played.
+    isRunning = false;
+    cancelAnimationFrame(animRaf);
+    pinClearMarks();
+    setHomeLive(false);
+  }
+  document.getElementById('home-done').style.display = 'none';
+  document.getElementById('home-done-board').style.display = 'none';
+  document.getElementById('home-doors').style.display = 'none';
+  document.getElementById('practice-sheet').style.display = 'flex';
+  document.body.classList.add('home-done');
+  document.getElementById('start-menu').style.display = 'flex';
+}
+function closePractice() { showStartMenu(); }
+function resetHomeSheet() {
+  document.getElementById('practice-sheet').style.display = 'none';
+  document.getElementById('home-done').style.display = '';
+  document.getElementById('home-doors').style.display = '';
 }
 
 // "6H 12M" until the local-midnight rollover — the moment the daily becomes
@@ -5370,72 +5472,80 @@ function updateStartMenuStats() {
   const recs = Storage.getRecs();
   const naRec = recs['name_all'];
   const naSave = Storage.getNameAllSave();
-  document.getElementById('stat-name-all').textContent = naSave
-    ? `▶ RESUME · ${naSave.named.length} / ${TOTAL}`
+  const bigText = naSave
+    ? `${naSave.named.length} / ${TOTAL} so far`
     : naRec && naRec.best
-      ? `PB: ${naRec.best} / ${TOTAL}`
-      : `— / ${TOTAL} COUNTRIES`;
+      ? `Name all ${TOTAL} · best ${naRec.best}`
+      : `Name all ${TOTAL} countries`;
+  document.querySelectorAll('.stat-name-all').forEach(el => { el.textContent = bigText; });
   const pinRec = recs['pin_drop'];
   document.getElementById('stat-pin').textContent = pinRec && pinRec.best
-    ? `BEST: ${pinRec.best.toLocaleString()} / ${(PIN_ROUNDS * PIN_MAX).toLocaleString()} · 10 PINS`
-    : '10 PINS · SCORED BY DISTANCE';
+    ? `BEST: ${pinRec.best.toLocaleString()} / ${(PIN_ROUNDS * PIN_MAX).toLocaleString()} · 10 RANDOM PINS`
+    : '10 RANDOM PINS · SCORED BY DISTANCE';
   const sb = Storage.getSprintBest();
   document.getElementById('stat-sprint').textContent = sb
     ? `PB: ${sb} COUNTRIES`
     : 'BEST: — COUNTRIES';
 
-  // Daily hero tile — the state machine the whole home screen hangs off:
-  // not played yet → the CTA; played → done + countdown to the next one.
   const dd = Storage.getDaily();
-  const doneToday = dd.lastDay === Storage.localToday();
-  document.getElementById('daily-hero-num').textContent = `DAILY #${getDailyNumber()}`;
-  document.getElementById('tile-daily').classList.toggle('done', doneToday);
-  if (doneToday) {
-    document.getElementById('daily-hero-name').textContent =
-      `✓ DONE · ${dd.lastScore}/${dd.lastTotal}`;
-    document.getElementById('stat-daily').textContent =
-      `NEXT DAILY IN ${nextDailyCountdown()} · TAP TO REPLAY`;
-  } else {
-    document.getElementById('daily-hero-name').textContent = "TODAY'S CHALLENGE";
-    document.getElementById('stat-daily').textContent = dd.streak
-      ? `10 COUNTRIES · KEEP THE 🔥 ${dd.streak} DAY STREAK`
-      : '10 COUNTRIES · PLAY NOW ▸';
-  }
-
-  // Identity stat — always visible above the mode grid so the streak feels
-  // like the user's primary number, not a per-tile detail.
-  const row = document.getElementById('start-streak-row');
-  const current = dd.streak || 0;
-  const best = dd.longestStreak || 0;
-  if (current === 0 && best === 0) {
-    row.className = 'empty';
-    row.textContent = 'START YOUR STREAK · PLAY DAILY';
-  } else {
-    row.className = '';
-    row.innerHTML =
-      `<div class="streak-cell current">
-         <div class="streak-num">🔥 ${current}</div>
-         <div class="streak-label">DAY STREAK</div>
-       </div>
-       <div class="streak-cell best">
-         <div class="streak-num">${best}</div>
-         <div class="streak-label">BEST</div>
-       </div>`;
-  }
+  if (dd.lastDay !== Storage.localToday()) return;
+  document.getElementById('home-done-day').textContent = `📍 DAILY #${getDailyNumber()} · DONE ✓`;
+  document.getElementById('home-done-next').textContent = `NEXT IN ${nextDailyCountdown()}`;
+  document.getElementById('home-done-score').textContent = boardScoreText(dd.lastScore, dd.lastTotal);
+  const of = dd.lastTotal > 100 ? `/ ${Number(dd.lastTotal).toLocaleString()}` : '';
+  const streak = dd.streak ? `🔥 ${dd.streak} DAY${dd.streak === 1 ? '' : 'S'}` : '';
+  document.getElementById('home-done-sub').textContent = [of, streak].filter(Boolean).join(' · ');
 }
 
-function launchFromMenu() {
-  applyMode(selectedMenuMode);
-  hideStartMenu();
-  startGame();
+// Today's board on the home page. Before playing it's the pull ("Mum has
+// 4,120"); after, it's where you landed. A private board if you have one,
+// else the world board. Offline just hides the card.
+let homeBoardSeq = 0;
+async function renderHomeBoard() {
+  const seq = ++homeBoardSeq;
+  const live = homeLive;
+  const el = document.getElementById(live ? 'home-live-board' : 'home-done-board');
+  const st = Storage.getBoards();
+  const day = getDailyNumber();
+  const board = st.list[0] || { id: BOARD_WORLD, name: 'World', member: st.world };
+  const isWorld = board.id === BOARD_WORLD;
+  const data = await fetchBoard(board.id, board.member, day);
+  if (seq !== homeBoardSeq || live !== homeLive) return;   // a newer render, or the run moved on
+  if (!data || data.error || !Array.isArray(data.entries)) { el.style.display = 'none'; return; }
+  const title = isWorld ? '🌍 WORLD · TODAY' : `👥 ${esc(String(board.name).toUpperCase())} · TODAY`;
+  const row = (r, n, sc, me) => `<div class="home-board-row${me ? ' me' : ''}"><span class="r">${r}</span><span class="n">${esc(n)}</span><span class="s">${sc}</span></div>`;
+  let body;
+  if (isWorld && !data.rank) {
+    const top = data.entries[0];
+    body = data.of
+      ? `<div class="home-board-big">${data.of.toLocaleString()} PLAYED</div>
+         <div class="home-board-note">TOP SCORE ${boardScoreText(top.score, top.total)}</div>`
+      : `<div class="home-board-big">BE THE FIRST TODAY</div>`;
+  } else {
+    const shown = data.entries.slice(0, 3);
+    body = shown.map(e => row(e.rank, e.me ? 'YOU' : e.name, boardScoreText(e.score, e.total), e.me)).join('');
+    if (data.rank && data.rank > shown.length) body += row(data.rank, 'YOU', '', true);
+    if (!data.rank && live) body += row('?', 'YOU', '—', true);
+    if (!shown.length) body = `<div class="home-board-note">NOBODY HAS PLAYED TODAY YET</div>`;
+    if (!live && data.rank) body += `<div class="home-board-note">${ordinal(data.rank)} OF ${data.of.toLocaleString()} · TAP FOR ALL BOARDS</div>`;
+  }
+  el.innerHTML = `<div class="home-label" style="margin-bottom:2px">${title}</div>${body}`;
+  el.style.display = 'block';
 }
 
-// Tapping a mode tile now starts that mode immediately — watching real
-// players, everyone treated the tiles as buttons and never reached for the
-// separate START GAME control. The big START button stays as a fallback.
+// Tapping a door or a Practice tile starts that mode straight away.
 function launchMode(mode) {
-  selectMenuMode(mode);
-  launchFromMenu();
+  hideStartMenu();
+  resetHomeSheet();
+  if (mode === 'daily') {
+    applyMode('pin');
+    pinDaily = true;
+    const badge = document.getElementById('mode-badge');
+    badge.textContent = '📅 DAILY'; badge.style.display = '';
+  } else {
+    applyMode(mode);
+  }
+  startGame();
 }
 
 function goToMenu() {
