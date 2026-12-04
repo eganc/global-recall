@@ -39,7 +39,10 @@ html, body { height: 100%; overflow: hidden; background: #0a0503; }
 body { font-family: var(--font-body); color: var(--text); }
 
 /* ── LOADING SCREEN ── */
+/* Only seen when loading is actually slow (a first visit, a poor connection):
+   it fades in after a beat, so a quick start goes straight to the game. */
 #loading-screen {
+  animation: loader-in 0.3s ease 0.7s both;
   position: fixed; inset: 0; z-index: 100;
   background: #0a0503;
   display: flex; flex-direction: column;
@@ -57,6 +60,7 @@ body { font-family: var(--font-body); color: var(--text); }
   animation: blink 0.5s step-end infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
+@keyframes loader-in { from { opacity: 0; } to { opacity: 1; } }
 #load-bar-wrap {
   width: 320px; height: 18px;
   background: #000;
@@ -124,7 +128,13 @@ body { font-family: var(--font-body); color: var(--text); }
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px; height: 52px; z-index: 10;
 }
+#logo-globe {
+  width: 26px; height: 26px; flex-shrink: 0;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  border-radius: 50%; box-shadow: 2px 2px 0 #000;
+}
 #logo {
+  display: flex; align-items: center; gap: 9px;
   font-family: var(--font-head); font-weight: 900; font-size: 18px;
   letter-spacing: 2px; color: #fff;
 }
@@ -998,7 +1008,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 <div id="app" style="display:none">
   <div id="header">
     <button id="menu-btn" title="Menu" onclick="toggleMenu()">☰</button>
-    <div id="logo" onclick="goHome()" title="Main menu" style="cursor:pointer">GLOBAL RECALL</div>
+    <div id="logo" onclick="goHome(); if (logoGlobe) logoGlobe.spinFor(2600, 0.04)" title="Main menu" style="cursor:pointer"><canvas id="logo-globe" width="54" height="54" aria-hidden="true"></canvas><span>GLOBAL RECALL</span></div>
     <div id="hud">
       <div id="mode-badge" style="display:none"></div>
       <div id="ghost-display" class="hud-chip ghost-chip" style="display:none">👻 0</div>
@@ -5480,9 +5490,11 @@ function isLandLL(latRad, lonRad) {
   return (_landBits[idx >> 3] & (128 >> (idx & 7))) !== 0;
 }
 
-function startBootGlobe() {
-  const cv = document.getElementById('boot-globe');
-  if (!cv || !cv.getContext) return;
+// The same little globe draws on the loading screen and, smaller, in front of
+// the logo. It only animates while asked to spin (spinFor), then holds a
+// still frame, so the header one costs nothing while you play.
+function makePixelGlobe(cv) {
+  if (!cv || !cv.getContext) return null;
   const ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, R = W / 2 - 2;
@@ -5490,14 +5502,10 @@ function startBootGlobe() {
   const OCEAN = ['#0b1d3a', '#12305e'], LAND = ['#15803d', '#22c55e'];
   const GRID = '#1e3a6e', BG = '#050912';
   const hash = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) & 1;  // 2-tone dither
-  let phi = 0, dotTick = 0, prevTs = performance.now(), blips = [];
+  let phi = 0, prevTs = performance.now(), blips = [], speed = 0.012, until = 0, raf = 0;
 
-  function frame(ts) {
-    const ls = document.getElementById('loading-screen');
-    if (!cv.isConnected || !ls || ls.style.display === 'none') return;  // stop when loader hides
-    const dt = Math.min(2.5, (ts - prevTs) / 16.67); prevTs = ts;
+  function draw(dt) {
     ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-
     for (let sy = 0; sy < H; sy += PX) {
       for (let sx = 0; sx < W; sx += PX) {
         const nx = (sx + PX / 2 - cx) / R, ny = (sy + PX / 2 - cy) / R;
@@ -5518,7 +5526,7 @@ function startBootGlobe() {
         ctx.fillRect(sx, sy, PX, PX);
       }
     }
-
+    if (!dt) return;
     // Gold "blips" light up on random land points and fade — scanning the globe.
     if (Math.random() < 0.10) {
       const lat = (Math.random() - 0.5) * 2.6, lon = Math.random() * Math.PI * 2;
@@ -5538,25 +5546,43 @@ function startBootGlobe() {
       }
       blips = next;
     }
-
-    phi += 0.012 * dt;
-    if (++dotTick % 18 === 0) {
-      const d = document.getElementById('boot-dots');
-      if (d) d.textContent = '.'.repeat((dotTick / 18) % 4);
-    }
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+
+  function frame(ts) {
+    raf = 0;
+    if (!cv.isConnected) return;
+    const dt = Math.min(2.5, (ts - prevTs) / 16.67); prevTs = ts;
+    phi += speed * dt;
+    if (ts >= until) { blips = []; draw(0); return; }   // settle on a clean frame
+    draw(dt);
+    raf = requestAnimationFrame(frame);
+  }
+
+  draw(0);
+  return {
+    spinFor(ms, spd) {
+      until = performance.now() + ms;
+      speed = spd || 0.012;
+      if (!raf) { prevTs = performance.now(); raf = requestAnimationFrame(frame); }
+    },
+  };
 }
 
-// Minimum time the loading screen stays up. On fast/cached loads boot finished
-// in a few hundred ms and the globe just flashed past — hold it long enough to
-// enjoy the spin.
-const MIN_BOOT_MS = 5000;
+// No minimum time on the loading screen any more: it used to hold every launch
+// for five seconds so its globe didn't flash past. The globe now lives in the
+// header, and the loader only fades in if loading is genuinely slow.
+let logoGlobe = null;
 
 async function boot() {
-  const bootStart = Date.now();
-  startBootGlobe();
+  const bootGlobe = makePixelGlobe(document.getElementById('boot-globe'));
+  if (bootGlobe) bootGlobe.spinFor(Infinity);
+  logoGlobe = makePixelGlobe(document.getElementById('logo-globe'));
+  if (logoGlobe) logoGlobe.spinFor(Infinity);
+  let dots = 0;
+  const dotTimer = setInterval(() => {
+    const d = document.getElementById('boot-dots');
+    if (d) d.textContent = '.'.repeat(++dots % 4);
+  }, 300);
   // Intel cards moved to the start menu — boot was too brief to read
   // them. The loading screen card stays hidden to avoid an empty box.
   const bootIntel = document.getElementById('intel-card');
@@ -5571,18 +5597,10 @@ async function boot() {
   await loadGeoJSON();
   msg.textContent = 'RENDERING GLOBE...';
 
-  // Pace the bar across whatever time is left to reach MIN_BOOT_MS so it reads
-  // as genuine progress, not a snap-to-100% then a stall. The globe keeps
-  // spinning the whole time.
-  let elapsed = Date.now() - bootStart;
-  while (elapsed < MIN_BOOT_MS - 400) {
-    bar.style.width = Math.min(95, 10 + Math.round(85 * (elapsed / MIN_BOOT_MS))) + '%';
-    await new Promise(r => setTimeout(r, 150));
-    elapsed = Date.now() - bootStart;
-  }
   bar.style.width = '100%';
   msg.textContent = 'READY.';
-  await new Promise(r => setTimeout(r, 400));
+  clearInterval(dotTimer);
+  if (bootGlobe) bootGlobe.spinFor(0);
 
   // Show app FIRST so globe-el has real dimensions
   document.getElementById('loading-screen').style.display = 'none';
@@ -5604,6 +5622,8 @@ async function boot() {
   const tag = document.getElementById('menu-build-tag');
   if (tag) tag.textContent = 'BUILD ' + BUILD_VERSION;
   showStartMenu();
+  // The header globe spins until the map has drawn, then a moment more.
+  if (logoGlobe && mapLibreMap) mapLibreMap.once('idle', () => logoGlobe.spinFor(1500));
   trackOpen();
   boardsOnBoot();
   setTimeout(showInstallBanner, 2000);
