@@ -328,6 +328,11 @@ body { font-family: var(--font-body); color: var(--text); }
   letter-spacing: 1px; color: #fff; margin-top: 2px; text-transform: uppercase;
   text-shadow: 2px 2px 0 #000;
 }
+/* Wide screens: keep the question panel and the doors a readable width. */
+@media (min-width: 900px) {
+  #pin-panel, #home-live-extras { max-width: 760px; width: 100%; margin-left: auto; margin-right: auto; }
+  #pin-prompt { font-size: 28px; }
+}
 #pin-prompt .pin-q { font-size: 12px; letter-spacing: 2px; color: var(--text-muted); text-shadow: none; display: block; }
 #pin-result {
   font-family: var(--font-head); font-weight: 700; font-size: 12px;
@@ -2575,13 +2580,25 @@ function flyToFeature(feat) {
 // to it so the player gets global context before the close-up. Used at the
 // start of every mode. The instant jumpTo is wrapped in a double rAF so it
 // lands even while the canvas is still settling its size on first paint.
-const INTRO_ZOOM = 0.5;  // ~whole globe in frame (globe + mercator)
+const INTRO_ZOOM = 0.5;  // floor for the whole-world view
+// Zoom at which the whole planet fills most of the map's short side, so a desktop
+// window gets a big globe and a phone doesn't get a marble. MapLibre's world
+// is 512·2^z px around; on the globe that's a diameter of 512·2^z / π.
+function fitWorldZoom() {
+  const el = mapLibreMap && mapLibreMap.getContainer && mapLibreMap.getContainer();
+  const w = (el && el.clientWidth) || window.innerWidth || 800;
+  const h = (el && el.clientHeight) || window.innerHeight || 600;
+  const z = liteMode
+    ? Math.log2(w / 512)                                       // flat: fit the width
+    : Math.log2(1.1 * Math.max(200, Math.min(w, h)) * Math.PI / 512);
+  return Math.max(INTRO_ZOOM, Math.min(3, z));
+}
 function flyIntro(feat) {
   if (!mapLibreMap) return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!mapLibreMap) return;
     if (typeof mapLibreMap.resize === 'function') mapLibreMap.resize();
-    mapLibreMap.jumpTo({ center: [10, 15], zoom: INTRO_ZOOM });
+    mapLibreMap.jumpTo({ center: [10, 15], zoom: fitWorldZoom() });
     if (feat) setTimeout(() => { if (isRunning) flyToFeature(feat); }, 750);
   }));
 }
@@ -4590,10 +4607,13 @@ function pinStartRound() {
   res.className = '';
   pinSetButton('TAP THE MAP TO DROP A PIN', true);
   updateHUD();
-  // Pull back out after a zoomed-in reveal so the next question starts from
-  // the whole world. Round 1 already opens there via flyIntro.
-  if (pinIdx > 0 && mapLibreMap && mapLibreMap.getZoom() > INTRO_ZOOM + 0.6) {
-    const opts = { zoom: INTRO_ZOOM + 0.4, speed: 1.2, essential: true };
+  // Pull back after a zoomed-in reveal. Round 1 opens on the planet via
+  // flyIntro. Step back a couple of levels from where the reveal left you, never past
+  // the whole-planet view: far enough for context, not back out to a dot.
+  const zNow = mapLibreMap ? mapLibreMap.getZoom() : 0;
+  const zBack = Math.max(fitWorldZoom(), zNow - 2);
+  if (pinIdx > 0 && mapLibreMap && zNow > zBack + 0.3) {
+    const opts = { zoom: zBack, speed: 1.2, essential: true };
     const pad = flyPadding();
     if (pad) opts.padding = pad;
     mapLibreMap.flyTo(opts);
