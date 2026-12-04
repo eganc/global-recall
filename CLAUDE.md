@@ -66,6 +66,9 @@ say so with the concrete reason and ask before doing it.
 - **The Daily is Pin Drop.** It runs as mode `pin` with `pinDaily` on, over the same
   `getDailyCountries()` ten the old identify Daily used, and posts to the boards as kind
   `pin10`. Before it's played, the home page *is* its first question (`homeLive`).
+- **Footsteps links are forever.** The Daily share puts the sharer's pins in the link
+  (`?fs=1.<day>.<name>.<pins>`, `src/footsteps.js`, mirrored in `play.html`). Old links sit
+  in group chats indefinitely, so never change how version 1 decodes; add a version.
 - **Identify modes share one engine.** Sprint and Strict (and the old identify Daily
   code path, no longer reachable from the UI) all highlight a country and ask for its
   name. A change to how that feels should land in both.

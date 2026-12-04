@@ -36,11 +36,10 @@ home screen, and FT-016 (async shared-seed race, the growth loop, gated on reten
 
 ## Open — no FT number
 
-- **Footsteps share for the Pin Drop Daily.** The share is ten undeveloped polaroids
-  with distances and no place names; a friend who taps through and plays sees them
-  develop, plus the "Greetings from <best pin>" front. Illustrated snapshots (country
-  shape, colour, one emoji), drawn on the device. Mocks in the project files under
-  `home-options/footsteps-*`. Agreed 2026-12-04 as the next PR after the new home page.
+- **Footsteps follow-ups.** The share shipped (see `git log`); the pins ride in the link
+  and nothing is stored, so after a reload you can't re-share today's run, and a friend
+  who played before opening the link sees only the sharer's pin on the postcard. Both
+  want the day's pins in storage (a schema change, so ask first).
 
 - **Capital-city accuracy bonus / scoring rethink.** Inside a big country is full marks
   today, so aiming for Ottawa vs Vancouver doesn't matter. Stars (0 to 3), km-golf and a
