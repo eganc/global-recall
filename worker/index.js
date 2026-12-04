@@ -5,6 +5,7 @@
 //   - /api/leaderboard is the leaderboard (worker/leaderboard.js)
 //   - /api/boards is the daily friend boards (worker/boards.js)
 //   - /api/feedback is the one-tap Daily rating (worker/feedback.js)
+//   - /api/event is the web beta's event log (worker/events.js)
 //   - /  serves index.html (the splash), /play serves play.html (the game)
 //   - the HTML and the service worker go out with no-cache headers, so a
 //     deploy reaches people on their next load
@@ -19,6 +20,7 @@
 import { handleLeaderboard } from './leaderboard.js';
 import { handleBoards } from './boards.js';
 import { handleFeedback } from './feedback.js';
+import { handleEvent } from './events.js';
 
 const NO_STORE = 'no-cache, no-store, must-revalidate';
 
@@ -44,6 +46,7 @@ export default {
     if (url.pathname === '/api/leaderboard') return handleLeaderboard(request, env);
     if (url.pathname === '/api/boards') return handleBoards(request, env);
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
+    if (url.pathname === '/api/event') return handleEvent(request, env);
 
     const assetUrl = new URL(url);
     if (REWRITES[url.pathname]) assetUrl.pathname = REWRITES[url.pathname];

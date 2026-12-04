@@ -2053,7 +2053,8 @@ function shareDaily(count, total, num, time, dailyData) {
   const streakLine = d.streak
     ? `🔥 ${d.streak} day streak${d.isNewBest ? ' (new best!)' : ''}\n`
     : '';
-  const text = `Global Recall Daily #${num}\n${count}/${total} countries · ${time}\n${streakLine}${SHARE_URL}`;
+  const text = `Global Recall Daily #${num}\n${count}/${total} countries · ${time}\n${streakLine}${SHARE_URL}?ref=daily`;
+  track('share', { mode: 'daily', tag: 'text' });
   navigator.clipboard.writeText(text)
     .then(() => toast('RESULT COPIED!'))
     .catch(() => toast('COPY FAILED'));
@@ -3191,6 +3192,7 @@ function startGame() {
   }
   isRunning = true;
   sessionStart = Date.now();
+  track('start', { mode: currentMode });
 
   // Mode setup. Auto-next is now always on — the floating manual NEXT
   // button is gone and there's no toggle for it.
@@ -3447,6 +3449,13 @@ function endGame() {
   document.getElementById('end-boards-btn').style.display = currentMode === 'daily' ? '' : 'none';
   document.getElementById('end-headline').textContent = headline;
   document.getElementById('end-count').textContent = countText;
+  {
+    const [score, total] = String(countText).split('/').map(n => parseInt(n, 10));
+    track('finish', {
+      mode: currentMode, score, total,
+      streak: currentMode === 'daily' ? (Storage.getDaily().streak || 0) : undefined,
+    });
+  }
   document.getElementById('end-time').textContent = timeText;
 
   // Arcade leaderboard: surface the initials prompt only when the score
@@ -3923,6 +3932,47 @@ function rateDaily(rating) {
   if (DISCORD_URL) document.getElementById('discord-link').style.display = '';
 }
 
+// ── Event log (web beta) ────────────────────────────────────────────────
+// What gets played, whether people come back, and what they share, posted to
+// /api/event (worker/events.js). No id of any kind: a return visit is read
+// from the player's own Daily streak and the days since their last Daily.
+// Web only. The store builds send nothing, so the app privacy labels stay
+// "no data collected", and neither does localhost, which would otherwise
+// post to production.
+const EVENTS_ON = !IS_NATIVE && API_ORIGIN === '';
+const EVENT_TAG = /^[a-z0-9-]{1,24}$/;
+
+function track(name, fields = {}) {
+  if (!EVENTS_ON) return;
+  const body = JSON.stringify({ name, ...fields });
+  // sendBeacon survives the tab closing right after a share; fetch is the fallback.
+  try {
+    if (navigator.sendBeacon && navigator.sendBeacon('/api/event', new Blob([body], { type: 'application/json' }))) return;
+  } catch { /* fall through */ }
+  fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+    .catch(() => {});
+}
+
+// One `open` per page load. Shared links carry ?ref=<what was shared>; it's
+// logged here and then dropped from the address bar so a reload or a re-share
+// doesn't count it twice.
+function trackOpen() {
+  const params = new URLSearchParams(location.search);
+  const ref = (params.get('ref') || '').toLowerCase();
+  if (params.has('ref')) {
+    params.delete('ref');
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
+  }
+  const d = Storage.getDaily();
+  const gap = Number.isInteger(d.lastDay) ? Math.max(0, Storage.localToday() - d.lastDay) : null;
+  track('open', {
+    tag: EVENT_TAG.test(ref) ? ref : undefined,
+    gap,
+    streak: gap != null && gap <= 1 ? (d.streak || 0) : 0,
+  });
+}
+
 function submitDailyToBoards({ kind = DAILY_KIND, day = getDailyNumber(), points, score, total, ms }) {
   const key = boardPostKey(day, kind);
   const fresh = !Storage.getDailyPost(key);
@@ -4195,7 +4245,8 @@ function boardsLeave(id, btn) {
 async function boardsInvite(id) {
   const b = Storage.getBoards().list.find(x => x.id === id);
   if (!b) return;
-  const url = `${SHARE_URL}?join=${id}`;
+  const url = `${SHARE_URL}?join=${id}&ref=invite`;
+  track('share', { mode: 'daily', tag: 'invite' });
   const text = `Join my Global Recall board “${b.name}”. Same 10 countries for everyone each day, see who wins.`;
   if (navigator.share) {
     try { await navigator.share({ title: 'Global Recall', text, url }); return; }
@@ -4313,7 +4364,8 @@ function shareGhost() {
   try {
     const enc = btoa(JSON.stringify(g));
     if (enc.length > 2000) { toast('GHOST TOO LARGE — PLAY MORE TO SHRINK IT'); return; }
-    const url = SHARE_URL + '?ghost=' + enc;
+    const url = SHARE_URL + '?ref=ghost&ghost=' + enc;
+    track('share', { mode: 'name-all', tag: 'ghost' });
     navigator.clipboard.writeText(url).then(() => toast('GHOST URL COPIED!')).catch(() => toast('COPY FAILED'));
   } catch { toast('ERROR SHARING'); }
 }
@@ -4411,6 +4463,7 @@ async function shareResultCard() {
   if (!blob) { toast('IMAGE BUILD FAILED'); return; }
 
   const file = new File([blob], 'global-recall.png', { type: 'image/png' });
+  track('share', { mode: currentMode, tag: 'card' });
   const shareText = `${count}/${total} on Global Recall (${modeLabel}) · ${timeText}`;
 
   // 1) Native share with file (mobile)
@@ -4618,7 +4671,8 @@ function pinAction() {
 
 function sharePin(max) {
   const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
-  const text = `Global Recall · Pin Drop\n📍 ${pinTotal.toLocaleString()} / ${max.toLocaleString()}\n${grid}\n${SHARE_URL}`;
+  const text = `Global Recall · Pin Drop\n📍 ${pinTotal.toLocaleString()} / ${max.toLocaleString()}\n${grid}\n${SHARE_URL}?ref=pin`;
+  track('share', { mode: 'pin', tag: 'text' });
   navigator.clipboard.writeText(text)
     .then(() => toast('RESULT COPIED!'))
     .catch(() => toast('COPY FAILED'));
@@ -5248,6 +5302,7 @@ async function boot() {
   const tag = document.getElementById('menu-build-tag');
   if (tag) tag.textContent = 'BUILD ' + BUILD_VERSION;
   showStartMenu();
+  trackOpen();
   boardsOnBoot();
   setTimeout(showInstallBanner, 2000);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
