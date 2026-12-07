@@ -6,7 +6,10 @@
 //   - /api/boards is the daily friend boards (worker/boards.js)
 //   - /api/feedback is the one-tap Daily rating (worker/feedback.js)
 //   - /api/event is the web beta's event log (worker/events.js)
-//   - /  serves index.html (the splash), /play serves play.html (the game)
+//   - /, /play and /index.html all serve play.html (the game). /index.html
+//     is where the native shells keep it, so the service worker's precache
+//     list works the same on the web. /about serves about.html, the page
+//     with the story, the modes and the privacy link.
 //   - the HTML and the service worker go out with no-cache headers, so a
 //     deploy reaches people on their next load
 //
@@ -26,13 +29,18 @@ const NO_STORE = 'no-cache, no-store, must-revalidate';
 
 // Same Cache-Control rules vercel.json had.
 export function cacheControlFor(pathname) {
-  if (['/', '/index.html', '/play', '/play.html', '/sw.js'].includes(pathname)) return NO_STORE;
+  if (['/', '/index.html', '/play', '/play.html', '/about', '/about.html', '/sw.js'].includes(pathname)) return NO_STORE;
   if (pathname === '/manifest.json') return 'no-cache';
   if (pathname.startsWith('/icons/')) return 'public, max-age=86400';
   return null;
 }
 
-const REWRITES = { '/': '/index.html', '/play': '/play.html' };
+const REWRITES = {
+  '/': '/play.html',
+  '/index.html': '/play.html',
+  '/play': '/play.html',
+  '/about': '/about.html',
+};
 
 export default {
   async fetch(request, env) {
