@@ -1,7 +1,7 @@
 {
   "name": "Global Recall",
   "short_name": "Global Recall",
-  "description": "Name all 195 countries from memory. Watch them light up on the globe.",
+  "description": "A daily geography game: ten countries, drop a pin on each, see how close you got.",
   "start_url": "/play",
   "display": "standalone",
   "background_color": "#0a0503",

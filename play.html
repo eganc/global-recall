@@ -3,8 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-<title>Global Recall</title>
-<meta name="description" content="Name every country on Earth from memory. Watch them light up on the globe.">
+<title>Global Recall · A daily geography game on a 3D globe</title>
+<meta name="description" content="Ten countries a day, the same ten for everyone. Drop a pin where you think each one is and score up to 100 for landing near its capital. Free, no sign-up.">
+<link rel="canonical" href="https://globalrecall.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://globalrecall.app/">
+<meta property="og:title" content="Global Recall · Where is everything?">
+<meta property="og:description" content="Ten countries a day. Drop a pin on each and see how close you got. Free, no sign-up.">
+<meta property="og:image" content="https://globalrecall.app/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#1e1b4b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1126,6 +1133,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
     <button class="menu-item" onclick="toggleMenu(); openBoards('start')">👥 FRIEND BOARDS</button>
     <button class="menu-item" onclick="openLeaderboardFromMenu()">🏆 LEADERBOARD</button>
     <button class="menu-item" id="menu-install-btn" onclick="menuInstall()">📲 INSTALL APP</button>
+    <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'">ℹ ABOUT &amp; PRIVACY</button>
     <button class="menu-item" onclick="toggleMenu()">CLOSE</button>
     <div class="menu-divider" id="menu-build-tag">BUILD —</div>
   </div>
@@ -6394,6 +6402,8 @@ async function boot() {
   setTimeout(showInstallBanner, 2000);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
+  // /about is a web page; the store builds have no copy of it.
+  if (IS_NATIVE) { const a = document.getElementById('menu-about-btn'); if (a) a.style.display = 'none'; }
 }
 
 boot().catch(e => {

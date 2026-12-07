@@ -81,9 +81,22 @@ describe('leaderboard worker', () => {
 
 describe('cache headers', () => {
   it('matches the old vercel.json rules', () => {
-    for (const p of ['/', '/index.html', '/play', '/play.html', '/sw.js']) expect(cacheControlFor(p)).toMatch(/no-store/);
+    for (const p of ['/', '/index.html', '/play', '/play.html', '/about', '/about.html', '/sw.js']) expect(cacheControlFor(p)).toMatch(/no-store/);
     expect(cacheControlFor('/manifest.json')).toBe('no-cache');
     expect(cacheControlFor('/icons/icon-192.png')).toBe('public, max-age=86400');
     expect(cacheControlFor('/privacy.html')).toBeNull();
+  });
+});
+
+describe('routing', () => {
+  const env = { ASSETS: { fetch: req => new Response(new URL(req.url).pathname) } };
+  it('serves the game at /, /play and /index.html, and the About page at /about', async () => {
+    const worker = (await import('./index.js')).default;
+    const served = async p => (await worker.fetch(new Request('https://globalrecall.app' + p), env)).text();
+    expect(await served('/')).toBe('/play.html');
+    expect(await served('/play')).toBe('/play.html');
+    expect(await served('/index.html')).toBe('/play.html');
+    expect(await served('/about')).toBe('/about.html');
+    expect(await served('/privacy.html')).toBe('/privacy.html');
   });
 });

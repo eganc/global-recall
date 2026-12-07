@@ -20,8 +20,8 @@ say so with the concrete reason and ask before doing it.
 
 ## How it's built
 
-- `play.html` is the game: one file, vanilla JS, no build step. `index.html` is the static
-  landing page and shares no code with it.
+- `play.html` is the game: one file, vanilla JS, no build step. `about.html` is the static
+  About page (story, modes, privacy link) and shares no code with it.
 - Map: MapLibre GL JS 5.6.0 from unpkg, `projection: 'globe'` with a flat Mercator toggle
   (Render Mode, stored in `gr_lite_mode`). Country shapes are Natural Earth
   `admin_0_countries`.
@@ -39,8 +39,9 @@ say so with the concrete reason and ask before doing it.
   so don't retire it. `docs/cloudflare-migration.md` is the record of the move off Vercel.
 - Served files are an allow-list in `.assetsignore`. A new public file 404s until it's
   added there.
-- Routing: `/` is the splash and `/play` serves `play.html`, both in `worker/index.js`
-  along with the cache headers and the www redirect.
+- Routing: `/`, `/play` and `/index.html` all serve `play.html` (there's no splash; the
+  game's home screen is the pitch), and `/about` serves `about.html`. It's all in
+  `worker/index.js` along with the cache headers and the www redirect.
 - Native: Capacitor, bundle `com.millrace.globalrecall`, in `ios/` and `android/`.
   `npm run cap:copy` (`scripts/cap-copy.mjs`) builds the gitignored `www/`: it lands
   `play.html` at `www/index.html` and vendors MapLibre and the shapes so the store apps
@@ -81,7 +82,7 @@ These either hit returning players, cost money or privacy, or can't be undone:
 
 - Storage schema changes.
 - Changes to the country list, the daily seeding, or the shape of the Daily.
-- A new third-party script, analytics or telemetry in `play.html` or `index.html`.
+- A new third-party script, analytics or telemetry in `play.html` or `about.html`.
 - Anything touching the bundle ID, app name or store listings.
 - Pushing to `main`, which deploys to production.
 - Closing an FT ticket, especially one marked pending device verification.

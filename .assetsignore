@@ -1,7 +1,7 @@
 # What gets served is an allow-list: everything in the repo is ignored except
 # the files below. Add a line here when you add a public file, or it 404s.
 /*
-!/index.html
+!/about.html
 !/play.html
 !/privacy.html
 !/sw.js

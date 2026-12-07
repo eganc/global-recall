@@ -4,7 +4,7 @@
 // a chunky NES globe into a shaded high-res one.
 //
 // Output is printed and written to scripts/land-mask.txt. Paste the base64 and
-// the W/H into the LAND_* consts in index.html. Regenerate with:
+// the W/H into the LAND_* consts in about.html (and play.html's boot screen). Regenerate with:
 //   node scripts/gen-land-mask.mjs
 //
 // Holes (lakes) are intentionally ignored — at this resolution filling the

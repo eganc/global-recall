@@ -3,23 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Global Recall — Name All 195 Countries on a 3D Globe</title>
-<meta name="description" content="A free geography game for learning every country on Earth. Type names, watch them light up on a 3D globe. Daily challenge, sprint mode, no sign-up.">
+<title>About Global Recall · A daily geography game on a 3D globe</title>
+<meta name="description" content="Global Recall is a free daily geography game. Ten countries a day, the same ten for everyone: drop a pin on each, score up to 100 for landing near its capital, and compare with friends. No sign-up.">
 <meta name="theme-color" content="#1e1b4b">
-<link rel="canonical" href="https://globalrecall.app/">
+<link rel="canonical" href="https://globalrecall.app/about">
 <link rel="icon" href="/icons/icon-192.svg">
 <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://globalrecall.app/">
-<meta property="og:title" content="Global Recall — Name All 195 Countries on a 3D Globe">
-<meta property="og:description" content="A free geography game for learning every country on Earth. Daily challenge, sprint mode, no sign-up.">
+<meta property="og:url" content="https://globalrecall.app/about">
+<meta property="og:title" content="About Global Recall · Where is everything?">
+<meta property="og:description" content="Ten countries a day. Drop a pin on each, see how close you got, and compare with friends. Free, no sign-up.">
 <meta property="og:image" content="https://globalrecall.app/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Global Recall",
 "url":"https://globalrecall.app/","applicationCategory":"GameApplication",
 "operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript",
-"description":"A free geography game for learning every country on Earth. Type country names and watch them light up on a 3D globe.",
+"description":"A free daily geography game. Drop a pin on ten countries a day and score up to 100 a pin for landing near the capital.",
 "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
 "author":{"@type":"Organization","name":"Millrace Inc.","url":"https://themillrace.ca"}}
 </script>
@@ -100,6 +100,9 @@ h1 {
   letter-spacing: -1px; color: #fff; margin-bottom: 20px;
 }
 h1 .yet { color: var(--amber); }
+/* The hero question retypes itself with a different country every few seconds. */
+#where { border-right: 0.08em solid transparent; }
+#where.typing { border-right-color: var(--amber); }
 #hero p.lede { font-size: 18px; color: var(--text-muted); max-width: 30em; margin-bottom: 14px; }
 #hero p.sub   { font-size: 15px; color: #a98a84; max-width: 30em; margin-bottom: 30px; }
 
@@ -151,12 +154,13 @@ h2 {
 .sec-sub { color: var(--text-muted); margin-bottom: 34px; max-width: 46em; }
 
 /* ── MODES ── */
-#modes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+#modes-grid, .modes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
 .tile {
   background: var(--surface); border: 3px solid #000; box-shadow: var(--shadow);
   padding: 18px;
 }
 .tile.hero-tile { border-color: var(--amber); grid-column: 1 / -1; }
+#together #modes-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .tile-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .tile-icon { font-size: 20px; }
 .tile-kicker {
@@ -244,19 +248,19 @@ footer a:hover { color: var(--amber); }
 <nav id="nav">
   <div class="wrap">
     <a href="/" id="brand">GLOBAL RECALL</a>
-    <a href="/play" id="nav-play">PLAY ▸</a>
+    <a href="/" id="nav-play">PLAY ▸</a>
   </div>
 </nav>
 
 <header id="hero">
   <div class="wrap">
     <div>
-      <div class="eyebrow">// 200 PLACES · ONE TEXT BOX</div>
-      <h1>Name every<br>country <span class="yet">on Earth.</span></h1>
-      <p class="lede">Type country names and watch them light up on a spinning globe. Most of us run dry somewhere around 60, which is a worse number than it sounds and a more fixable one.</p>
-      <p class="sub">There's a daily challenge that takes five minutes, a one-minute sprint, and a full 200 run for when you think you're ready. It's free, it runs in your browser, and there's nothing to sign up for.</p>
+      <div class="eyebrow">// 📅 THE DAILY · 10 PINS · SAME FOR EVERYONE</div>
+      <h1>Where is<br><span class="yet" id="where">Serbia</span><span class="yet">?</span></h1>
+      <p class="lede">That's the whole game. Every day there are ten countries, the same ten for everyone. Drop a pin where you think each one is, and the globe shows you how close you got.</p>
+      <p class="sub">Each pin is worth 100: 50 for landing in the right country and up to 50 more for how close you get to its capital. It takes a couple of minutes, it's free, it runs in your browser, and there's nothing to sign up for.</p>
       <div class="cta-row">
-        <a href="/play" class="btn-play">PLAY FREE ▸</a>
+        <a href="/" class="btn-play">PLAY TODAY'S DAILY ▸</a>
         <span class="no-signup"><b>No account.</b> No ads.<br>Works offline.</span>
       </div>
     </div>
@@ -269,12 +273,89 @@ footer a:hover { color: var(--amber); }
 
 <div id="strip">
   <div class="wrap">
-    <div class="stat"><b>200</b> TO NAME</div>
-    <div class="stat"><b>5</b> MODES</div>
-    <div class="stat"><b>10</b> A DAY</div>
+    <div class="stat"><b>10</b> PINS A DAY</div>
+    <div class="stat"><b>1,000</b> FOR A PERFECT DAY</div>
+    <div class="stat"><b>200</b> COUNTRIES</div>
     <div class="stat"><b>0</b> SIGN-UP</div>
   </div>
 </div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How the Daily works</h2>
+    <p class="sec-sub">Knowing <em>where</em> a place is turns out to matter more than being able to rattle off a list, so the Daily asks you to put your finger on it.</p>
+    <div id="how-list">
+      <div class="beat">
+        <span class="beat-num">01</span>
+        <h3>📍 DROP A PIN</h3>
+        <p>Tap the map to place a pin, zoom in if you need to, then press and hold to lock it in. The country lights up, the capital gets a marker, and a line runs from your pin to it.</p>
+      </div>
+      <div class="beat">
+        <span class="beat-num">02</span>
+        <h3>🎯 SCORE OUT OF 100</h3>
+        <p>50 for the right country, plus up to 50 for the capital, losing a point for every 20 km. Land in the wrong country and you can still get up to 25 for being close to the border.</p>
+      </div>
+      <div class="beat">
+        <span class="beat-num">03</span>
+        <h3>🔥 KEEP THE STREAK</h3>
+        <p>Your first run of the day is the one that counts, on the world board and on every friend board you're part of. A new set of ten arrives at midnight UTC.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="together">
+  <div class="wrap">
+    <h2>Better with people you know</h2>
+    <p class="sec-sub">The Daily is the same ten for everyone, which makes it a good thing to argue about in a group chat.</p>
+    <div id="modes-grid">
+      <div class="tile">
+        <div class="tile-head"><span class="tile-icon">👥</span><span class="tile-kicker">FRIEND BOARDS</span></div>
+        <div class="tile-name">YOUR OWN LEADERBOARD</div>
+        <p>Start a board for the family, the office or the group chat and send the invite link. Everyone's Daily lands on it, one score each per day. You can be on as many boards as you like, and none of them need an account.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-head"><span class="tile-icon">✉</span><span class="tile-kicker">POSTCARDS</span></div>
+        <div class="tile-name">SHARE WITHOUT SPOILING</div>
+        <p>Your share link carries your ten pins as undeveloped snapshots, with no place names on them. Once a friend plays the same Daily, the snapshots develop and a postcard opens from your best pin of the day.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modes">
+  <div class="wrap">
+    <h2>When you want more</h2>
+    <p class="sec-sub">Practice is for getting better without a score on the line. The Big One is for when you think you're ready.</p>
+    <div id="modes-grid-2" class="modes-grid">
+      <div class="tile">
+        <div class="tile-head"><span class="tile-icon">🎮</span><span class="tile-kicker">🎓 START HERE</span></div>
+        <div class="tile-name">EASY MODE</div>
+        <p>Multiple choice with continent hints, for when naming from memory is too hard. Which is most of us, honestly.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-head"><span class="tile-icon">📍</span><span class="tile-kicker">🎓 PRACTICE</span></div>
+        <div class="tile-name">PIN DROP</div>
+        <p>Ten random countries at a time, scored like the Daily. Play as many rounds as you like.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-head"><span class="tile-icon">⚡</span><span class="tile-kicker">🎓 PRACTICE</span></div>
+        <div class="tile-name">SPRINT · 1 MIN</div>
+        <p>A country lights up, you type its name. One minute, as many as you can. Scores go on the high score board.</p>
+      </div>
+      <div class="tile">
+        <div class="tile-head"><span class="tile-icon">🎯</span><span class="tile-kicker">🎓 PRACTICE</span></div>
+        <div class="tile-name">STRICT</div>
+        <p>All 200, named on sight. Two hints when you're genuinely stuck, the capital and then the first letter, and the recap tells you which ones you needed them for.</p>
+      </div>
+      <div class="tile hero-tile">
+        <div class="tile-head"><span class="tile-icon">🏔️</span><span class="tile-kicker">THE TROPHY</span></div>
+        <div class="tile-name">THE BIG ONE</div>
+        <p>Name all 200 countries from memory. No timer, no highlights, no order, just you and 200 blanks. You can race a replay of your own best run.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="story-sec">
   <div class="wrap">
@@ -287,51 +368,16 @@ footer a:hover { color: var(--amber); }
   </div>
 </section>
 
-<section id="modes">
+<section id="details">
   <div class="wrap">
-    <h2>Five ways to play</h2>
-    <p class="sec-sub">Start with the Daily. It's the one that actually builds the habit.</p>
-    <div id="modes-grid">
-      <div class="tile hero-tile">
-        <div class="tile-head"><span class="tile-icon">📅</span><span class="tile-kicker">THE HABIT</span></div>
-        <div class="tile-name">DAILY CHALLENGE</div>
-        <p>10 countries, the same 10 for everyone, changes each day. Keep the streak alive. You will find you care about this more than you expect to.</p>
-      </div>
-      <div class="tile">
-        <div class="tile-head"><span class="tile-icon">⚡</span><span class="tile-kicker">SPEED RUN</span></div>
-        <div class="tile-name">SPRINT · 1 MIN</div>
-        <p>One minute. How many can you get? Scores go on the high score board.</p>
-      </div>
-      <div class="tile">
-        <div class="tile-head"><span class="tile-icon">🎯</span><span class="tile-kicker">THE TEST</span></div>
-        <div class="tile-name">STRICT</div>
-        <p>All 200, named on sight. Two hints when you're genuinely stuck, the capital and then the first letter, and the recap tells you which ones you needed them for.</p>
-      </div>
-      <div class="tile">
-        <div class="tile-head"><span class="tile-icon">◎</span><span class="tile-kicker">THE FLEX</span></div>
-        <div class="tile-name">NAME ALL</div>
-        <p>No timer, no highlights, no order. Just you and 200 blanks. You can race a replay of your own best run.</p>
-      </div>
-      <div class="tile">
-        <div class="tile-head"><span class="tile-icon">🎮</span><span class="tile-kicker">START HERE</span></div>
-        <div class="tile-name">EASY MODE</div>
-        <p>Multiple choice with continent hints, for when naming from memory is too hard. Which is most of us, honestly.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="how">
-  <div class="wrap">
-    <h2>What it's actually like</h2>
-    <p class="sec-sub">Knowing <em>where</em> a place is turns out to matter more than being able to rattle off a list, so most modes point at one country and ask you to name it. Name All is the exception, and it's the trophy.</p>
+    <h2>The small print, the good kind</h2>
     <ul id="nice">
-      <li>Spelling is forgiven within reason. "Liechtenstien" and "Madagasgar" both count. Drop a letter entirely and it won't save you.</li>
-      <li>Old and common names work - Burma, Holland, Swaziland, Czechia, England.</li>
-      <li>The globe flies to each country as you name it, so you see where it actually sits.</li>
-      <li>The daily recap splits your 10 into the ones you knew cold, the ones that needed a hint, and the ones you missed.</li>
-      <li>Installs to your home screen like an app and works with no signal.</li>
       <li>200 places, not 195 - the UN's list plus Taiwan, Kosovo, Western Sahara, Somaliland and Northern Cyprus. Those are the ones people can never place, which is exactly why they're in. <a href="https://github.com/eganc/global-recall/blob/main/docs/country-list.md">Here's the full reasoning</a>.</li>
+      <li>Tiny countries get a little grace. A pin within 20 km of the border still counts, because nobody's finger is as small as Liechtenstein.</li>
+      <li>In the modes where you type, spelling is forgiven within reason. "Liechtenstien" and "Madagasgar" both count, and old names like Burma, Holland and Swaziland work too.</li>
+      <li>On a phone it's a globe with the question underneath. On a big screen the globe gets the full height and everything else sits beside it.</li>
+      <li>Installs to your home screen like an app and works with no signal.</li>
+      <li>No accounts and no ads. Your streaks and bests stay on your device. <a href="/privacy.html">Here's exactly what leaves it</a>.</li>
     </ul>
   </div>
 </section>
@@ -355,9 +401,9 @@ footer a:hover { color: var(--amber); }
 
 <section id="closer">
   <div class="wrap">
-    <h2>So, how many can you name?</h2>
-    <p>Takes about a minute to find out. Nothing to install and nothing to sign up for, though I should warn you the number is usually lower than people expect :)</p>
-    <a href="/play" class="btn-play">START PLAYING ▸</a>
+    <h2>So, how close can you get?</h2>
+    <p>Takes a couple of minutes to find out. Nothing to install and nothing to sign up for, though I should warn you the pins usually land further off than people expect :)</p>
+    <a href="/" class="btn-play">PLAY TODAY'S DAILY ▸</a>
   </div>
 </section>
 
@@ -365,7 +411,7 @@ footer a:hover { color: var(--amber); }
   <div class="wrap">
     <div>Built by <a href="https://themillrace.ca">Millrace Inc.</a></div>
     <div class="foot-links">
-      <a href="/play">Play</a>
+      <a href="/">Play</a>
       <a href="https://github.com/eganc/global-recall/blob/main/docs/country-list.md">What counts as a country</a>
       <a href="/privacy.html">Privacy</a>
       <a href="mailto:support@themillrace.ca">support@themillrace.ca</a>
@@ -374,12 +420,33 @@ footer a:hover { color: var(--amber); }
 </footer>
 
 <script>
-// Anyone who installed the PWA back when start_url was "/" lands here instead
-// of the game. Bounce them straight through — they asked for the app, not a
-// pitch for it.
-if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-  location.replace('/play');
-}
+// ── Hero question ───────────────────────────────────────────────────────
+// "Where is ___?" cycles through countries people tend to struggle to place,
+// starting from a random one, so it never settles on one oddly specific
+// country. Static (and Serbia) without JS or with reduced motion.
+(function heroQuestion() {
+  const el = document.getElementById('where');
+  if (!el) return;
+  const PLACES = ['Serbia', 'Malawi', 'Bhutan', 'Suriname', 'Laos', 'Eritrea', 'Moldova',
+    'Burkina Faso', 'Kyrgyzstan', 'Paraguay', 'Togo', 'Brunei', 'Belize', 'Djibouti',
+    'Tajikistan', 'Guyana', 'Benin', 'Slovenia', 'Lesotho', 'Montenegro'];
+  let i = Math.floor(Math.random() * PLACES.length);
+  el.textContent = PLACES[i];
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  (async () => {
+    for (;;) {
+      await wait(2600);
+      if (document.hidden) continue;
+      el.classList.add('typing');
+      while (el.textContent.length) { el.textContent = el.textContent.slice(0, -1); await wait(45); }
+      i = (i + 1) % PLACES.length;
+      await wait(220);
+      for (const ch of PLACES[i]) { el.textContent += ch; await wait(80); }
+      el.classList.remove('typing');
+    }
+  })();
+})();
 
 // ── Hero globe ──────────────────────────────────────────────────────────
 // Same 1-bit equirectangular land mask the game's boot screen samples.

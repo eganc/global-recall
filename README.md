@@ -18,18 +18,22 @@ My son started learning world geography a couple years ago. I looked at the apps
 
 ## How it works
 
-200 countries. One text box. Type names from memory, watch them light up on the globe.
+Ten countries a day, the same ten for everyone. Drop a pin where you think each one is.
 
-**Modes:**
-- **Daily** — 10 countries, same for everyone, changes each day. Keep the streak alive.
-- **Sprint** — 1 minute, how many can you get?
-- **Strict** — all 200, named on sight. Two hints when you're truly stuck (the capital, then the first letter), and skipping is the only way to miss
-- **Name All** — no timer, no highlights, no prompts, just try to get all 200 from memory
+**The Daily** is Pin Drop: each pin is worth 100, 50 for landing in the right country and up
+to 50 for closeness to its capital (minus 1 per 20 km). A pin in the wrong country can still
+get up to 25 for being near the border. A perfect day is 1,000. Your first run counts on the
+world board and on any friend boards you've joined, and sharing it sends a link of
+undeveloped snapshots that develop into a postcard once your friend has played.
+
+**Practice:**
 - **Easy Mode** — multiple choice with continent hints, for when naming from memory is too hard (which is most of us, honestly)
+- **Pin Drop** — ten random countries at a time, scored like the Daily
+- **Sprint** — a country lights up, you name it. One minute, how many can you get?
+- **Strict** — all 200, named on sight. Two hints when you're truly stuck (the capital, then the first letter), and skipping is the only way to miss
 
-Most modes point at one country at a time and ask you to name it — knowing *where* a
-place is turns out to matter more than being able to rattle off a list. Name All is the
-exception, and it's the trophy: no prompts, no order, just you and 200 blanks.
+**The Big One** (Name All) — no timer, no highlights, no prompts, just try to get all 200
+from memory. It's the trophy.
 
 **Why 200 and not 195?** The UN's 195, plus Taiwan, Kosovo, Western Sahara, Somaliland and
 Northern Cyprus. The rule is that we don't adjudicate sovereignty — if Natural Earth draws
@@ -38,7 +42,7 @@ places are the ones people can never place, which is exactly why they're in.
 [Full reasoning](docs/country-list.md).
 
 **A few things that make it nicer to use:**
-- Spelling is forgiven within reason ("Liechtenstien" works, "Madagasgar" works). Drop a
+- In the typing modes, spelling is forgiven within reason ("Liechtenstien" works, "Madagasgar" works). Drop a
   letter entirely and it won't — the matcher tolerates wrong letters, not missing ones
 - Common alternate names work too — Burma, Holland, Swaziland, Czechia, England
 - The globe flies to each country after you name it
@@ -49,8 +53,8 @@ places are the ones people can never place, which is exactly why they're in.
 ## Tech stuff
 
 The whole game is one HTML file (`play.html`) with no build step. Seemed like the right
-call for something this simple. `index.html` is the landing page and shares nothing with
-it but a colour palette.
+call for something this simple. `/` and `/play` both serve it. `about.html` (at `/about`) is the
+page with the story and the modes, and shares nothing with it but a colour palette.
 
 - [MapLibre GL JS](https://maplibre.org/) for the map — native globe projection, with a
   flat Mercator toggle for weaker devices. (This replaced Globe.gl/Three.js, which drew
