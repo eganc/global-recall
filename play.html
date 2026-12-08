@@ -452,6 +452,9 @@ body { font-family: var(--font-body); color: var(--text); }
 #daily-recap.fs { background: none; border: 0; box-shadow: none; padding: 4px 0; max-width: 420px; max-height: none; overflow: visible; }
 /* The footsteps share leads the end-screen buttons in the Daily. */
 #share-daily-btn.share { order: -1; }
+#end-share-slot { display: flex; justify-content: center; }
+#end-share-slot:empty { display: none; }
+#end-share-slot .end-btn { width: 100%; max-width: 420px; margin: 4px 0 6px; font-size: 16px; padding: 16px 12px; }
 .fs-label { font-family: var(--font-head); font-weight: 900; font-size: 11px; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 10px; text-align: left; }
 
 /* The postcard a friend's footsteps arrive as. Sealed until you've played
@@ -555,6 +558,18 @@ body { font-family: var(--font-body); color: var(--text); }
 #home-live-board {
   position: absolute; top: 10px; left: 10px; z-index: 6;
   width: auto; min-width: 190px; max-width: 62%;
+}
+/* Short phones (360x640 and the like): the map is the game, so the board
+   card and the doors below the question give it room. The card keeps the
+   number; the pitch line and the door subtitles go. */
+@media (max-height: 720px) and (max-width: 1023px) {
+  #home-live-board { top: 6px; left: 6px; min-width: 0; max-width: 52%; padding: 5px 9px; }
+  #home-live-board .home-board-pitch { display: none; }
+  #home-live-board .home-board-big { font-size: 15px; }
+  #home-live-board .home-board-row { font-size: 12px; padding: 1px 0; }
+  #home-live-extras .home-label { margin: 0 0 4px; }
+  #home-live-extras .home-door { padding: 6px 10px; }
+  #home-live-extras .home-door span { display: none; }
 }
 .home-doors { display: flex; gap: 10px; }
 .home-door {
@@ -849,6 +864,11 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   max-height: 140px; padding: 12px 16px;
   border-top-width: 3px; box-shadow: 0 -4px 0 #000;
 }
+/* After the Daily the home sheet covers the bottom of the screen, so the
+   banner moves up under the header, above the sheet. */
+body.home-done #install-banner.show {
+  position: fixed; top: 58px; left: 0; right: 0; z-index: 93;
+}
 #install-banner-text {
   flex: 1;
   font-family: var(--font-head); font-weight: 700; font-size: 13px;
@@ -987,6 +1007,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   }
   #install-banner { grid-column: 2; grid-row: 3; border-left: 3px solid #000; }
   #install-banner.show { box-shadow: none; }
+  body.home-done #install-banner.show { top: var(--head-h); left: 0; right: var(--side-w); border-left: 0; }
 
   /* The question is the headline of the panel. */
   #pin-panel, #strict-panel { margin: 0; padding: 12px 14px 14px; background: rgba(255,255,255,0.03); }
@@ -1048,6 +1069,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   #end-screen .end-btn { padding: 11px 8px; font-size: 12px; letter-spacing: 1.5px; }
   #end-screen .end-btn.primary { grid-column: 1 / -1; font-size: 15px; padding: 14px 8px; }
   #review-misses-btn { grid-column: 1 / -1; }
+  #end-screen #end-share-slot .end-btn { max-width: none; font-size: 14px; padding: 14px 8px; }
 
   #start-menu {
     background: #1b0c09;
@@ -1224,6 +1246,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
     </div>
   </div>
   <div id="pb-banner" style="display:none">NEW PERSONAL BEST!</div>
+  <div id="end-share-slot"></div>
   <div id="daily-recap"></div>
   <div id="daily-rating" style="display:none">
     <div id="rating-q">HOW WAS TODAY'S DAILY?</div>
@@ -1243,7 +1266,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   </div>
   <div class="end-btns">
     <button class="end-btn share" id="review-misses-btn" style="display:none" onclick="startMissReview()">◎ REVIEW MISSES</button>
-    <button class="end-btn primary" onclick="resetGame()">PLAY AGAIN</button>
+    <button class="end-btn primary" id="end-again-btn" onclick="resetGame()">PLAY AGAIN</button>
     <button class="end-btn share" id="end-postcard-btn" style="display:none" onclick="openPostcard()">✉ OPEN POSTCARD</button>
     <button class="end-btn share" id="share-card-btn" onclick="shareResultCard()">📸 SHARE CARD</button>
     <button class="end-btn secondary" onclick="goToMenu()">↩ MENU</button>
@@ -1962,7 +1985,7 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v61';
+const BUILD_VERSION = 'v80';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -3476,6 +3499,8 @@ function updateHUD() {
 // GAME LOOP
 // ═══════════════════════════════════════════════════════════════
 function startGame() {
+  // A run gets the whole screen; the banner comes back on the home sheet.
+  document.getElementById('install-banner').classList.remove('show');
   countries.forEach(c => { c.named = false; });
   mapAdapter.clear();  // wipe any previous round's MapLibre feature-state
   mapAdapter.clearTargetMarker();
@@ -3645,6 +3670,12 @@ function endGame() {
   document.getElementById('share-card-btn').style.display = '';
   shareDailyBtn.textContent = 'SHARE RESULT';
   shareDailyBtn.className = 'end-btn secondary';
+  // The Daily lifts its share up under the score (below); everything else
+  // keeps it in the button row.
+  document.querySelector('#end-screen .end-btns').appendChild(shareDailyBtn);
+  const againBtn = document.getElementById('end-again-btn');
+  againBtn.textContent = 'PLAY AGAIN';
+  againBtn.className = 'end-btn primary';
 
   let headline, countText, timeText;
   document.getElementById('end-count-label').textContent =
@@ -3745,6 +3776,11 @@ function endGame() {
     shareDailyBtn.textContent = '📷 SHARE YOUR FOOTSTEPS';
     shareDailyBtn.className = 'end-btn share';
     shareDailyBtn.onclick = shareFootsteps;
+    // Sharing is the Daily's next step, so it sits right under the score.
+    // Replaying is allowed but doesn't touch the boards, so it says so.
+    document.getElementById('end-share-slot').appendChild(shareDailyBtn);
+    againBtn.textContent = "↻ REPLAY · WON'T COUNT";
+    againBtn.className = 'end-btn secondary';
     document.getElementById('share-card-btn').style.display = 'none';
     renderRecap(pinOutcomes);
     renderFootstepsRecap(pinOutcomes);
@@ -4216,6 +4252,29 @@ function boardCleanText(raw, max) {
 }
 const boardCleanName = (raw) => boardCleanText(raw, 14);
 const boardCleanBoardName = (raw) => boardCleanText(raw, 24);
+const HANDLE_ADJ = [
+  'Amber', 'Brisk', 'Coral', 'Dusty', 'Eager', 'Frosty', 'Golden', 'Hazy',
+  'Indigo', 'Jade', 'Keen', 'Lunar', 'Misty', 'Nimble', 'Olive', 'Plucky',
+  'Quiet', 'Rusty', 'Sandy', 'Teal', 'Umber', 'Vivid', 'Windy', 'Zesty',
+  'Bold', 'Calm', 'Deft', 'Fleet', 'Lucky', 'Rosy', 'Sunny', 'Wild',
+];
+const HANDLE_NOUN = [
+  'Otter', 'Ibis', 'Lynx', 'Yak', 'Gecko', 'Heron', 'Koala', 'Lemur',
+  'Moose', 'Newt', 'Okapi', 'Panda', 'Quail', 'Robin', 'Seal', 'Tapir',
+  'Viper', 'Walrus', 'Zebra', 'Bison', 'Camel', 'Dingo', 'Eagle', 'Falcon',
+  'Gibbon', 'Hare', 'Kiwi', 'Llama', 'Marmot', 'Orca', 'Puffin', 'Toucan',
+];
+function handleFor(member) {
+  const s = String(member || '');
+  if (!s) return 'Someone';
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return `${HANDLE_ADJ[h % HANDLE_ADJ.length]} ${HANDLE_NOUN[(h >>> 8) % HANDLE_NOUN.length]}`;
+}
+function boardRowName(name, member, world) {
+  if (world) return String(name || '').replace(/[^A-Za-z]/g, '') ? worldInitialsOf(name) : handleFor(member);
+  return name || handleFor(member);
+}
 function dailyIdPoints(named, perfect) { return named * 100 + perfect; }
 function ordinal(n) {
   const v = n % 100;
@@ -4463,7 +4522,7 @@ function boardCardHtml(b, data, post, day) {
     // On the world board you're usually far below the top 10. Show your row anyway.
     if (data.rank && data.rank > shown.length && post) {
       rows += `<div class="board-row gap">⋮</div>` + row({
-        rank: data.rank, name: worldInitialsOf(Storage.getBoards().name), me: true,
+        rank: data.rank, name: boardRowName(Storage.getBoards().name, Storage.getBoards().world, true), me: true,
         score: post.score, total: post.total, ms: post.ms,
       });
     }
@@ -4514,7 +4573,9 @@ async function renderBoards() {
     : boardsDayOffset === 0 ? 'PLAY TODAY\'S DAILY TO POST A SCORE' : 'YOU DIDN\'T PLAY');
   document.getElementById('boards-name-note').innerHTML = st.name
     ? `PLAYING AS ${esc(st.name.toUpperCase())} · <a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">CHANGE</a>`
-    : '';
+    : st.world
+      ? `ON THE WORLD BOARD YOU'RE ${esc(handleFor(st.world).toUpperCase())} · <a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">PICK A NAME</a>`
+      : '';
 
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
   if (!list.children.length) list.innerHTML = '<div class="board-empty">LOADING…</div>';
@@ -6420,7 +6481,6 @@ async function boot() {
   trackOpen();
   boardsOnBoot();
   footstepsOnBoot();
-  setTimeout(showInstallBanner, 2000);
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
   // /about is a web page; the store builds have no copy of it.
@@ -6475,6 +6535,7 @@ function showStartMenu() {
   document.getElementById('start-menu').style.display = 'flex';
   renderHomeBoard();
   updatePostcardDoor();
+  setTimeout(() => showInstallBanner(), 1500);
 }
 
 function hideStartMenu() {
@@ -6482,6 +6543,7 @@ function hideStartMenu() {
   menuTicker = null;
   document.body.classList.remove('home-done');
   document.getElementById('start-menu').style.display = 'none';
+  placeInstallBanner();
 }
 
 // Wide screens (the @media block at the end of the styles; keep the two in
@@ -6649,8 +6711,24 @@ window.addEventListener('beforeinstallprompt', e => {
   _installPrompt = e;
 });
 
-function showInstallBanner() {
+// Unasked, the banner waits until today's Daily is done and the home sheet
+// is up: asking for an install before someone has played anything cost the
+// first question a sixth of a phone screen. The menu's Install item forces it.
+// #app is its own stacking context, so on the home sheet the banner moves
+// to <body> to sit above #start-menu (and take taps); it goes back into the
+// flow, where it never overlaps the input bar, whenever the sheet closes.
+var installSlot = null;   // var, not const: hideStartMenu can run before this line does
+function placeInstallBanner() {
+  const b = document.getElementById('install-banner');
+  if (!installSlot) installSlot = { parent: b.parentNode, next: b.nextSibling };
+  if (document.body.classList.contains('home-done')) { if (b.parentNode !== document.body) document.body.appendChild(b); }
+  else if (b.parentNode !== installSlot.parent) installSlot.parent.insertBefore(b, installSlot.next);
+}
+
+function showInstallBanner(force) {
   if (IS_NATIVE) return;
+  if (!force && !(document.body.classList.contains('home-done')
+    && Storage.getDaily().lastDay === Storage.localToday())) return;
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches
     || window.navigator.standalone;
   if (isStandalone) return;
@@ -6673,6 +6751,7 @@ function showInstallBanner() {
     document.getElementById('install-yes').style.display = 'none';
   }
 
+  placeInstallBanner();
   banner.classList.add('show');
 }
 
@@ -6682,7 +6761,7 @@ function menuInstall() {
   if (isStandalone) { toast('ALREADY INSTALLED!'); return; }
   // Clear snooze so banner shows
   Storage.clearInstallSnooze();
-  showInstallBanner();
+  showInstallBanner(true);
   if (!_installPrompt) toast('USE BROWSER MENU → ADD TO HOME SCREEN');
 }
 

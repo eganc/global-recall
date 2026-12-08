@@ -74,6 +74,37 @@ export function worldInitials(name) {
   return s || '???';
 }
 
+// A player who hasn't picked a name still needs one on the boards: a row of
+// ??? reads as broken. The handle comes from the board's member token, so it
+// stays the same every day on that board and tells strangers nothing. Each
+// board has its own token, so handles don't link one player across boards.
+export const HANDLE_ADJ = [
+  'Amber', 'Brisk', 'Coral', 'Dusty', 'Eager', 'Frosty', 'Golden', 'Hazy',
+  'Indigo', 'Jade', 'Keen', 'Lunar', 'Misty', 'Nimble', 'Olive', 'Plucky',
+  'Quiet', 'Rusty', 'Sandy', 'Teal', 'Umber', 'Vivid', 'Windy', 'Zesty',
+  'Bold', 'Calm', 'Deft', 'Fleet', 'Lucky', 'Rosy', 'Sunny', 'Wild',
+];
+export const HANDLE_NOUN = [
+  'Otter', 'Ibis', 'Lynx', 'Yak', 'Gecko', 'Heron', 'Koala', 'Lemur',
+  'Moose', 'Newt', 'Okapi', 'Panda', 'Quail', 'Robin', 'Seal', 'Tapir',
+  'Viper', 'Walrus', 'Zebra', 'Bison', 'Camel', 'Dingo', 'Eagle', 'Falcon',
+  'Gibbon', 'Hare', 'Kiwi', 'Llama', 'Marmot', 'Orca', 'Puffin', 'Toucan',
+];
+export function handleFor(member) {
+  const s = String(member || '');
+  if (!s) return 'Someone';
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return `${HANDLE_ADJ[h % HANDLE_ADJ.length]} ${HANDLE_NOUN[(h >>> 8) % HANDLE_NOUN.length]}`;
+}
+
+// What a board row shows: initials on the world board (strangers), the
+// chosen name on a private one, and the handle when there's no name yet.
+export function boardRowName(name, member, world) {
+  if (world) return String(name || '').replace(/[^A-Za-z]/g, '') ? worldInitials(name) : handleFor(member);
+  return name || handleFor(member);
+}
+
 // Scoring variant, so a change to the Daily's format never ranks old-style
 // scores against new ones on the same day.
 export function cleanKind(raw) {

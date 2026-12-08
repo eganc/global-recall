@@ -26,7 +26,7 @@
 import { getDailyNumber } from '../src/core.js';
 import {
   WORLD, makeCode, cleanCode, cleanBoardName, cleanKind, isMember,
-  validateSubmit, worldInitials,
+  validateSubmit, boardRowName,
 } from '../src/boards.js';
 
 const KEEP_DAYS = 10;
@@ -135,7 +135,7 @@ async function readBoard(db, q) {
   ]);
   const entries = top.results.map((r, i) => ({
     rank: i + 1,
-    name: world ? worldInitials(r.name) : (r.name || 'Someone'),
+    name: boardRowName(r.name, r.member, world),
     score: r.score, total: r.total, ms: r.ms,
     me: !!me && r.member === me,
   }));

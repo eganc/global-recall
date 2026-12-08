@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   WORLD, makeCode, cleanCode, makeMember, isMember, cleanName, cleanBoardName,
-  worldInitials, cleanKind, rankScore, dailyIdPoints, ordinal, validateSubmit,
+  worldInitials, handleFor, boardRowName, HANDLE_ADJ, HANDLE_NOUN, cleanKind, rankScore, dailyIdPoints, ordinal, validateSubmit,
 } from './boards.js';
 
 describe('board codes', () => {
@@ -51,6 +51,24 @@ describe('names', () => {
     expect(worldInitials('Milo C')).toBe('MIL');
     expect(worldInitials('🙂')).toBe('???');
     expect(worldInitials('')).toBe('???');
+  });
+  it('gives unnamed players a stable two-word handle', () => {
+    const m = makeMember();
+    expect(handleFor(m)).toBe(handleFor(m));
+    expect(handleFor(m)).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+    expect(handleFor('')).toBe('Someone');
+    const seen = new Set();
+    for (let i = 0; i < 400; i++) seen.add(handleFor(makeMember()));
+    expect(seen.size).toBeGreaterThan(200);
+    for (const w of [...HANDLE_ADJ, ...HANDLE_NOUN]) expect(w.length).toBeLessThanOrEqual(6);
+  });
+  it('board rows never read ???', () => {
+    const m = 'abcdefghij123456';
+    expect(boardRowName('Milo C', m, true)).toBe('MIL');
+    expect(boardRowName('', m, true)).toBe(handleFor(m));
+    expect(boardRowName('🙂', m, true)).toBe(handleFor(m));
+    expect(boardRowName('Milo C', m, false)).toBe('Milo C');
+    expect(boardRowName('', m, false)).toBe(handleFor(m));
   });
 });
 
