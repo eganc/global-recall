@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
 <title>Global Recall · A daily geography game on a 3D globe</title>
-<meta name="description" content="Ten countries a day, the same ten for everyone. Drop a pin where you think each one is and score up to 100 for landing near its capital. Free, no sign-up.">
+<meta name="description" content="Ten countries a day, the same ten for everyone. Drop a pin where you think each one is and score up to 100 for landing near its capital. Play once and compare with everyone, and with every friend board you're on. Free, no sign-up.">
 <link rel="canonical" href="https://globalrecall.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://globalrecall.app/">
@@ -805,6 +805,13 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 .end-board-row b { color: var(--mint); white-space: nowrap; }
 .end-board-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .end-board-note { color: var(--text-muted); font-size: 10px; letter-spacing: 1.5px; text-align: center; padding-top: 4px; }
+/* The nudge under the world rank when you're on no friend board yet: the
+   point of boards is that this one run already counts on all of them. */
+.end-board-pitch { border-top: 2px dashed rgba(255,255,255,0.15); margin-top: 6px; padding-top: 8px; text-align: center; }
+.end-board-pitch b { display: block; color: var(--amber); font-size: 13px; letter-spacing: 1.5px; }
+.end-board-pitch span { display: block; color: var(--text-muted); font-size: 10px; letter-spacing: 1.5px; padding: 3px 0 8px; }
+.end-board-pitch .board-btn { margin: 0 3px; }
+.home-board-pitch { color: var(--amber); }
 
 @media (orientation: portrait) {
   .mode-tile { padding: 10px 10px 8px; }
@@ -4372,8 +4379,16 @@ function renderEndBoards(key, fresh) {
   const notes = [];
   if (!fresh) notes.push(`YOUR FIRST RUN TODAY COUNTS · ${boardScoreText(post.score, post.total)}`);
   if (boardsLastSendFailed && rows.some(b => !post.sent[b.id])) notes.push('OFFLINE? WILL POST NEXT TIME');
-  if (!st.list.length) notes.push('START A BOARD AND SEND THE LINK TO FAMILY OR FRIENDS');
+  if (st.list.length > 1) notes.push(`ONE RUN · RANKED ON ALL ${st.list.length + 1} BOARDS`);
   if (notes.length) html += notes.map(n => `<div class="end-board-note">${n}</div>`).join('');
+  if (!st.list.length) {
+    html += `<div class="end-board-pitch">
+      <b>👥 PLAY ONCE, RANK EVERYWHERE</b>
+      <span>START A BOARD FOR FAMILY OR FRIENDS. THIS SCORE LANDS ON IT TOO, AND ON EVERY BOARD YOU JOIN. NO SIGN-UP.</span>
+      <button class="board-btn go" onclick="boardsStartFromEnd('create')">＋ START A BOARD</button>
+      <button class="board-btn" onclick="boardsStartFromEnd('join')">JOIN WITH CODE</button>
+    </div>`;
+  }
   box.innerHTML = html;
   box.style.display = 'block';
 }
@@ -4386,6 +4401,12 @@ async function retryDailyPosts() {
     const key = boardPostKey(d, DAILY_KIND);
     if (Storage.getDailyPost(key)) await sendDailyPost(key);
   }
+}
+
+// The end screen's nudge: straight to the form, not the list.
+function boardsStartFromEnd(mode) {
+  openBoards('end');
+  boardsFormOpen(mode);
 }
 
 // ── Screen ─────────────────────────────────────────────────────────
@@ -6588,6 +6609,8 @@ async function renderHomeBoard() {
     if (!shown.length) body = `<div class="home-board-note">NOBODY HAS PLAYED TODAY YET</div>`;
     if (!live && data.rank) body += `<div class="home-board-note">${ordinal(data.rank)} OF ${data.of.toLocaleString()} · TAP FOR ALL BOARDS</div>`;
   }
+  // On no friend board yet, say what one gets you, since the card opens them.
+  if (!st.list.length) body += `<div class="home-board-note home-board-pitch">👥 ONE PLAY, EVERY FRIEND BOARD · TAP TO START ONE</div>`;
   el.innerHTML = `<div class="home-label" style="margin-bottom:2px">${title}</div>${body}`;
   el.style.display = 'block';
 }
