@@ -174,6 +174,20 @@ body { font-family: var(--font-body); color: var(--text); }
   .menu-item:hover { background: var(--blue); color: #fff; }
 }
 .menu-item:last-child { border-bottom: none; }
+/* Language: a label and one button per language, the current one lit. */
+.menu-lang {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-bottom: 1px solid #000;
+  font-family: var(--font-head); font-weight: 700; font-size: 13px; letter-spacing: 1px;
+  color: var(--text);
+}
+.menu-lang span { flex: 1; }
+.menu-lang button {
+  font: inherit; font-size: 11px; letter-spacing: 1px; cursor: pointer;
+  background: transparent; color: var(--text);
+  border: 2px solid #000; padding: 4px 7px;
+}
+.menu-lang button.on { background: var(--amber); color: #000; }
 #hud { display: flex; align-items: center; gap: 12px; }
 .hud-chip {
   font-family: var(--font-head); font-weight: 700; font-size: 14px;
@@ -1054,10 +1068,10 @@ body.home-done #install-banner.show {
     GLOBAL RECALL
   </div>
   <canvas id="boot-globe" width="144" height="144"></canvas>
-  <div id="boot-loading">NOW LOADING<span id="boot-dots"></span></div>
+  <div id="boot-loading"><span data-i18n="load.now">NOW LOADING</span><span id="boot-dots"></span></div>
   <div class="terminal-line">
     <span class="terminal-prompt">&gt;</span>
-    <span id="load-msg">INITIALIZING GLOBE...</span>
+    <span id="load-msg" data-i18n="load.init">INITIALIZING GLOBE...</span>
     <span class="cursor"></span>
   </div>
   <div id="load-bar-wrap"><div id="load-bar"></div></div>
@@ -1071,8 +1085,8 @@ body.home-done #install-banner.show {
 <!-- Main Game -->
 <div id="app" style="display:none">
   <div id="header">
-    <button id="menu-btn" title="Menu" onclick="toggleMenu()">☰</button>
-    <div id="logo" onclick="goHome(); if (logoGlobe) logoGlobe.spinFor(2600, 0.04)" title="Home" style="cursor:pointer"><canvas id="logo-globe" width="54" height="54" aria-hidden="true"></canvas><span>GLOBAL RECALL</span></div>
+    <button id="menu-btn" title="Menu" data-i18n-title="hdr.menu" onclick="toggleMenu()">☰</button>
+    <div id="logo" onclick="goHome(); if (logoGlobe) logoGlobe.spinFor(2600, 0.04)" title="Home" data-i18n-title="hdr.home" style="cursor:pointer"><canvas id="logo-globe" width="54" height="54" aria-hidden="true"></canvas><span>GLOBAL RECALL</span></div>
     <div id="hud">
       <div id="mode-badge" style="display:none"></div>
       <div id="timer-display" class="hud-chip">00:00</div>
@@ -1080,13 +1094,18 @@ body.home-done #install-banner.show {
     </div>
   </div>
   <div id="menu-panel" style="display:none">
-    <button class="menu-item" onclick="goHome()">⌂ HOME</button>
-    <button class="menu-item" onclick="menuRestart()">↻ RESTART</button>
-    <button class="menu-item" onclick="menuEndNow()">■ END GAME</button>
+    <button class="menu-item" onclick="goHome()" data-i18n="menu.home">⌂ HOME</button>
+    <button class="menu-item" onclick="menuRestart()" data-i18n="menu.restart">↻ RESTART</button>
+    <button class="menu-item" onclick="menuEndNow()" data-i18n="menu.end">■ END GAME</button>
     <button class="menu-item" id="menu-lite-btn" onclick="toggleRenderMode()">🗺 FLAT MAP</button>
-    <button class="menu-item" id="menu-install-btn" onclick="menuInstall()">📲 INSTALL APP</button>
-    <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'">ℹ ABOUT &amp; PRIVACY</button>
-    <button class="menu-item" onclick="toggleMenu()">CLOSE</button>
+    <button class="menu-item" id="menu-install-btn" onclick="menuInstall()" data-i18n="menu.install">📲 INSTALL APP</button>
+    <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'" data-i18n="menu.about">ℹ ABOUT &amp; PRIVACY</button>
+    <div class="menu-lang">
+      <span data-i18n="menu.lang">🌐 LANGUAGE</span>
+      <button data-lang="en" onclick="setLang('en')" lang="en">ENGLISH</button>
+      <button data-lang="fr" onclick="setLang('fr')" lang="fr">FRANÇAIS</button>
+    </div>
+    <button class="menu-item" onclick="toggleMenu()" data-i18n="menu.close">CLOSE</button>
     <div class="menu-divider" id="menu-build-tag">BUILD —</div>
   </div>
   <div id="globe-wrap">
@@ -1099,8 +1118,8 @@ body.home-done #install-banner.show {
       📲 Install Global Recall
       <span>Play offline · No browser needed · Home screen shortcut</span>
     </div>
-    <button class="install-btn" id="install-yes" onclick="doInstall()">INSTALL</button>
-    <button class="install-btn" id="install-no"  onclick="dismissInstall()">LATER</button>
+    <button class="install-btn" id="install-yes" onclick="doInstall()" data-i18n="install.yes">INSTALL</button>
+    <button class="install-btn" id="install-no"  onclick="dismissInstall()" data-i18n="install.no">LATER</button>
   </div>
   <div id="bottom">
     <div id="strict-panel" style="display:none">
@@ -1111,36 +1130,36 @@ body.home-done #install-banner.show {
       <div id="strict-hint"></div>
       <div id="strict-hint-local"></div>
       <div id="strict-actions">
-        <button id="strict-hint-btn" class="strict-action-btn" onclick="strictActionBtn()">💡 HINT</button>
+        <button id="strict-hint-btn" class="strict-action-btn" onclick="strictActionBtn()" data-i18n="id.hint">💡 HINT</button>
       </div>
     </div>
     <div id="pin-panel" style="display:none">
       <div id="pin-progress-row">
         <span id="pin-progress">1 / 10</span>
-        <span id="pin-hint">TAP THE MAP · ZOOM IF YOU NEED TO</span>
+        <span id="pin-hint" data-i18n="pin.hintStatic">TAP THE MAP · ZOOM IF YOU NEED TO</span>
       </div>
       <div id="pin-prompt"></div>
       <div id="pin-result"></div>
-      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled>TAP TO PLACE · HOLD TO LOCK IN</button>
+      <button id="pin-action-btn" class="strict-action-btn" onclick="pinAction()" disabled data-i18n="pin.place">TAP TO PLACE · HOLD TO LOCK IN</button>
     </div>
     <div id="pin-log"></div>
     <div id="home-live-extras">
-      <div class="home-label">OR PLAY SOMETHING ELSE</div>
+      <div class="home-label" data-i18n="home.orElse">OR PLAY SOMETHING ELSE</div>
       <div class="home-doors">
-        <button class="home-door practice" onclick="openPractice()"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
-        <button class="home-door big" onclick="launchMode('name-all')"><b>🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
+        <button class="home-door practice" onclick="openPractice()" data-i18n-html="home.practice"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
+        <button class="home-door big" onclick="launchMode('name-all')"><b data-i18n="home.bigTitle">🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
       </div>
     </div>
     <div id="autocomplete" style="display:none"></div>
     <div id="input-row">
-      <input id="cinput" type="text" placeholder="Type a country, then Enter ↵"
+      <input id="cinput" type="text" placeholder="Type a country, then Enter ↵" data-i18n-ph="input.placeholder"
         autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
         enterkeyhint="go"/>
       <div id="remaining-badge">— left</div>
     </div>
     <div id="chip-strip"></div>
     <div id="kids-panel" style="display:none">
-      <div id="kids-progress">ROUND 1 / 10</div>
+      <div id="kids-progress" data-i18n="kids.roundStatic">ROUND 1 / 10</div>
       <div id="kids-hint"></div>
       <div id="kids-choices">
         <button class="kids-btn" onclick="kidsAnswer(0)"></button>
@@ -1165,28 +1184,28 @@ body.home-done #install-banner.show {
     </div>
     <div class="stat-tile">
       <div id="end-time" class="stat-value">00:00</div>
-      <div class="stat-label">TIME</div>
+      <div class="stat-label" data-i18n="end.time">TIME</div>
     </div>
   </div>
   <div id="pb-banner" style="display:none">NEW PERSONAL BEST!</div>
   <div id="end-share-slot"></div>
   <div id="daily-recap"></div>
   <div id="daily-rating" style="display:none">
-    <div id="rating-q">HOW WAS TODAY'S DAILY?</div>
+    <div id="rating-q" data-i18n="end.rate">HOW WAS TODAY'S DAILY?</div>
     <div id="rating-btns">
-      <button class="rating-btn" onclick="rateDaily(1)" aria-label="Not good">👎</button>
-      <button class="rating-btn" onclick="rateDaily(2)" aria-label="Okay">😐</button>
-      <button class="rating-btn" onclick="rateDaily(3)" aria-label="Good">👍</button>
+      <button class="rating-btn" onclick="rateDaily(1)" aria-label="Not good" data-i18n-aria="end.rateBad">👎</button>
+      <button class="rating-btn" onclick="rateDaily(2)" aria-label="Okay" data-i18n-aria="end.rateOk">😐</button>
+      <button class="rating-btn" onclick="rateDaily(3)" aria-label="Good" data-i18n-aria="end.rateGood">👍</button>
     </div>
   </div>
   <div id="end-boards"></div>
   <div class="end-btns">
     <button class="end-btn share" id="review-misses-btn" style="display:none" onclick="startMissReview()">◎ REVIEW MISSES</button>
-    <button class="end-btn primary" id="end-again-btn" onclick="resetGame()">PLAY AGAIN</button>
+    <button class="end-btn primary" id="end-again-btn" onclick="resetGame()" data-i18n="end.again">PLAY AGAIN</button>
     <button class="end-btn share" id="end-postcard-btn" style="display:none" onclick="openPostcard()">✉ OPEN POSTCARD</button>
-    <button class="end-btn share" id="share-card-btn" onclick="shareResultCard()">📸 SHARE CARD</button>
-    <button class="end-btn secondary" onclick="goToMenu()">↩ MENU</button>
-    <button class="end-btn share" id="end-boards-btn" style="display:none" onclick="openBoards('end')">👥 FRIEND BOARDS</button>
+    <button class="end-btn share" id="share-card-btn" onclick="shareResultCard()" data-i18n="end.shareCard">📸 SHARE CARD</button>
+    <button class="end-btn secondary" onclick="goToMenu()" data-i18n="end.menu">↩ MENU</button>
+    <button class="end-btn share" id="end-boards-btn" style="display:none" onclick="openBoards('end')" data-i18n="end.boards">👥 FRIEND BOARDS</button>
     <button class="end-btn secondary" id="share-daily-btn" style="display:none">SHARE RESULT</button>
   </div>
 </div>
@@ -1206,31 +1225,31 @@ body.home-done #install-banner.show {
 <!-- Friend Boards Screen -->
 <div id="boards-screen" style="display:none">
   <div id="boards-inner">
-    <div id="boards-title">👥 FRIEND BOARDS</div>
+    <div id="boards-title" data-i18n="boards.title">👥 FRIEND BOARDS</div>
     <div id="boards-sub">ONE DAILY A DAY · RANKED ON EVERY BOARD YOU'RE IN</div>
     <div id="boards-day-tabs">
-      <button class="lb-tab lb-tab-active" data-bday="0" onclick="boardsSetDay(0)">TODAY</button>
-      <button class="lb-tab" data-bday="1" onclick="boardsSetDay(1)">YESTERDAY</button>
+      <button class="lb-tab lb-tab-active" data-bday="0" onclick="boardsSetDay(0)" data-i18n="boards.today">TODAY</button>
+      <button class="lb-tab" data-bday="1" onclick="boardsSetDay(1)" data-i18n="boards.yesterday">YESTERDAY</button>
     </div>
     <div id="boards-form" style="display:none">
       <div id="boards-form-title"></div>
       <label for="boards-form-a" id="boards-form-a-label"></label>
       <input id="boards-form-a" type="text" autocomplete="off" autocorrect="off" spellcheck="false" />
-      <label for="boards-form-b" id="boards-form-b-label">YOUR NAME ON BOARDS</label>
+      <label for="boards-form-b" id="boards-form-b-label" data-i18n="boards.yourName">YOUR NAME ON BOARDS</label>
       <input id="boards-form-b" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" />
       <div class="boards-actions">
         <button class="end-btn primary" id="boards-form-ok" onclick="boardsFormSubmit()">OK</button>
-        <button class="end-btn secondary" onclick="boardsFormClose()">CANCEL</button>
+        <button class="end-btn secondary" onclick="boardsFormClose()" data-i18n="boards.cancel">CANCEL</button>
       </div>
     </div>
     <div id="boards-list"></div>
     <div class="boards-actions" id="boards-actions">
-      <button class="end-btn share" onclick="boardsFormOpen('create')">＋ NEW BOARD</button>
-      <button class="end-btn secondary" onclick="boardsFormOpen('join')">JOIN WITH CODE</button>
+      <button class="end-btn share" onclick="boardsFormOpen('create')" data-i18n="boards.new">＋ NEW BOARD</button>
+      <button class="end-btn secondary" onclick="boardsFormOpen('join')" data-i18n="boards.joinCode">JOIN WITH CODE</button>
     </div>
     <div class="boards-note" id="boards-name-note"></div>
     <div class="end-btns">
-      <button class="end-btn primary" onclick="closeBoards()">↩ BACK</button>
+      <button class="end-btn primary" onclick="closeBoards()" data-i18n="boards.back">↩ BACK</button>
     </div>
   </div>
 </div>
@@ -1251,40 +1270,40 @@ body.home-done #install-banner.show {
     <button class="home-board" id="home-done-board" style="display:none" onclick="openBoards('start')"></button>
     <button class="home-board" id="home-postcard-btn" style="display:none" onclick="openPostcard()"></button>
     <div class="home-doors" id="home-doors">
-      <button class="home-door replay" onclick="launchMode('daily')"><b>↻ REPLAY</b><span>First run counts</span></button>
-      <button class="home-door practice" onclick="openPractice()"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
-      <button class="home-door big" onclick="launchMode('name-all')"><b>🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
+      <button class="home-door replay" onclick="launchMode('daily')" data-i18n-html="home.replay"><b>↻ REPLAY</b><span>First run counts</span></button>
+      <button class="home-door practice" onclick="openPractice()" data-i18n-html="home.practice"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
+      <button class="home-door big" onclick="launchMode('name-all')"><b data-i18n="home.bigTitle">🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
     </div>
     <div id="practice-sheet" style="display:none">
-      <div class="home-label">🎓 PRACTICE · PICK ONE</div>
+      <div class="home-label" data-i18n="practice.title">🎓 PRACTICE · PICK ONE</div>
       <div id="mode-grid">
         <button class="mode-tile mode-tile-wide" id="tile-kids" onclick="launchMode('kids')">
           <div class="mode-tile-header">
             <span class="mode-tile-icon">🎮</span>
-            <span class="mode-tile-num">START HERE</span>
+            <span class="mode-tile-num" data-i18n="practice.startHere">START HERE</span>
           </div>
-          <div class="mode-tile-name">EASY MODE</div>
-          <div class="mode-tile-stat" id="stat-kids">10 ROUNDS · MULTIPLE CHOICE</div>
+          <div class="mode-tile-name" data-i18n="practice.easy">EASY MODE</div>
+          <div class="mode-tile-stat" id="stat-kids" data-i18n="practice.easyStat">10 ROUNDS · MULTIPLE CHOICE</div>
         </button>
         <button class="mode-tile mode-tile-wide" id="tile-pin" onclick="launchMode('pin')">
           <div class="mode-tile-header">
             <span class="mode-tile-icon">📍</span>
-            <span class="mode-tile-num">AS MANY AS YOU LIKE</span>
+            <span class="mode-tile-num" data-i18n="practice.asMany">AS MANY AS YOU LIKE</span>
           </div>
-          <div class="mode-tile-name">PIN DROP</div>
+          <div class="mode-tile-name" data-i18n="practice.pin">PIN DROP</div>
           <div class="mode-tile-stat" id="stat-pin">10 RANDOM PINS · AIM FOR THE CAPITAL</div>
         </button>
         <button class="mode-tile mode-tile-wide" id="tile-sprint" onclick="launchMode('sprint')">
           <div class="mode-tile-header">
             <span class="mode-tile-icon">⚡</span>
-            <span class="mode-tile-num">SPEED RUN</span>
+            <span class="mode-tile-num" data-i18n="practice.speed">SPEED RUN</span>
           </div>
-          <div class="mode-tile-name">SPRINT · 1 MIN</div>
+          <div class="mode-tile-name" data-i18n="practice.sprint">SPRINT · 1 MIN</div>
           <div class="mode-tile-stat" id="stat-sprint">BEST: — COUNTRIES</div>
         </button>
       </div>
       <div class="boards-actions">
-        <button class="end-btn secondary" onclick="closePractice()">↩ BACK</button>
+        <button class="end-btn secondary" onclick="closePractice()" data-i18n="boards.back">↩ BACK</button>
       </div>
     </div>
   </div>
@@ -1783,8 +1802,870 @@ const CONTINENT = {
   Tuvalu:'Oceania',Vanuatu:'Oceania',
 };
 
+// ── Mirror of src/i18n.js (tests live there; src/i18n.test.js checks this copy) ──
+const LANGS = ['en', 'fr'];
+const LOCALES = { en: 'en-CA', fr: 'fr-CA' };
+
+// A saved choice wins; otherwise the first browser language we support.
+function pickLang(saved, navLangs) {
+  if (LANGS.includes(saved)) return saved;
+  for (const l of navLangs || []) {
+    const p = String(l || '').toLowerCase().slice(0, 2);
+    if (LANGS.includes(p)) return p;
+  }
+  return 'en';
+}
+
+// canonical → [French display name, ...more French spellings to accept].
+// Names follow Canadian usage (Bélarus, Myanmar, Timor-Leste, Saint-Kitts-
+// et-Nevis); the France-French forms are accepted as typing aliases.
+const FR_NAMES = {
+  'Afghanistan': ['Afghanistan'],
+  'Albania': ['Albanie'],
+  'Algeria': ['Algérie'],
+  'Andorra': ['Andorre'],
+  'Angola': ['Angola'],
+  'Antigua and Barbuda': ['Antigua-et-Barbuda'],
+  'Argentina': ['Argentine'],
+  'Armenia': ['Arménie'],
+  'Australia': ['Australie'],
+  'Austria': ['Autriche'],
+  'Azerbaijan': ['Azerbaïdjan'],
+  'Bahamas': ['Bahamas'],
+  'Bahrain': ['Bahreïn'],
+  'Bangladesh': ['Bangladesh'],
+  'Barbados': ['Barbade'],
+  'Belarus': ['Bélarus', 'Biélorussie'],
+  'Belgium': ['Belgique'],
+  'Belize': ['Belize'],
+  'Benin': ['Bénin'],
+  'Bhutan': ['Bhoutan'],
+  'Bolivia': ['Bolivie'],
+  'Bosnia and Herzegovina': ['Bosnie-Herzégovine', 'Bosnie'],
+  'Botswana': ['Botswana'],
+  'Brazil': ['Brésil'],
+  'Brunei': ['Brunéi', 'Brunéi Darussalam'],
+  'Bulgaria': ['Bulgarie'],
+  'Burkina Faso': ['Burkina Faso'],
+  'Burundi': ['Burundi'],
+  'Cabo Verde': ['Cap-Vert'],
+  'Cambodia': ['Cambodge'],
+  'Cameroon': ['Cameroun'],
+  'Canada': ['Canada'],
+  'Central African Republic': ['République centrafricaine', 'Centrafrique'],
+  'Chad': ['Tchad'],
+  'Chile': ['Chili'],
+  'China': ['Chine'],
+  'Colombia': ['Colombie'],
+  'Comoros': ['Comores'],
+  'Republic of the Congo': ['République du Congo', 'Congo-Brazzaville'],
+  'DR Congo': ['RD Congo', 'République démocratique du Congo', 'RDC'],
+  'Costa Rica': ['Costa Rica'],
+  'Croatia': ['Croatie'],
+  'Cuba': ['Cuba'],
+  'Cyprus': ['Chypre'],
+  'Czech Republic': ['Tchéquie', 'République tchèque'],
+  'Denmark': ['Danemark'],
+  'Djibouti': ['Djibouti'],
+  'Dominica': ['Dominique'],
+  'Dominican Republic': ['République dominicaine'],
+  'Ecuador': ['Équateur'],
+  'Egypt': ['Égypte'],
+  'El Salvador': ['El Salvador', 'Salvador'],
+  'Equatorial Guinea': ['Guinée équatoriale'],
+  'Eritrea': ['Érythrée'],
+  'Estonia': ['Estonie'],
+  'Eswatini': ['Eswatini'],
+  'Ethiopia': ['Éthiopie'],
+  'Fiji': ['Fidji'],
+  'Finland': ['Finlande'],
+  'France': ['France'],
+  'Gabon': ['Gabon'],
+  'Gambia': ['Gambie'],
+  'Georgia': ['Géorgie'],
+  'Germany': ['Allemagne'],
+  'Ghana': ['Ghana'],
+  'Greece': ['Grèce'],
+  'Grenada': ['Grenade'],
+  'Guatemala': ['Guatemala'],
+  'Guinea': ['Guinée'],
+  'Guinea-Bissau': ['Guinée-Bissau'],
+  'Guyana': ['Guyana'],
+  'Haiti': ['Haïti'],
+  'Honduras': ['Honduras'],
+  'Hungary': ['Hongrie'],
+  'Iceland': ['Islande'],
+  'India': ['Inde'],
+  'Indonesia': ['Indonésie'],
+  'Iran': ['Iran'],
+  'Iraq': ['Irak'],
+  'Ireland': ['Irlande'],
+  'Israel': ['Israël'],
+  'Italy': ['Italie'],
+  'Jamaica': ['Jamaïque'],
+  'Japan': ['Japon'],
+  'Jordan': ['Jordanie'],
+  'Kazakhstan': ['Kazakhstan'],
+  'Kenya': ['Kenya'],
+  'Kiribati': ['Kiribati'],
+  'North Korea': ['Corée du Nord'],
+  'South Korea': ['Corée du Sud'],
+  'Kuwait': ['Koweït'],
+  'Kyrgyzstan': ['Kirghizistan'],
+  'Laos': ['Laos'],
+  'Latvia': ['Lettonie'],
+  'Lebanon': ['Liban'],
+  'Lesotho': ['Lesotho'],
+  'Liberia': ['Libéria'],
+  'Libya': ['Libye'],
+  'Liechtenstein': ['Liechtenstein'],
+  'Lithuania': ['Lituanie'],
+  'Luxembourg': ['Luxembourg'],
+  'Madagascar': ['Madagascar'],
+  'Malawi': ['Malawi'],
+  'Malaysia': ['Malaisie'],
+  'Maldives': ['Maldives'],
+  'Mali': ['Mali'],
+  'Malta': ['Malte'],
+  'Marshall Islands': ['Îles Marshall'],
+  'Mauritania': ['Mauritanie'],
+  'Mauritius': ['Maurice', 'Île Maurice'],
+  'Mexico': ['Mexique'],
+  'Micronesia': ['Micronésie', 'États fédérés de Micronésie'],
+  'Moldova': ['Moldavie'],
+  'Monaco': ['Monaco'],
+  'Mongolia': ['Mongolie'],
+  'Montenegro': ['Monténégro'],
+  'Morocco': ['Maroc'],
+  'Mozambique': ['Mozambique'],
+  'Myanmar': ['Myanmar', 'Birmanie'],
+  'Namibia': ['Namibie'],
+  'Nauru': ['Nauru'],
+  'Nepal': ['Népal'],
+  'Netherlands': ['Pays-Bas', 'Hollande'],
+  'New Zealand': ['Nouvelle-Zélande'],
+  'Nicaragua': ['Nicaragua'],
+  'Niger': ['Niger'],
+  'Nigeria': ['Nigéria'],
+  'North Macedonia': ['Macédoine du Nord', 'Macédoine'],
+  'Norway': ['Norvège'],
+  'Oman': ['Oman'],
+  'Pakistan': ['Pakistan'],
+  'Palau': ['Palaos'],
+  'Palestine': ['Palestine'],
+  'Panama': ['Panama'],
+  'Papua New Guinea': ['Papouasie-Nouvelle-Guinée'],
+  'Paraguay': ['Paraguay'],
+  'Peru': ['Pérou'],
+  'Philippines': ['Philippines'],
+  'Poland': ['Pologne'],
+  'Portugal': ['Portugal'],
+  'Qatar': ['Qatar'],
+  'Romania': ['Roumanie'],
+  'Russia': ['Russie'],
+  'Rwanda': ['Rwanda'],
+  'Saint Kitts and Nevis': ['Saint-Kitts-et-Nevis', 'Saint-Christophe-et-Niévès'],
+  'Saint Lucia': ['Sainte-Lucie'],
+  'Saint Vincent and the Grenadines': ['Saint-Vincent-et-les-Grenadines'],
+  'Samoa': ['Samoa'],
+  'San Marino': ['Saint-Marin'],
+  'São Tomé and Príncipe': ['Sao Tomé-et-Principe'],
+  'Saudi Arabia': ['Arabie saoudite'],
+  'Senegal': ['Sénégal'],
+  'Serbia': ['Serbie'],
+  'Seychelles': ['Seychelles'],
+  'Sierra Leone': ['Sierra Leone'],
+  'Singapore': ['Singapour'],
+  'Slovakia': ['Slovaquie'],
+  'Slovenia': ['Slovénie'],
+  'Solomon Islands': ['Îles Salomon'],
+  'Somalia': ['Somalie'],
+  'South Africa': ['Afrique du Sud'],
+  'South Sudan': ['Soudan du Sud'],
+  'Spain': ['Espagne'],
+  'Sri Lanka': ['Sri Lanka'],
+  'Sudan': ['Soudan'],
+  'Suriname': ['Suriname'],
+  'Sweden': ['Suède'],
+  'Switzerland': ['Suisse'],
+  'Syria': ['Syrie'],
+  'Taiwan': ['Taïwan'],
+  'Tajikistan': ['Tadjikistan'],
+  'Tanzania': ['Tanzanie'],
+  'Thailand': ['Thaïlande'],
+  'Timor-Leste': ['Timor-Leste', 'Timor oriental'],
+  'Togo': ['Togo'],
+  'Tonga': ['Tonga'],
+  'Trinidad and Tobago': ['Trinité-et-Tobago', 'Trinité'],
+  'Tunisia': ['Tunisie'],
+  'Turkey': ['Turquie'],
+  'Turkmenistan': ['Turkménistan'],
+  'Tuvalu': ['Tuvalu'],
+  'Uganda': ['Ouganda'],
+  'Ukraine': ['Ukraine'],
+  'United Arab Emirates': ['Émirats arabes unis', 'ÉAU'],
+  'United Kingdom': ['Royaume-Uni', 'Grande-Bretagne', 'Angleterre'],
+  'United States': ['États-Unis', 'États-Unis d\'Amérique', 'Amérique'],
+  'Uruguay': ['Uruguay'],
+  'Uzbekistan': ['Ouzbékistan'],
+  'Vanuatu': ['Vanuatu'],
+  'Venezuela': ['Venezuela'],
+  'Vietnam': ['Vietnam', 'Viêt Nam'],
+  'Yemen': ['Yémen'],
+  'Zambia': ['Zambie'],
+  'Zimbabwe': ['Zimbabwe'],
+  'Ivory Coast': ['Côte d\'Ivoire'],
+  'Kosovo': ['Kosovo'],
+  'Western Sahara': ['Sahara occidental'],
+  'Vatican City': ['Vatican', 'Cité du Vatican', 'Saint-Siège'],
+  'Somaliland': ['Somaliland'],
+  'Northern Cyprus': ['Chypre du Nord'],
+};
+
+// French capital names, only where they differ from the English.
+const FR_CAPITALS = {
+  'Afghanistan': 'Kaboul', 'Algeria': 'Alger', 'Andorra': 'Andorre-la-Vieille',
+  'Armenia': 'Erevan', 'Austria': 'Vienne', 'Azerbaijan': 'Bakou',
+  'Belgium': 'Bruxelles', 'Bhutan': 'Thimphou', 'Brazil': 'Brasilia',
+  'China': 'Pékin', 'Colombia': 'Bogota', 'Cuba': 'La Havane', 'Cyprus': 'Nicosie',
+  'Denmark': 'Copenhague', 'Dominican Republic': 'Saint-Domingue', 'Egypt': 'Le Caire',
+  'Ethiopia': 'Addis-Abeba', 'Georgia': 'Tbilissi', 'Greece': 'Athènes',
+  'Grenada': 'Saint-Georges', 'Guatemala': 'Guatemala', 'Iceland': 'Reykjavik',
+  'India': 'New Delhi', 'Iran': 'Téhéran', 'Iraq': 'Bagdad', 'Israel': 'Jérusalem',
+  'Kuwait': 'Koweït', 'Kyrgyzstan': 'Bichkek', 'Lebanon': 'Beyrouth',
+  'Malta': 'La Valette', 'Mauritius': 'Port-Louis', 'Mexico': 'Mexico',
+  'Moldova': 'Chisinau', 'Mongolia': 'Oulan-Bator', 'Nepal': 'Katmandou',
+  'Oman': 'Mascate', 'Panama': 'Panama', 'Papua New Guinea': 'Port Moresby',
+  'Paraguay': 'Asuncion', 'Philippines': 'Manille', 'Poland': 'Varsovie',
+  'Portugal': 'Lisbonne', 'Romania': 'Bucarest', 'Russia': 'Moscou',
+  'Saudi Arabia': 'Riyad', 'San Marino': 'Saint-Marin', 'São Tomé and Príncipe': 'Sao Tomé',
+  'Singapore': 'Singapour', 'Somalia': 'Mogadiscio', 'South Korea': 'Séoul',
+  'Switzerland': 'Berne', 'Syria': 'Damas', 'Tajikistan': 'Douchanbé',
+  'Trinidad and Tobago': 'Port-d\'Espagne', 'Turkmenistan': 'Achgabat',
+  'United Kingdom': 'Londres', 'United States': 'Washington', 'Uzbekistan': 'Tachkent',
+  'Vatican City': 'Cité du Vatican', 'Yemen': 'Sanaa', 'Northern Cyprus': 'Nicosie-Nord',
+  'Western Sahara': 'Laâyoune', 'Antigua and Barbuda': 'Saint John\'s',
+  'Saint Vincent and the Grenadines': 'Kingstown', 'Kosovo': 'Pristina',
+  'North Macedonia': 'Skopje', 'Bulgaria': 'Sofia', 'Ukraine': 'Kyiv',
+};
+
+const FR_CONTINENTS = {
+  'Africa': 'Afrique', 'Asia': 'Asie', 'Europe': 'Europe', 'North America': 'Amérique du Nord',
+  'South America': 'Amérique du Sud', 'Oceania': 'Océanie',
+};
+
+// Shapes on the map that aren't among the 200 (by Natural Earth ADMIN), for
+// "that's Greenland" when a pin lands on one.
+const FR_PLACES = {
+  'Antarctica': 'Antarctique', 'Greenland': 'Groenland', 'Puerto Rico': 'Porto Rico',
+  'Falkland Islands': 'Îles Malouines', 'New Caledonia': 'Nouvelle-Calédonie',
+  'French Polynesia': 'Polynésie française', 'Faroe Islands': 'Îles Féroé',
+  'Hong Kong S.A.R.': 'Hong Kong', 'Macao S.A.R': 'Macao', 'Bermuda': 'Bermudes',
+  'Cayman Islands': 'Îles Caïmans', 'Saint Pierre and Miquelon': 'Saint-Pierre-et-Miquelon',
+  'French Southern and Antarctic Lands': 'Terres australes françaises',
+  'South Georgia and the Islands': 'Géorgie du Sud', 'Saint Helena': 'Sainte-Hélène',
+  'Northern Mariana Islands': 'Îles Mariannes du Nord', 'American Samoa': 'Samoa américaines',
+  'United States Virgin Islands': 'Îles Vierges américaines',
+  'British Virgin Islands': 'Îles Vierges britanniques',
+  'Turks and Caicos Islands': 'Îles Turques-et-Caïques', 'Isle of Man': 'Île de Man',
+  'Guernsey': 'Guernesey', 'Cook Islands': 'Îles Cook', 'Wallis and Futuna': 'Wallis-et-Futuna',
+  'Saint Martin': 'Saint-Martin', 'Sint Maarten': 'Saint-Martin', 'Saint Barthelemy': 'Saint-Barthélemy',
+  'Aland': 'Åland', 'Pitcairn Islands': 'Îles Pitcairn', 'Norfolk Island': 'Île Norfolk',
+  'Siachen Glacier': 'Glacier de Siachen', 'Heard Island and McDonald Islands': 'Îles Heard-et-MacDonald',
+  'British Indian Ocean Territory': 'Territoire britannique de l\'océan Indien',
+};
+
+// Every French spelling the matcher should accept for a country, plus a
+// spaced copy of hyphenated names ("bosnie herzegovine"), since the matcher
+// forgives one wrong character and these can have three hyphens.
+function frAliases(canonical) {
+  const out = [];
+  for (const n of FR_NAMES[canonical] || []) {
+    for (const v of [n, n.replace(/-/g, ' ')]) if (!out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+function countryName(lang, canonical) {
+  if (lang === 'fr' && FR_NAMES[canonical]) return FR_NAMES[canonical][0];
+  return canonical;
+}
+function capitalName(lang, canonical, english) {
+  return (lang === 'fr' && FR_CAPITALS[canonical]) || english;
+}
+function placeName(lang, admin) {
+  return (lang === 'fr' && FR_PLACES[admin]) || admin;
+}
+function continentName(lang, en) {
+  return (lang === 'fr' && FR_CONTINENTS[en]) || en;
+}
+
+function ordinalIn(lang, n) {
+  if (lang === 'fr') return n === 1 ? '1er' : `${n}e`;
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+}
+
+// A value is a string, or { one, other } where the vars carry n. French
+// takes the singular for 0 and 1, English only for 1.
+function translate(lang, key, vars) {
+  let s = (STRINGS[lang] && STRINGS[lang][key]) ?? STRINGS.en[key];
+  if (s == null) return key;
+  if (typeof s === 'object') {
+    const n = vars && vars.n;
+    s = (lang === 'fr' ? n < 2 : n === 1) ? s.one : s.other;
+  }
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m)) : s;
+}
+
+const STRINGS = {
+  en: {
+    'load.now': 'NOW LOADING',
+    'load.init': 'INITIALIZING GLOBE...',
+    'load.fetch': 'FETCHING COUNTRY DATA...',
+    'load.render': 'RENDERING GLOBE...',
+    'load.ready': 'READY.',
+    'load.failed': 'LOAD FAILED — CHECK CONSOLE',
+
+    'hdr.menu': 'Menu',
+    'hdr.home': 'Home',
+    'menu.home': '⌂ HOME',
+    'menu.restart': '↻ RESTART',
+    'menu.end': '■ END GAME',
+    'menu.flat': '🗺 FLAT MAP',
+    'menu.globe': '🌐 3D GLOBE',
+    'menu.install': '📲 INSTALL APP',
+    'menu.about': 'ℹ ABOUT & PRIVACY',
+    'menu.close': 'CLOSE',
+    'menu.lang': '🌐 LANGUAGE',
+    'menu.build': 'BUILD {v}',
+    'toast.flat': 'FLAT MAP',
+    'toast.globe': '3D GLOBE',
+
+    'install.title': '📲 Install Global Recall',
+    'install.sub': 'Play offline · No browser needed · Home screen shortcut',
+    'install.ios': 'Tap Share → Add to Home Screen for offline play',
+    'install.desktop': 'Browser menu → Install app — play offline, no browser needed',
+    'install.yes': 'INSTALL',
+    'install.no': 'LATER',
+    'install.already': 'ALREADY INSTALLED!',
+    'install.useMenu': 'USE BROWSER MENU → ADD TO HOME SCREEN',
+    'install.done': 'INSTALLED! ✓',
+
+    'badge.sprint': '⏱ SPRINT',
+    'badge.kids': '🎮 EASY',
+    'badge.pin': '📍 PIN',
+    'badge.daily': '📅 DAILY',
+
+    'id.hint': '💡 HINT',
+    'id.skip': 'SKIP ▸',
+    'id.capital': 'CAPITAL: {cap}',
+    'id.starts': 'STARTS WITH {l} · {n} LETTERS',
+    'id.itWas': 'IT WAS {name}',
+    'id.capLine': 'capital · {cap}',
+    'id.alreadyNamed': 'ALREADY NAMED: {name}',
+    'hud.left': '{n} left',
+    'hud.pts': '{n} PTS',
+    'input.placeholder': 'Type a country, then Enter ↵',
+
+    'pin.hintStatic': 'TAP THE MAP · ZOOM IF YOU NEED TO',
+    'pin.hint': 'TAP THE MAP · ZOOM IN',
+    'pin.postcardAfter': '✉ POSTCARD OPENS AFTER #10',
+    'pin.place': 'TAP TO PLACE · HOLD TO LOCK IN',
+    'pin.lock': '📍 LOCK IN',
+    'pin.where': 'WHERE IS',
+    'pin.q': '{name}?',
+    'pin.rule': '🎯 50 FOR FINDING {name} · UP TO 50 MORE NEAR ITS CAPITAL',
+    'pin.dailyTag': 'DAILY #{n} · ',
+    'pin.nearMiss': ' · NEAR MISS',
+    'pin.missed': ' · MISSED',
+    'pin.from': '{km} FROM {cap}',
+    'pin.perKm': ' · 1 POINT PER 20 KM',
+    'pin.off': '{km} OFF',
+    'pin.thats': "THAT'S {place}",
+    'pin.water': 'OPEN WATER',
+    'pin.results': 'SEE RESULTS ▸',
+    'pin.next': 'NEXT ▸',
+    'pin.shareTitle': 'Global Recall · Pin Drop',
+    'toast.resultCopied': 'RESULT COPIED!',
+    'toast.copyFailed': 'COPY FAILED',
+    'toast.linkCopied': 'LINK COPIED!',
+
+    'home.orElse': 'OR PLAY SOMETHING ELSE',
+    'home.practice': '<b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span>',
+    'home.bigTitle': '🏔️ THE BIG ONE',
+    'home.replay': '<b>↻ REPLAY</b><span>First run counts</span>',
+    'home.bigNew': 'Name all {n} countries',
+    'home.bigSoFar': '{a} / {n} so far',
+    'home.bigBest': 'Name all {n} · best {b}',
+    'home.doneDay': '📍 DAILY · DONE ✓',
+    'home.doneDayN': '📍 DAILY #{n} · DONE ✓',
+    'home.next': 'NEXT IN {t}',
+    'home.nextBlank': 'NEXT IN —',
+    'home.hm': '{h}H {m}M',
+    'home.m': '{m}M',
+    'home.days': { one: '🔥 {n} DAY', other: '🔥 {n} DAYS' },
+    'home.postcard': '✉ {whose} POSTCARD · OPEN IT',
+    'home.worldToday': '🌍 WORLD · TODAY',
+    'home.boardToday': '👥 {name} · TODAY',
+    'home.played': '{n} PLAYED',
+    'home.topScore': 'TOP SCORE {s}',
+    'home.beFirst': 'BE THE FIRST TODAY',
+    'home.rankOf': '{o} OF {n} · TAP FOR ALL BOARDS',
+    'home.pitch': '👥 ONE PLAY, EVERY FRIEND BOARD · TAP TO START ONE',
+
+    'practice.title': '🎓 PRACTICE · PICK ONE',
+    'practice.startHere': 'START HERE',
+    'practice.easy': 'EASY MODE',
+    'practice.easyStat': '10 ROUNDS · MULTIPLE CHOICE',
+    'practice.asMany': 'AS MANY AS YOU LIKE',
+    'practice.pin': 'PIN DROP',
+    'practice.pinStat': '10 RANDOM PINS · AIM FOR THE CAPITAL',
+    'practice.pinBest': 'BEST: {b} · 10 RANDOM PINS',
+    'practice.speed': 'SPEED RUN',
+    'practice.sprint': 'SPRINT · 1 MIN',
+    'practice.sprintNone': 'BEST: — COUNTRIES',
+    'practice.sprintBest': 'PB: {n} COUNTRIES',
+
+    'kids.round': 'ROUND {r} / {n}  ·  SCORE: {s}',
+    'kids.roundStatic': 'ROUND 1 / 10',
+
+    'end.conquered': 'WORLD CONQUERED!',
+    'end.named': 'COUNTRIES NAMED',
+    'end.points': 'POINTS',
+    'end.time': 'TIME',
+    'end.pb': 'NEW PERSONAL BEST!',
+    'end.pbPrev': 'NEW PERSONAL BEST! Previous: {n} countries',
+    'end.rate': "HOW WAS TODAY'S DAILY?",
+    'end.rateBad': 'Not good',
+    'end.rateOk': 'Okay',
+    'end.rateGood': 'Good',
+    'end.thanks': 'THANKS. NOTED.',
+    'end.review': '◎ REVIEW MISSES',
+    'end.reviewN': '◎ REVIEW MISSES ({n})',
+    'end.again': 'PLAY AGAIN',
+    'end.openPostcard': '✉ OPEN POSTCARD',
+    'end.openPostcardOf': '✉ OPEN {whose} POSTCARD',
+    'end.shareCard': '📸 SHARE CARD',
+    'end.menu': '↩ MENU',
+    'end.boards': '👥 FRIEND BOARDS',
+    'end.shareResult': 'SHARE RESULT',
+    'end.timesUp': "TIME'S UP!",
+    'end.sprintRecord': 'NEW SPRINT RECORD!',
+    'end.sprintBest': 'BEST: {n} COUNTRIES',
+    'end.perfect': 'PERFECT SCORE!',
+    'end.kidsScore': '{a}/{n} CORRECT!',
+    'end.dailyDone': 'DAILY #{n} DONE!',
+    'end.streakBest': { one: '🔥 {n} DAY STREAK — NEW BEST!', other: '🔥 {n} DAY STREAK — NEW BEST!' },
+    'end.streak': { one: '🔥 {n} DAY STREAK!', other: '🔥 {n} DAY STREAK!' },
+    'end.firstDaily': 'FIRST DAILY DONE!',
+    'end.shareFootsteps': '📷 SHARE YOUR FOOTSTEPS',
+    'end.replayNoCount': "↻ REPLAY · WON'T COUNT",
+    'end.worldClass': 'WORLD-CLASS!',
+    'end.sharpEye': 'SHARP EYE!',
+    'end.nPoints': '{n} POINTS',
+    'end.newBestPrev': 'NEW BEST! Previous: {p}',
+    'end.newBest': 'NEW BEST!',
+    'end.best': 'BEST: {p}',
+    'end.snapshots': '📷 YOUR 10 SNAPSHOTS',
+
+    'review.capital': ' · CAPITAL: {cap}',
+    'review.done': '✓ DONE',
+    'review.next': 'NEXT ▸',
+
+    'boards.title': '👥 FRIEND BOARDS',
+    'boards.sub': "ONE DAILY A DAY · RANKED ON EVERY BOARD YOU'RE IN",
+    'boards.today': 'TODAY',
+    'boards.yesterday': 'YESTERDAY',
+    'boards.yourName': 'YOUR NAME ON BOARDS',
+    'boards.ok': 'OK',
+    'boards.cancel': 'CANCEL',
+    'boards.new': '＋ NEW BOARD',
+    'boards.joinCode': 'JOIN WITH CODE',
+    'boards.back': '↩ BACK',
+    'boards.world': '🌍 World',
+    'boards.worldCaps': '🌍 WORLD',
+    'boards.worldName': 'World',
+    'boards.rankOf': '{o} of {n}',
+    'boards.firstCounts': 'YOUR FIRST RUN TODAY COUNTS · {s}',
+    'boards.offlineLater': 'OFFLINE? WILL POST NEXT TIME',
+    'boards.oneRun': 'ONE RUN · RANKED ON ALL {n} BOARDS',
+    'boards.pitchTitle': '👥 PLAY ONCE, RANK EVERYWHERE',
+    'boards.pitchBody': 'START A BOARD FOR FAMILY OR FRIENDS. THIS SCORE LANDS ON IT TOO, AND ON EVERY BOARD YOU JOIN. NO SIGN-UP.',
+    'boards.start': '＋ START A BOARD',
+    'boards.notFound': 'BOARD NOT FOUND',
+    'boards.offline': 'OFFLINE',
+    'boards.played': '{n} PLAYED',
+    'boards.you': 'YOU',
+    'boards.nobodyToday': 'NOBODY HAS PLAYED TODAY YET',
+    'boards.nobodyYesterday': 'NOBODY PLAYED YESTERDAY',
+    'boards.code': 'CODE {id}',
+    'boards.invite': 'INVITE',
+    'boards.leave': 'LEAVE',
+    'boards.sure': 'SURE?',
+    'boards.dailyTag': 'DAILY #{n} · ',
+    'boards.youScore': 'YOU: {s} IN {t}',
+    'boards.playToPost': "PLAY TODAY'S DAILY TO POST A SCORE",
+    'boards.didntPlay': "YOU DIDN'T PLAY",
+    'boards.playingAs': 'PLAYING AS {name} · ',
+    'boards.change': 'CHANGE',
+    'boards.worldAs': "ON THE WORLD BOARD YOU'RE {name} · ",
+    'boards.pickName': 'PICK A NAME',
+    'boards.loading': 'LOADING…',
+    'boards.emptyPitch': "MAKE A BOARD FOR YOUR FAMILY, YOUR OFFICE, YOUR GROUP CHAT.<br>EVERYONE PLAYS THE SAME 10 COUNTRIES EACH DAY.<br>YOUR ONE SCORE COUNTS ON EVERY BOARD YOU'RE IN.",
+    'boards.formNew': 'NEW BOARD',
+    'boards.formNewLabel': 'BOARD NAME (E.G. CHEUNG FAMILY)',
+    'boards.formCreate': 'CREATE',
+    'boards.formJoinNamed': 'JOIN “{name}”?',
+    'boards.formJoin': 'JOIN A BOARD',
+    'boards.formCode': 'BOARD CODE',
+    'boards.formJoinBtn': 'JOIN',
+    'boards.formName': 'YOUR NAME',
+    'boards.formSave': 'SAVE',
+    'boards.needName': 'PICK A NAME YOUR FRIENDS WILL KNOW',
+    'boards.needBoardName': 'NAME THE BOARD',
+    'boards.createFailed': 'COULD NOT CREATE BOARD',
+    'boards.offlineRetry': 'OFFLINE · TRY AGAIN',
+    'boards.badCode': 'THAT CODE LOOKS WRONG',
+    'boards.already': 'ALREADY ON THAT BOARD',
+    'boards.max': '12 BOARDS MAX · LEAVE ONE FIRST',
+    'boards.noSuch': 'NO BOARD WITH THAT CODE',
+    'boards.joined': 'JOINED {name}',
+    'boards.left': 'LEFT {name}',
+    'boards.inviteText': 'Join my Global Recall board “{name}”. Same 10 countries for everyone each day, see who wins.',
+    'boards.inviteCopied': 'INVITE LINK COPIED!',
+    'boards.codeToast': 'CODE: {id}',
+    'boards.expired': 'THAT INVITE LINK HAS EXPIRED',
+    'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
+
+    'toast.resumed': 'RESUMED · {a}/{n} · ☰ RESTART FOR A FRESH RUN',
+    'toast.saved': 'PROGRESS SAVED · {a}/{n} · PICK UP ANY TIME',
+
+    'card.of': 'OF {n} {unit}',
+    'card.countries': 'COUNTRIES',
+    'card.points': 'POINTS',
+    'card.failed': 'IMAGE BUILD FAILED',
+    'card.shareText': '{c}/{t} on Global Recall ({m}) · {time}',
+    'card.copied': 'IMAGE COPIED TO CLIPBOARD!',
+    'card.downloaded': 'IMAGE DOWNLOADED!',
+    'mode.name-all': 'Name All',
+    'mode.sprint': 'Sprint · 1 Min',
+    'mode.kids': 'Easy Mode',
+    'mode.pin': 'Pin Drop',
+
+    'fs.bullseye': 'bullseye',
+    'fs.km': '{n} km',
+    'fs.off': '{km} off',
+    'fs.months': 'JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC',
+    'fs.date': '{d} {m} {y}',
+    'fs.cardDaily': '📍 DAILY #{n} · {date}',
+    'fs.line1': 'Ten places I visited today.',
+    'fs.line2': 'Can you follow in my footsteps?',
+    'fs.develop': 'The photos develop once you’ve played. 📷',
+    'fs.shareText': 'Ten places I visited today. Can you follow in my footsteps?\nGlobal Recall Daily #{n} · {s} / {max}{streak}',
+    'fs.friend': 'A FRIEND',
+    'fs.them': 'Them',
+    'fs.themCaps': 'THEM',
+    'fs.you': 'YOU',
+    'fs.whose': "{name}'S",
+    'fs.whoseAnon': "YOUR FRIEND'S",
+    'fs.sentYou': "✉ {who} SENT YOU TODAY'S DAILY",
+    'fs.snapshots': '{whose} 10 SNAPSHOTS',
+    'pc.tag': '📍 DAILY #{n} · {state}',
+    'pc.done': 'DONE ✓',
+    'pc.midnight': 'OPENED AT MIDNIGHT',
+    'pc.you': 'YOU {s}',
+    'pc.from': '✉ FROM {who} · NOW OPEN',
+    'pc.greet': 'Greetings from',
+    'pc.whereFrom': '{km} from {cap}',
+    'pc.rightOn': 'right on {cap}',
+    'pc.best': 'My best pin today: {w}.',
+    'pc.beat': ' You beat me: {w}. 😤',
+    'pc.matched': ' You matched it: {w}. 🤝',
+    'pc.were': ' You were {w}. 😏',
+    'pc.didYouKnow': ' Did you know where it was?',
+    'pc.sendBack': '✉ SEND YOURS BACK',
+    'pc.playDaily': "▶ PLAY TODAY'S DAILY",
+    'pc.back': '↩ BACK',
+  },
+
+  fr: {
+    'load.now': 'CHARGEMENT',
+    'load.init': 'INITIALISATION DU GLOBE...',
+    'load.fetch': 'TÉLÉCHARGEMENT DES PAYS...',
+    'load.render': 'AFFICHAGE DU GLOBE...',
+    'load.ready': 'PRÊT.',
+    'load.failed': 'ÉCHEC DU CHARGEMENT — VOIR LA CONSOLE',
+
+    'hdr.menu': 'Menu',
+    'hdr.home': 'Accueil',
+    'menu.home': '⌂ ACCUEIL',
+    'menu.restart': '↻ RECOMMENCER',
+    'menu.end': '■ TERMINER LA PARTIE',
+    'menu.flat': '🗺 CARTE PLANE',
+    'menu.globe': '🌐 GLOBE 3D',
+    'menu.install': '📲 INSTALLER L\'APPLI',
+    'menu.about': 'ℹ À PROPOS ET CONFIDENTIALITÉ',
+    'menu.close': 'FERMER',
+    'menu.lang': '🌐 LANGUE',
+    'menu.build': 'VERSION {v}',
+    'toast.flat': 'CARTE PLANE',
+    'toast.globe': 'GLOBE 3D',
+
+    'install.title': '📲 Installer Global Recall',
+    'install.sub': 'Joue hors ligne · Sans navigateur · Raccourci sur l\'écran d\'accueil',
+    'install.ios': 'Touche Partager → Sur l\'écran d\'accueil pour jouer hors ligne',
+    'install.desktop': 'Menu du navigateur → Installer l\'appli — joue hors ligne, sans navigateur',
+    'install.yes': 'INSTALLER',
+    'install.no': 'PLUS TARD',
+    'install.already': 'DÉJÀ INSTALLÉE!',
+    'install.useMenu': 'MENU DU NAVIGATEUR → SUR L\'ÉCRAN D\'ACCUEIL',
+    'install.done': 'INSTALLÉE! ✓',
+
+    'badge.sprint': '⏱ SPRINT',
+    'badge.kids': '🎮 FACILE',
+    'badge.pin': '📍 ÉPINGLES',
+    'badge.daily': '📅 DÉFI',
+
+    'id.hint': '💡 INDICE',
+    'id.skip': 'PASSER ▸',
+    'id.capital': 'CAPITALE : {cap}',
+    'id.starts': 'COMMENCE PAR {l} · {n} LETTRES',
+    'id.itWas': 'C\'ÉTAIT : {name}',
+    'id.capLine': 'capitale · {cap}',
+    'id.alreadyNamed': 'DÉJÀ NOMMÉ : {name}',
+    'hud.left': '{n} restants',
+    'hud.pts': '{n} PTS',
+    'input.placeholder': 'Tape un pays, puis Entrée ↵',
+
+    'pin.hintStatic': 'TOUCHE LA CARTE · ZOOME AU BESOIN',
+    'pin.hint': 'TOUCHE LA CARTE · ZOOME',
+    'pin.postcardAfter': '✉ LA CARTE POSTALE S\'OUVRE APRÈS LE #10',
+    'pin.place': 'TOUCHE POUR PLACER · MAINTIENS POUR CONFIRMER',
+    'pin.lock': '📍 CONFIRMER',
+    'pin.where': 'TROUVE',
+    'pin.q': '{name}',
+    'pin.rule': '🎯 50 POUR LE BON PAYS · JUSQU\'À 50 DE PLUS PRÈS DE SA CAPITALE',
+    'pin.dailyTag': 'DÉFI #{n} · ',
+    'pin.nearMiss': ' · PRESQUE',
+    'pin.missed': ' · RATÉ',
+    'pin.from': 'À {km} DE {cap}',
+    'pin.perKm': ' · 1 POINT PAR 20 KM',
+    'pin.off': '{km} À CÔTÉ',
+    'pin.thats': 'ICI : {place}',
+    'pin.water': 'EN PLEINE MER',
+    'pin.results': 'VOIR LES RÉSULTATS ▸',
+    'pin.next': 'SUIVANT ▸',
+    'pin.shareTitle': 'Global Recall · Épingles',
+    'toast.resultCopied': 'RÉSULTAT COPIÉ!',
+    'toast.copyFailed': 'ÉCHEC DE LA COPIE',
+    'toast.linkCopied': 'LIEN COPIÉ!',
+
+    'home.orElse': 'OU JOUE À AUTRE CHOSE',
+    'home.practice': '<b>🎓 PRATIQUE</b><span>Des parties faciles, sans pression</span>',
+    'home.bigTitle': '🏔️ LA TOTALE',
+    'home.replay': '<b>↻ REJOUER</b><span>Seul le 1er essai compte</span>',
+    'home.bigNew': 'Nomme les {n} pays',
+    'home.bigSoFar': '{a} / {n} jusqu\'ici',
+    'home.bigBest': 'Les {n} pays · record {b}',
+    'home.doneDay': '📍 DÉFI · FAIT ✓',
+    'home.doneDayN': '📍 DÉFI #{n} · FAIT ✓',
+    'home.next': 'PROCHAIN : {t}',
+    'home.nextBlank': 'PROCHAIN : —',
+    'home.hm': '{h} H {m}',
+    'home.m': '{m} MIN',
+    'home.days': { one: '🔥 {n} JOUR', other: '🔥 {n} JOURS' },
+    'home.postcard': '✉ CARTE POSTALE {whose} · OUVRE-LA',
+    'home.worldToday': '🌍 MONDE · AUJOURD\'HUI',
+    'home.boardToday': '👥 {name} · AUJOURD\'HUI',
+    'home.played': '{n} JOUEURS',
+    'home.topScore': 'MEILLEUR SCORE {s}',
+    'home.beFirst': 'SOIS LE PREMIER AUJOURD\'HUI',
+    'home.rankOf': '{o} SUR {n} · TOUCHE POUR TOUS LES CLASSEMENTS',
+    'home.pitch': '👥 UN ESSAI, TOUS TES CLASSEMENTS D\'AMIS · TOUCHE POUR EN CRÉER UN',
+
+    'practice.title': '🎓 PRATIQUE · CHOISIS',
+    'practice.startHere': 'COMMENCE ICI',
+    'practice.easy': 'MODE FACILE',
+    'practice.easyStat': '10 MANCHES · CHOIX MULTIPLES',
+    'practice.asMany': 'AUTANT QUE TU VEUX',
+    'practice.pin': 'ÉPINGLES',
+    'practice.pinStat': '10 ÉPINGLES AU HASARD · VISE LA CAPITALE',
+    'practice.pinBest': 'RECORD : {b} · 10 ÉPINGLES AU HASARD',
+    'practice.speed': 'CONTRE LA MONTRE',
+    'practice.sprint': 'SPRINT · 1 MIN',
+    'practice.sprintNone': 'RECORD : — PAYS',
+    'practice.sprintBest': 'RECORD : {n} PAYS',
+
+    'kids.round': 'MANCHE {r} / {n}  ·  SCORE : {s}',
+    'kids.roundStatic': 'MANCHE 1 / 10',
+
+    'end.conquered': 'MONDE CONQUIS!',
+    'end.named': 'PAYS NOMMÉS',
+    'end.points': 'POINTS',
+    'end.time': 'TEMPS',
+    'end.pb': 'NOUVEAU RECORD PERSONNEL!',
+    'end.pbPrev': 'NOUVEAU RECORD PERSONNEL! Précédent : {n} pays',
+    'end.rate': 'COMMENT AS-TU TROUVÉ LE DÉFI DU JOUR?',
+    'end.rateBad': 'Pas bon',
+    'end.rateOk': 'Correct',
+    'end.rateGood': 'Bon',
+    'end.thanks': 'MERCI, C\'EST NOTÉ.',
+    'end.review': '◎ REVOIR LES ERREURS',
+    'end.reviewN': '◎ REVOIR LES ERREURS ({n})',
+    'end.again': 'REJOUER',
+    'end.openPostcard': '✉ OUVRIR LA CARTE POSTALE',
+    'end.openPostcardOf': '✉ OUVRIR LA CARTE {whose}',
+    'end.shareCard': '📸 PARTAGER L\'IMAGE',
+    'end.menu': '↩ MENU',
+    'end.boards': '👥 CLASSEMENTS D\'AMIS',
+    'end.shareResult': 'PARTAGER LE RÉSULTAT',
+    'end.timesUp': 'TEMPS ÉCOULÉ!',
+    'end.sprintRecord': 'NOUVEAU RECORD AU SPRINT!',
+    'end.sprintBest': 'RECORD : {n} PAYS',
+    'end.perfect': 'SANS FAUTE!',
+    'end.kidsScore': '{a}/{n} BONNES RÉPONSES!',
+    'end.dailyDone': 'DÉFI #{n} TERMINÉ!',
+    'end.streakBest': { one: '🔥 {n} JOUR DE SUITE — NOUVEAU RECORD!', other: '🔥 {n} JOURS DE SUITE — NOUVEAU RECORD!' },
+    'end.streak': { one: '🔥 {n} JOUR DE SUITE!', other: '🔥 {n} JOURS DE SUITE!' },
+    'end.firstDaily': 'PREMIER DÉFI TERMINÉ!',
+    'end.shareFootsteps': '📷 PARTAGE TES TRACES',
+    'end.replayNoCount': '↻ REJOUER · NE COMPTE PAS',
+    'end.worldClass': 'CALIBRE MONDIAL!',
+    'end.sharpEye': 'BON ŒIL!',
+    'end.nPoints': '{n} POINTS',
+    'end.newBestPrev': 'NOUVEAU RECORD! Précédent : {p}',
+    'end.newBest': 'NOUVEAU RECORD!',
+    'end.best': 'RECORD : {p}',
+    'end.snapshots': '📷 TES 10 PHOTOS',
+
+    'review.capital': ' · CAPITALE : {cap}',
+    'review.done': '✓ TERMINÉ',
+    'review.next': 'SUIVANT ▸',
+
+    'boards.title': '👥 CLASSEMENTS D\'AMIS',
+    'boards.sub': 'UN DÉFI PAR JOUR · CLASSÉ DANS CHACUN DE TES CLASSEMENTS',
+    'boards.today': 'AUJOURD\'HUI',
+    'boards.yesterday': 'HIER',
+    'boards.yourName': 'TON NOM DANS LES CLASSEMENTS',
+    'boards.ok': 'OK',
+    'boards.cancel': 'ANNULER',
+    'boards.new': '＋ NOUVEAU CLASSEMENT',
+    'boards.joinCode': 'REJOINDRE AVEC UN CODE',
+    'boards.back': '↩ RETOUR',
+    'boards.world': '🌍 Monde',
+    'boards.worldCaps': '🌍 MONDE',
+    'boards.worldName': 'Monde',
+    'boards.rankOf': '{o} sur {n}',
+    'boards.firstCounts': 'TON PREMIER ESSAI DU JOUR COMPTE · {s}',
+    'boards.offlineLater': 'HORS LIGNE? ENVOI LA PROCHAINE FOIS',
+    'boards.oneRun': 'UN ESSAI · CLASSÉ DANS LES {n} CLASSEMENTS',
+    'boards.pitchTitle': '👥 JOUE UNE FOIS, SOIS CLASSÉ PARTOUT',
+    'boards.pitchBody': 'CRÉE UN CLASSEMENT POUR TA FAMILLE OU TES AMIS. CE SCORE S\'Y AJOUTE AUSSI, COMME DANS CHAQUE CLASSEMENT QUE TU REJOINS. SANS INSCRIPTION.',
+    'boards.start': '＋ CRÉER UN CLASSEMENT',
+    'boards.notFound': 'CLASSEMENT INTROUVABLE',
+    'boards.offline': 'HORS LIGNE',
+    'boards.played': '{n} JOUEURS',
+    'boards.you': 'TOI',
+    'boards.nobodyToday': 'PERSONNE N\'A ENCORE JOUÉ AUJOURD\'HUI',
+    'boards.nobodyYesterday': 'PERSONNE N\'A JOUÉ HIER',
+    'boards.code': 'CODE {id}',
+    'boards.invite': 'INVITER',
+    'boards.leave': 'QUITTER',
+    'boards.sure': 'SÛR?',
+    'boards.dailyTag': 'DÉFI #{n} · ',
+    'boards.youScore': 'TOI : {s} EN {t}',
+    'boards.playToPost': 'JOUE LE DÉFI DU JOUR POUR AFFICHER UN SCORE',
+    'boards.didntPlay': 'TU N\'AS PAS JOUÉ',
+    'boards.playingAs': 'TU JOUES SOUS LE NOM {name} · ',
+    'boards.change': 'CHANGER',
+    'boards.worldAs': 'AU CLASSEMENT MONDIAL, TU ES {name} · ',
+    'boards.pickName': 'CHOISIS UN NOM',
+    'boards.loading': 'CHARGEMENT…',
+    'boards.emptyPitch': 'CRÉE UN CLASSEMENT POUR TA FAMILLE, TON BUREAU, TON GROUPE DE DISCUSSION.<br>TOUT LE MONDE JOUE LES MÊMES 10 PAYS CHAQUE JOUR.<br>TON SCORE COMPTE DANS CHACUN DE TES CLASSEMENTS.',
+    'boards.formNew': 'NOUVEAU CLASSEMENT',
+    'boards.formNewLabel': 'NOM DU CLASSEMENT (P. EX. FAMILLE CHEUNG)',
+    'boards.formCreate': 'CRÉER',
+    'boards.formJoinNamed': 'REJOINDRE « {name} »?',
+    'boards.formJoin': 'REJOINDRE UN CLASSEMENT',
+    'boards.formCode': 'CODE DU CLASSEMENT',
+    'boards.formJoinBtn': 'REJOINDRE',
+    'boards.formName': 'TON NOM',
+    'boards.formSave': 'ENREGISTRER',
+    'boards.needName': 'CHOISIS UN NOM QUE TES AMIS RECONNAÎTRONT',
+    'boards.needBoardName': 'DONNE UN NOM AU CLASSEMENT',
+    'boards.createFailed': 'IMPOSSIBLE DE CRÉER LE CLASSEMENT',
+    'boards.offlineRetry': 'HORS LIGNE · RÉESSAIE',
+    'boards.badCode': 'CE CODE SEMBLE ERRONÉ',
+    'boards.already': 'TU ES DÉJÀ DANS CE CLASSEMENT',
+    'boards.max': '12 CLASSEMENTS MAX · QUITTES-EN UN D\'ABORD',
+    'boards.noSuch': 'AUCUN CLASSEMENT AVEC CE CODE',
+    'boards.joined': 'TU AS REJOINT {name}',
+    'boards.left': 'TU AS QUITTÉ {name}',
+    'boards.inviteText': 'Rejoins mon classement Global Recall « {name} ». Les mêmes 10 pays pour tout le monde chaque jour : on verra qui gagne.',
+    'boards.inviteCopied': 'LIEN D\'INVITATION COPIÉ!',
+    'boards.codeToast': 'CODE : {id}',
+    'boards.expired': 'CE LIEN D\'INVITATION A EXPIRÉ',
+    'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
+
+    'toast.resumed': 'REPRISE · {a}/{n} · ☰ RECOMMENCER POUR REPARTIR À ZÉRO',
+    'toast.saved': 'PROGRESSION ENREGISTRÉE · {a}/{n} · REPRENDS QUAND TU VEUX',
+
+    'card.of': 'SUR {n} {unit}',
+    'card.countries': 'PAYS',
+    'card.points': 'POINTS',
+    'card.failed': 'ÉCHEC DE L\'IMAGE',
+    'card.shareText': '{c}/{t} à Global Recall ({m}) · {time}',
+    'card.copied': 'IMAGE COPIÉE!',
+    'card.downloaded': 'IMAGE TÉLÉCHARGÉE!',
+    'mode.name-all': 'La Totale',
+    'mode.sprint': 'Sprint · 1 min',
+    'mode.kids': 'Mode facile',
+    'mode.pin': 'Épingles',
+
+    'fs.bullseye': 'dans le mille',
+    'fs.km': '{n} km',
+    'fs.off': 'à {km}',
+    'fs.months': 'JANV.,FÉVR.,MARS,AVR.,MAI,JUIN,JUIL.,AOÛT,SEPT.,OCT.,NOV.,DÉC.',
+    'fs.date': '{d} {m} {y}',
+    'fs.cardDaily': '📍 DÉFI #{n} · {date}',
+    'fs.line1': 'Dix endroits visités aujourd\'hui.',
+    'fs.line2': 'Sauras-tu suivre mes traces?',
+    'fs.develop': 'Les photos se révèlent quand tu as joué. 📷',
+    'fs.shareText': 'Dix endroits visités aujourd\'hui. Sauras-tu suivre mes traces?\nGlobal Recall, défi #{n} · {s} / {max}{streak}',
+    'fs.friend': 'UN AMI',
+    'fs.them': 'Ami',
+    'fs.themCaps': 'AMI',
+    'fs.you': 'TOI',
+    'fs.whose': 'DE {name}',
+    'fs.whoseAnon': 'DE TON AMI',
+    'fs.sentYou': '✉ {who} T\'A ENVOYÉ LE DÉFI DU JOUR',
+    'fs.snapshots': '10 PHOTOS {whose}',
+    'pc.tag': '📍 DÉFI #{n} · {state}',
+    'pc.done': 'TERMINÉ ✓',
+    'pc.midnight': 'OUVERTE À MINUIT',
+    'pc.you': 'TOI {s}',
+    'pc.from': '✉ DE {who} · MAINTENANT OUVERTE',
+    'pc.greet': 'Bons baisers',
+    'pc.whereFrom': 'à {km} de {cap}',
+    'pc.rightOn': 'pile sur {cap}',
+    'pc.best': 'Ma meilleure épingle aujourd\'hui : {w}.',
+    'pc.beat': ' Tu m\'as battu : {w}. 😤',
+    'pc.matched': ' Égalité : {w}. 🤝',
+    'pc.were': ' Toi, tu étais {w}. 😏',
+    'pc.didYouKnow': ' Savais-tu où c\'était?',
+    'pc.sendBack': '✉ RENVOIE LES TIENNES',
+    'pc.playDaily': '▶ JOUER LE DÉFI DU JOUR',
+    'pc.back': '↩ RETOUR',
+  },
+};
+// ── end i18n mirror
+
+// French spellings ride along as aliases, so the matcher and autocomplete
+// take either language whichever one is showing. Display goes through cn().
 const countries = RAW.map(([canonical, aliases]) => ({
-  canonical, aliases, named: false, feat: null
+  canonical, aliases: [...aliases, ...frAliases(canonical)], named: false, feat: null
 }));
 const TOTAL = countries.length;
 
@@ -1863,7 +2744,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v81';
+const BUILD_VERSION = 'v82';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -1946,6 +2827,7 @@ const Storage = (function() {
     myScores:         'gr_my_scores',
     nameAllSave:      'gr_nameall_save',
     boards:           'gr_boards',
+    lang:             'gr_lang',
   };
   const MIGRATIONS = {
     1: (_s) => { /* v1 is the initial stamped schema — no-op */ },
@@ -2067,6 +2949,8 @@ const Storage = (function() {
       return v === 'true';
     },
     saveLiteMode: (on) => localStorage.setItem(K.liteMode, on ? 'true' : 'false'),
+    getLang: () => localStorage.getItem(K.lang),
+    saveLang: (lang) => localStorage.setItem(K.lang, lang),
     getInstallDismissedAt: () => readInt(K.installDismissed),
     snoozeInstall:    (nowMs = Date.now()) => localStorage.setItem(K.installDismissed, String(nowMs)),
     clearInstallSnooze: () => localStorage.removeItem(K.installDismissed),
@@ -2184,6 +3068,60 @@ const Storage = (function() {
 })();
 
 // ═══════════════════════════════════════════════════════════════
+// LANGUAGE — Canadian English and French (tables in the i18n mirror above)
+// ═══════════════════════════════════════════════════════════════
+// The browser's language until the player picks one in ☰, then their pick.
+let LANG = pickLang(Storage.getLang(), navigator.languages || [navigator.language]);
+const T = (key, vars) => translate(LANG, key, vars);
+// Display names. Anything stored, posted or seeded keeps using c.canonical.
+const cn = (c) => countryName(LANG, c.canonical);
+const capOf = (c) => { const cap = CAPITALS[c.canonical]; return cap ? capitalName(LANG, c.canonical, cap.name) : ''; };
+const fmtN = (n) => Number(n).toLocaleString(LOCALES[LANG]);
+const ordinal2 = (n) => ordinalIn(LANG, n);
+
+// Static copy carries data-i18n (text), data-i18n-html, data-i18n-ph
+// (placeholder), data-i18n-title and data-i18n-aria. Runs once at startup
+// and again on every language switch.
+function applyStaticI18n() {
+  document.documentElement.lang = LOCALES[LANG];
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = T(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', T(el.dataset.i18nAria)); });
+  document.querySelectorAll('.menu-lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+}
+applyStaticI18n();
+
+// From the ☰ menu. Everything idle re-renders in the new language at once;
+// in the middle of a run the next question picks it up, and the current
+// Pin Drop question is redrawn if it hasn't been answered yet.
+function setLang(lang) {
+  if (!LANGS.includes(lang)) return;
+  toggleMenu();
+  if (lang === LANG) return;
+  LANG = lang;
+  Storage.saveLang(lang);
+  applyStaticI18n();
+  refreshRenderModeLabel();
+  strictUpdateActionLabel();
+  setInstallText(installTextKind);
+  const badgeKey = homeLive || isDailyRun() ? 'badge.daily' : MODE_BADGES[currentMode];
+  const badge = document.getElementById('mode-badge');
+  if (badgeKey && badge.style.display !== 'none') badge.textContent = T(badgeKey);
+  if (homeLive || document.getElementById('start-menu').style.display !== 'none') {
+    const practice = document.getElementById('practice-sheet').style.display !== 'none';
+    showStartMenu();
+    if (practice) openPractice();
+  } else if (currentMode === 'pin' && isRunning && pinTarget && !pinRevealed) {
+    pinRenderQuestion();
+  }
+  if (document.getElementById('boards-screen').style.display !== 'none') renderBoards();
+  updateStartMenuStats();
+  updateHUD();
+}
+
+// ═══════════════════════════════════════════════════════════════
 // MODE HELPERS
 // ═══════════════════════════════════════════════════════════════
 // Mirror of src/core.js seededShuffle — kept inline so the game runs without a build step.
@@ -2217,11 +3155,11 @@ function getDailyCountries() {
 
 // Shared: update all UI to reflect the chosen mode. Does NOT start the game.
 // Used by the home page's doors and Practice tiles (launchMode).
-const MODE_BADGES = {
-  sprint:    '⏱ SPRINT',
-  kids:      '🎮 EASY',
+const MODE_BADGES = {   // string keys, see T()
+  sprint:    'badge.sprint',
+  kids:      'badge.kids',
   'name-all': null,
-  pin:       '📍 PIN',
+  pin:       'badge.pin',
 };
 function applyMode(mode) {
   currentMode = mode;
@@ -2229,7 +3167,7 @@ function applyMode(mode) {
   setHomeLive(false);
   const badge = document.getElementById('mode-badge');
   const label = MODE_BADGES[mode];
-  if (label) { badge.textContent = label; badge.style.display = ''; }
+  if (label) { badge.textContent = T(label); badge.style.display = ''; }
   else       { badge.style.display = 'none'; }
   document.getElementById('timer-display').classList.remove('danger');
   const isKids       = mode === 'kids';
@@ -3236,7 +4174,7 @@ function addChip(name, fresh = true) {
   const strip = document.getElementById('chip-strip');
   const chip = document.createElement('div');
   chip.className = 'chip' + (fresh ? ' fresh' : '');
-  chip.textContent = name.toUpperCase();
+  chip.textContent = countryName(LANG, name).toUpperCase();
   strip.prepend(chip);
   if (fresh) setTimeout(() => chip.classList.remove('fresh'), 300);
   const chips = strip.querySelectorAll('.chip');
@@ -3249,7 +4187,7 @@ function updateHUD() {
     document.getElementById('timer-display').textContent = fmt(elapsed);
     const sd = document.getElementById('score-display');
     const streak = homeLive ? homeStreak() : 0;
-    sd.textContent = homeLive ? `🔥 ${streak}` : `${pinTotal} PTS`;
+    sd.textContent = homeLive ? `🔥 ${streak}` : T('hud.pts', { n: pinTotal });
     sd.style.visibility = homeLive && !streak ? 'hidden' : '';
     return;
   }
@@ -3270,7 +4208,7 @@ function updateHUD() {
     return;
   }
   document.getElementById('score-display').textContent = `${count} / ${modeTotal}`;
-  document.getElementById('remaining-badge').textContent = `${remaining} left`;
+  document.getElementById('remaining-badge').textContent = T('hud.left', { n: remaining });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3344,7 +4282,7 @@ function startGame() {
   }
 
   updateHUD();
-  if (resumed) toast(`RESUMED · ${resumed}/${TOTAL} · ☰ RESTART FOR A FRESH RUN`);
+  if (resumed) toast(T('toast.resumed', { a: resumed, n: TOTAL }));
   if (currentMode !== 'kids' && currentMode !== 'pin') document.getElementById('cinput').focus();
 
   cancelAnimationFrame(animRaf);
@@ -3385,36 +4323,36 @@ function endGame() {
   document.getElementById('review-misses-btn').style.display = 'none';
   document.getElementById('end-postcard-btn').style.display = 'none';
   document.getElementById('share-card-btn').style.display = '';
-  shareDailyBtn.textContent = 'SHARE RESULT';
+  shareDailyBtn.textContent = T('end.shareResult');
   shareDailyBtn.className = 'end-btn secondary';
   // The Daily lifts its share up under the score (below); everything else
   // keeps it in the button row.
   document.querySelector('#end-screen .end-btns').appendChild(shareDailyBtn);
   const againBtn = document.getElementById('end-again-btn');
-  againBtn.textContent = 'PLAY AGAIN';
+  againBtn.textContent = T('end.again');
   againBtn.className = 'end-btn primary';
 
   let headline, countText, timeText;
   document.getElementById('end-count-label').textContent =
-    currentMode === 'pin' ? 'POINTS' : 'COUNTRIES NAMED';
+    T(currentMode === 'pin' ? 'end.points' : 'end.named');
 
   if (currentMode === 'sprint') {
     const elapsed = 60;
     const { isNewPB, prev } = Storage.saveSprintResult(count);
-    headline = "TIME'S UP!";
+    headline = T('end.timesUp');
     countText = `${count}/${TOTAL}`;
     timeText = '1:00';
     if (isNewPB) {
-      pb.style.display = ''; pb.textContent = 'NEW SPRINT RECORD!';
+      pb.style.display = ''; pb.textContent = T('end.sprintRecord');
     } else if (prev > 0) {
-      pb.style.display = ''; pb.textContent = `BEST: ${prev} COUNTRIES`;
+      pb.style.display = ''; pb.textContent = T('end.sprintBest', { n: prev });
       pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
     } else pb.style.display = 'none';
     shareDailyBtn.style.display = 'none';
 
   } else if (currentMode === 'kids') {
     const elapsed = (Date.now() - sessionStart) / 1000;
-    headline = kidsCorrect === KIDS_ROUNDS ? 'PERFECT SCORE!' : `${kidsCorrect}/${KIDS_ROUNDS} CORRECT!`;
+    headline = kidsCorrect === KIDS_ROUNDS ? T('end.perfect') : T('end.kidsScore', { a: kidsCorrect, n: KIDS_ROUNDS });
     countText = `${kidsCorrect}/${KIDS_ROUNDS}`;
     timeText = fmt(elapsed);
     pb.style.display = 'none';
@@ -3425,16 +4363,16 @@ function endGame() {
     const max = pinQueue.length * PIN_MAX;
     const num = dailyStartNum;
     const dailyData = Storage.saveDailyResult(pinTotal, max);
-    headline = `DAILY #${num} DONE!`;
+    headline = T('end.dailyDone', { n: num });
     countText = `${pinTotal}/${max}`;
     timeText = fmt(elapsed);
     pb.style.display = '';
     pb.style.background = 'var(--blue)'; pb.style.color = '#fff';
     pb.textContent = dailyData.isNewBest
-      ? `🔥 ${dailyData.streak} DAY STREAK — NEW BEST!`
+      ? T('end.streakBest', { n: dailyData.streak })
       : dailyData.streak > 1
-        ? `🔥 ${dailyData.streak} DAY STREAK!`
-        : 'FIRST DAILY DONE!';
+        ? T('end.streak', { n: dailyData.streak })
+        : T('end.firstDaily');
     shareDailyBtn.style.display = '';
     // The Daily's share is the footsteps card: ten undeveloped snapshots.
     lastDailyRun = {
@@ -3442,20 +4380,20 @@ function endGame() {
       streak: dailyData.streak || 0, name: fsCleanName(Storage.getBoards().name),
     };
     fsPrepareCard(lastDailyRun);
-    shareDailyBtn.textContent = '📷 SHARE YOUR FOOTSTEPS';
+    shareDailyBtn.textContent = T('end.shareFootsteps');
     shareDailyBtn.className = 'end-btn share';
     shareDailyBtn.onclick = shareFootsteps;
     // Sharing is the Daily's next step, so it sits right under the score.
     // Replaying is allowed but doesn't touch the boards, so it says so.
     document.getElementById('end-share-slot').appendChild(shareDailyBtn);
-    againBtn.textContent = "↻ REPLAY · WON'T COUNT";
+    againBtn.textContent = T('end.replayNoCount');
     againBtn.className = 'end-btn secondary';
     document.getElementById('share-card-btn').style.display = 'none';
     renderRecap(pinOutcomes);
     renderFootstepsRecap(pinOutcomes);
     if (fsIncoming && fsIncoming.day === num) {
       const pcBtn = document.getElementById('end-postcard-btn');
-      pcBtn.textContent = `✉ OPEN ${fsWhose(fsIncoming)} POSTCARD`;
+      pcBtn.textContent = T('end.openPostcardOf', { whose: fsWhose(fsIncoming) });
       pcBtn.style.display = '';
       setTimeout(() => { if (document.getElementById('end-screen').style.display !== 'none') openPostcard(); }, 1400);
     }
@@ -3469,16 +4407,16 @@ function endGame() {
     const max = pinQueue.length * PIN_MAX;
     const { isPB, prev: prevRaw } = Storage.savePinDropRun(pinTotal);
     const prev = pinBestText(prevRaw);
-    headline = pinTotal >= max * 0.9 ? 'WORLD-CLASS!'
-      : pinTotal >= max * 0.7 ? 'SHARP EYE!'
-      : `${pinTotal.toLocaleString()} POINTS`;
+    headline = pinTotal >= max * 0.9 ? T('end.worldClass')
+      : pinTotal >= max * 0.7 ? T('end.sharpEye')
+      : T('end.nPoints', { n: fmtN(pinTotal) });
     countText = `${pinTotal}/${max}`;
     timeText = fmt(elapsed);
     if (isPB) {
       pb.style.display = '';
-      pb.textContent = prev ? `NEW BEST! Previous: ${prev}` : 'NEW BEST!';
+      pb.textContent = prev ? T('end.newBestPrev', { p: prev }) : T('end.newBest');
     } else if (prev) {
-      pb.style.display = ''; pb.textContent = `BEST: ${prev}`;
+      pb.style.display = ''; pb.textContent = T('end.best', { p: prev });
       pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
     } else pb.style.display = 'none';
     shareDailyBtn.style.display = '';
@@ -3489,12 +4427,12 @@ function endGame() {
     const elapsed = (Date.now() - sessionStart) / 1000;
     Storage.clearNameAllSave();
     const { isPB, prev } = Storage.saveNameAllRun(count, elapsed);
-    headline = count === TOTAL ? 'WORLD CONQUERED!' : `${count} / ${TOTAL}`;
+    headline = count === TOTAL ? T('end.conquered') : `${count} / ${TOTAL}`;
     countText = `${count}/${TOTAL}`;
     timeText = fmt(elapsed);
     if (isPB && count > 0) {
       pb.style.display = '';
-      pb.textContent = prev > 0 ? `NEW PERSONAL BEST! Previous: ${prev} countries` : 'NEW PERSONAL BEST!';
+      pb.textContent = prev > 0 ? T('end.pbPrev', { n: prev }) : T('end.pb');
     } else pb.style.display = 'none';
     shareDailyBtn.style.display = 'none';
   }
@@ -3536,15 +4474,15 @@ function renderRecap(outcomes) {
     const row = document.createElement('div');
     row.className = `recap-row ${o.result}`;
     row.textContent = o.score != null
-      ? `${PIN_BAND_EMOJI[o.result]} ${o.c.canonical.toUpperCase()} · ${o.score}`
-      : `${icon[o.result]} ${o.c.canonical.toUpperCase()}`;
+      ? `${PIN_BAND_EMOJI[o.result]} ${cn(o.c).toUpperCase()} · ${o.score}`
+      : `${icon[o.result]} ${cn(o.c).toUpperCase()}`;
     box.appendChild(row);
   });
   box.style.display = outcomes.length ? 'grid' : 'none';
   const missed = outcomes.filter(isReviewable);
   const btn = document.getElementById('review-misses-btn');
   btn.style.display = missed.length ? '' : 'none';
-  btn.textContent = `◎ REVIEW MISSES (${missed.length})`;
+  btn.textContent = T('end.reviewN', { n: missed.length });
 }
 
 let reviewQueue = [];
@@ -3569,11 +4507,11 @@ function reviewNext() {
   const c = reviewQueue[reviewIdx].c;
   const cap = CAPITALS[c.canonical];
   // Bar text first — it must be right even if a map call below hiccups.
-  document.getElementById('review-name').textContent = c.canonical.toUpperCase();
+  document.getElementById('review-name').textContent = cn(c).toUpperCase();
   document.getElementById('review-sub').textContent =
-    `${reviewIdx + 1} / ${reviewQueue.length}` + (cap ? ` · CAPITAL: ${cap.name.toUpperCase()}` : '');
+    `${reviewIdx + 1} / ${reviewQueue.length}` + (cap ? T('review.capital', { cap: capOf(c).toUpperCase() }) : '');
   document.getElementById('review-next-btn').textContent =
-    reviewIdx === reviewQueue.length - 1 ? '✓ DONE' : 'NEXT ▸';
+    T(reviewIdx === reviewQueue.length - 1 ? 'review.done' : 'review.next');
   const admin = c.feat.properties && c.feat.properties.ADMIN;
   // Amber target paint steals the previous country's feature-state, so
   // repaint the one we just left back to green AFTER switching.
@@ -3583,7 +4521,7 @@ function reviewNext() {
     if (pa) mapAdapter.markNamed(pa);
   }
   maybeMarkMicrostate(c.feat);
-  if (cap) mapAdapter.showCapitalPin(cap.lat, cap.lng, cap.name);
+  if (cap) mapAdapter.showCapitalPin(cap.lat, cap.lng, capOf(c));
   else mapAdapter.clearCapitalPin();
   flyToFeature(c.feat);
 }
@@ -3722,7 +4660,7 @@ function showDailyRating(day, score, total) {
   const box = document.getElementById('daily-rating');
   pendingRating = { day, score, total };
   const rated = ratedDailyDay === day;
-  document.getElementById('rating-q').textContent = rated ? 'THANKS. NOTED.' : "HOW WAS TODAY'S DAILY?";
+  document.getElementById('rating-q').textContent = T(rated ? 'end.thanks' : 'end.rate');
   document.getElementById('rating-btns').style.display = rated ? 'none' : 'flex';
   box.style.display = rated ? 'none' : 'flex';
 }
@@ -3737,7 +4675,7 @@ function rateDaily(rating) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ day, rating, score, total }),
   }).catch(() => {});
-  document.getElementById('rating-q').textContent = 'THANKS. NOTED.';
+  document.getElementById('rating-q').textContent = T('end.thanks');
   document.getElementById('rating-btns').style.display = 'none';
 }
 
@@ -3822,23 +4760,23 @@ function renderEndBoards(key, fresh) {
   const post = Storage.getDailyPost(key);
   if (!post) { box.style.display = 'none'; return; }
   const st = Storage.getBoards();
-  const rows = [{ id: BOARD_WORLD, name: '🌍 World' }, ...st.list];
+  const rows = [{ id: BOARD_WORLD, name: T('boards.world') }, ...st.list];
   let html = rows.map(b => {
     const s = post.sent[b.id];
-    const right = s ? `${ordinal(s.rank)} of ${s.of.toLocaleString()}` : (boardsSending ? '…' : '—');
+    const right = s ? T('boards.rankOf', { o: ordinal2(s.rank), n: fmtN(s.of) }) : (boardsSending ? '…' : '—');
     return `<div class="end-board-row"><span>${esc(b.name)}</span><b>${right}</b></div>`;
   }).join('');
   const notes = [];
-  if (!fresh) notes.push(`YOUR FIRST RUN TODAY COUNTS · ${boardScoreText(post.score, post.total)}`);
-  if (boardsLastSendFailed && rows.some(b => !post.sent[b.id])) notes.push('OFFLINE? WILL POST NEXT TIME');
-  if (st.list.length > 1) notes.push(`ONE RUN · RANKED ON ALL ${st.list.length + 1} BOARDS`);
+  if (!fresh) notes.push(T('boards.firstCounts', { s: boardScoreText(post.score, post.total) }));
+  if (boardsLastSendFailed && rows.some(b => !post.sent[b.id])) notes.push(T('boards.offlineLater'));
+  if (st.list.length > 1) notes.push(T('boards.oneRun', { n: st.list.length + 1 }));
   if (notes.length) html += notes.map(n => `<div class="end-board-note">${n}</div>`).join('');
   if (!st.list.length) {
     html += `<div class="end-board-pitch">
-      <b>👥 PLAY ONCE, RANK EVERYWHERE</b>
-      <span>START A BOARD FOR FAMILY OR FRIENDS. THIS SCORE LANDS ON IT TOO, AND ON EVERY BOARD YOU JOIN. NO SIGN-UP.</span>
-      <button class="board-btn go" onclick="boardsStartFromEnd('create')">＋ START A BOARD</button>
-      <button class="board-btn" onclick="boardsStartFromEnd('join')">JOIN WITH CODE</button>
+      <b>${T('boards.pitchTitle')}</b>
+      <span>${T('boards.pitchBody')}</span>
+      <button class="board-btn go" onclick="boardsStartFromEnd('create')">${T('boards.start')}</button>
+      <button class="board-btn" onclick="boardsStartFromEnd('join')">${T('boards.joinCode')}</button>
     </div>`;
   }
   box.innerHTML = html;
@@ -3898,16 +4836,16 @@ async function fetchBoard(id, member, day) {
 function boardCardHtml(b, data, post, day) {
   const isWorld = b.id === BOARD_WORLD;
   let rank;
-  if (data.error) rank = `<span class="board-rank muted">${data.error === 'gone' ? 'BOARD NOT FOUND' : 'OFFLINE'}</span>`;
-  else if (data.rank) rank = `<span class="board-rank">${ordinal(data.rank)} of ${data.of.toLocaleString()}</span>`;
-  else rank = `<span class="board-rank muted">${data.of ? `${data.of.toLocaleString()} PLAYED` : ''}</span>`;
+  if (data.error) rank = `<span class="board-rank muted">${T(data.error === 'gone' ? 'boards.notFound' : 'boards.offline')}</span>`;
+  else if (data.rank) rank = `<span class="board-rank">${T('boards.rankOf', { o: ordinal2(data.rank), n: fmtN(data.of) })}</span>`;
+  else rank = `<span class="board-rank muted">${data.of ? T('boards.played', { n: fmtN(data.of) }) : ''}</span>`;
 
   let rows = '';
   if (!data.error) {
     const shown = isWorld ? data.entries.slice(0, 10) : data.entries;
     const row = (e) => `<div class="board-row${e.me ? ' lb-row-mine' : ''}">
         <div class="lb-rank">#${e.rank}</div>
-        <div class="lb-initials">${esc(e.name)}${e.me ? '<span class="lb-you">YOU</span>' : ''}</div>
+        <div class="lb-initials">${esc(e.name)}${e.me ? `<span class="lb-you">${T('boards.you')}</span>` : ''}</div>
         <div class="lb-score">${boardScoreText(e.score, e.total)}</div>
         <div class="lb-date">${e.ms != null ? fmt(e.ms / 1000) : ''}</div>
       </div>`;
@@ -3920,18 +4858,16 @@ function boardCardHtml(b, data, post, day) {
       });
     }
     if (!shown.length) {
-      rows = `<div class="board-empty">${boardsDayOffset === 0
-        ? 'NOBODY HAS PLAYED TODAY YET'
-        : 'NOBODY PLAYED YESTERDAY'}</div>`;
+      rows = `<div class="board-empty">${T(boardsDayOffset === 0 ? 'boards.nobodyToday' : 'boards.nobodyYesterday')}</div>`;
     }
   }
   const foot = isWorld ? '' : `<div class="board-foot">
-      <span class="board-code">CODE ${esc(b.id)}</span>
-      <button class="board-btn go" onclick="boardsInvite('${b.id}')">INVITE</button>
-      <button class="board-btn" onclick="boardsLeave('${b.id}', this)">LEAVE</button>
+      <span class="board-code">${T('boards.code', { id: esc(b.id) })}</span>
+      <button class="board-btn go" onclick="boardsInvite('${b.id}')">${T('boards.invite')}</button>
+      <button class="board-btn" onclick="boardsLeave('${b.id}', this)">${T('boards.leave')}</button>
     </div>`;
   return `<div class="board-card">
-    <div class="board-head"><span class="board-name">${isWorld ? '🌍 WORLD' : esc(b.name)}</span>${rank}</div>
+    <div class="board-head"><span class="board-name">${isWorld ? T('boards.worldCaps') : esc(b.name)}</span>${rank}</div>
     ${rows}${foot}</div>`;
 }
 
@@ -3939,7 +4875,7 @@ function boardCardHtml(b, data, post, day) {
 // identify Daily (and anything small) reads as n/total.
 function boardScoreText(score, total) {
   if (score == null) return '—';
-  return total > 100 ? Number(score).toLocaleString() : `${score}/${total ?? '—'}`;
+  return total > 100 ? fmtN(score) : `${score}/${total ?? '—'}`;
 }
 
 // A free Pin Drop best. Bests from the old scoring were out of 5,000 and
@@ -3947,7 +4883,7 @@ function boardScoreText(score, total) {
 // next run replaces it.
 function pinBestText(best) {
   if (!best || best > PIN_ROUNDS * PIN_MAX) return '';
-  return `${best.toLocaleString()} / ${(PIN_ROUNDS * PIN_MAX).toLocaleString()}`;
+  return `${fmtN(best)} / ${fmtN(PIN_ROUNDS * PIN_MAX)}`;
 }
 
 function worldInitialsOf(name) {
@@ -3961,17 +4897,17 @@ async function renderBoards() {
   const st = Storage.getBoards();
   const day = getDailyNumber() - boardsDayOffset;
   const post = Storage.getDailyPost(boardPostKey(day, DAILY_KIND));
-  document.getElementById('boards-sub').textContent = `DAILY #${day} · ` + (post
-    ? `YOU: ${boardScoreText(post.score, post.total)} IN ${fmt(post.ms / 1000)}`
-    : boardsDayOffset === 0 ? 'PLAY TODAY\'S DAILY TO POST A SCORE' : 'YOU DIDN\'T PLAY');
+  document.getElementById('boards-sub').textContent = T('boards.dailyTag', { n: day }) + (post
+    ? T('boards.youScore', { s: boardScoreText(post.score, post.total), t: fmt(post.ms / 1000) })
+    : T(boardsDayOffset === 0 ? 'boards.playToPost' : 'boards.didntPlay'));
   document.getElementById('boards-name-note').innerHTML = st.name
-    ? `PLAYING AS ${esc(st.name.toUpperCase())} · <a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">CHANGE</a>`
+    ? `${T('boards.playingAs', { name: esc(st.name.toUpperCase()) })}<a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">${T('boards.change')}</a>`
     : st.world
-      ? `ON THE WORLD BOARD YOU'RE ${esc(handleFor(st.world).toUpperCase())} · <a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">PICK A NAME</a>`
+      ? `${T('boards.worldAs', { name: esc(handleFor(st.world).toUpperCase()) })}<a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">${T('boards.pickName')}</a>`
       : '';
 
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
-  if (!list.children.length) list.innerHTML = '<div class="board-empty">LOADING…</div>';
+  if (!list.children.length) list.innerHTML = `<div class="board-empty">${T('boards.loading')}</div>`;
   const datas = await Promise.all(boards.map(b => fetchBoard(b.id, b.member, day)));
   if (seq !== boardsRenderSeq) return;   // a newer render (tab flip) won
   // Private boards first: they're the point. World last.
@@ -3980,8 +4916,7 @@ async function renderBoards() {
   let html = cards.map(([b, d]) => boardCardHtml(b, d, post, day)).join('');
   if (!st.list.length) {
     html = `<div class="board-card"><div class="board-empty" style="font-style:normal">
-      MAKE A BOARD FOR YOUR FAMILY, YOUR OFFICE, YOUR GROUP CHAT.<br>
-      EVERYONE PLAYS THE SAME 10 COUNTRIES EACH DAY.<br>YOUR ONE SCORE COUNTS ON EVERY BOARD YOU'RE IN.
+      ${T('boards.emptyPitch')}
     </div></div>` + html;
   }
   list.innerHTML = html;
@@ -3996,9 +4931,9 @@ function boardsFormOpen(mode, prefill) {
   const b = document.getElementById('boards-form-b');
   const needName = mode === 'name' || !st.name;
   const cfg = {
-    create: ['NEW BOARD', 'BOARD NAME (E.G. CHEUNG FAMILY)', 24, 'CREATE'],
-    join:   [prefill && prefill.name ? `JOIN “${prefill.name.toUpperCase()}”?` : 'JOIN A BOARD', 'BOARD CODE', 40, 'JOIN'],
-    name:   ['YOUR NAME', null, 0, 'SAVE'],
+    create: [T('boards.formNew'), T('boards.formNewLabel'), 24, T('boards.formCreate')],
+    join:   [prefill && prefill.name ? T('boards.formJoinNamed', { name: prefill.name.toUpperCase() }) : T('boards.formJoin'), T('boards.formCode'), 40, T('boards.formJoinBtn')],
+    name:   [T('boards.formName'), null, 0, T('boards.formSave')],
   }[mode];
   document.getElementById('boards-form-title').textContent = cfg[0];
   const showA = mode !== 'name' && !(mode === 'join' && prefill && prefill.id);
@@ -4029,7 +4964,7 @@ async function boardsFormSubmit() {
   const bEl = document.getElementById('boards-form-b');
   if (bEl.style.display !== 'none') {
     const name = boardCleanName(bEl.value);
-    if (!name) { toast('PICK A NAME YOUR FRIENDS WILL KNOW'); bEl.focus(); return; }
+    if (!name) { toast(T('boards.needName')); bEl.focus(); return; }
     Storage.setBoardName(name);
   }
   if (mode === 'name') { boardsFormClose(); renderBoards(); return; }
@@ -4039,9 +4974,9 @@ async function boardsFormSubmit() {
   try {
     if (mode === 'create') {
       const name = boardCleanBoardName(a);
-      if (!name) { toast('NAME THE BOARD'); return; }
+      if (!name) { toast(T('boards.needBoardName')); return; }
       const r = await boardsApi('POST', { op: 'create', name });
-      if (!r.ok) { toast(r.status ? 'COULD NOT CREATE BOARD' : 'OFFLINE · TRY AGAIN'); return; }
+      if (!r.ok) { toast(T(r.status ? 'boards.createFailed' : 'boards.offlineRetry')); return; }
       Storage.addBoard(r.data.id, r.data.name, boardMakeMember());
       boardsFormClose();
       await retryDailyPosts();
@@ -4049,7 +4984,7 @@ async function boardsFormSubmit() {
       boardsInvite(r.data.id);
     } else if (mode === 'join') {
       const id = boardsJoinPending ? boardsJoinPending.id : boardCleanCode(a);
-      if (!id || id === BOARD_WORLD) { toast('THAT CODE LOOKS WRONG'); return; }
+      if (!id || id === BOARD_WORLD) { toast(T('boards.badCode')); return; }
       await boardsJoin(id);
     }
   } finally { ok.disabled = false; }
@@ -4057,13 +4992,13 @@ async function boardsFormSubmit() {
 
 async function boardsJoin(id) {
   const st = Storage.getBoards();
-  if (st.list.some(b => b.id === id)) { boardsFormClose(); toast('ALREADY ON THAT BOARD'); return; }
-  if (st.list.length >= 12) { toast('12 BOARDS MAX · LEAVE ONE FIRST'); return; }
+  if (st.list.some(b => b.id === id)) { boardsFormClose(); toast(T('boards.already')); return; }
+  if (st.list.length >= 12) { toast(T('boards.max')); return; }
   const r = await boardsApi('GET', { op: 'meta', id });
-  if (!r.ok) { toast(r.status === 404 ? 'NO BOARD WITH THAT CODE' : 'OFFLINE · TRY AGAIN'); return; }
+  if (!r.ok) { toast(T(r.status === 404 ? 'boards.noSuch' : 'boards.offlineRetry')); return; }
   Storage.addBoard(id, r.data.name, boardMakeMember());
   boardsFormClose();
-  toast(`JOINED ${r.data.name.toUpperCase()}`);
+  toast(T('boards.joined', { name: r.data.name.toUpperCase() }));
   await retryDailyPosts();   // already played today? post it to the new board
   renderBoards();
 }
@@ -4073,12 +5008,12 @@ function boardsLeave(id, btn) {
   if (!b) return;
   // Two taps, no confirm() dialog: first tap arms, second within 3s leaves.
   if (btn && !btn.dataset.armed) {
-    btn.dataset.armed = '1'; btn.textContent = 'SURE?';
-    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = 'LEAVE'; } }, 3000);
+    btn.dataset.armed = '1'; btn.textContent = T('boards.sure');
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = T('boards.leave'); } }, 3000);
     return;
   }
   Storage.removeBoard(id);
-  toast(`LEFT ${b.name.toUpperCase()}`);
+  toast(T('boards.left', { name: b.name.toUpperCase() }));
   renderBoards();
 }
 
@@ -4087,13 +5022,13 @@ async function boardsInvite(id) {
   if (!b) return;
   const url = `${SHARE_URL}?join=${id}&ref=invite`;
   track('share', { mode: 'daily', tag: 'invite' });
-  const text = `Join my Global Recall board “${b.name}”. Same 10 countries for everyone each day, see who wins.`;
+  const text = T('boards.inviteText', { name: b.name });
   if (navigator.share) {
     try { await navigator.share({ title: 'Global Recall', text, url }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('INVITE LINK COPIED!'); }
-  catch { toast(`CODE: ${id}`); }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(T('boards.inviteCopied')); }
+  catch { toast(T('boards.codeToast', { id })); }
 }
 
 // Boot: an invite link (?join=CODE) opens the join form; then retry any
@@ -4108,11 +5043,11 @@ async function boardsOnBoot() {
     const id = boardCleanCode(raw);
     if (id && id !== BOARD_WORLD) {
       openBoards('start');
-      if (Storage.getBoards().list.some(b => b.id === id)) { toast('ALREADY ON THAT BOARD'); }
+      if (Storage.getBoards().list.some(b => b.id === id)) { toast(T('boards.already')); }
       else {
         const r = await boardsApi('GET', { op: 'meta', id });
         if (r.ok) boardsFormOpen('join', { id, name: r.data.name });
-        else toast(r.status === 404 ? 'THAT INVITE LINK HAS EXPIRED' : 'OFFLINE · OPEN THE LINK AGAIN LATER');
+        else toast(T(r.status === 404 ? 'boards.expired' : 'boards.offlineLink'));
       }
     }
   }
@@ -4151,7 +5086,7 @@ function menuEndNow() {
 // hamburger and by tapping the logo — players kept getting stranded in a
 // game with no obvious way back home.
 function goHome() {
-  if (saveNameAllProgress()) toast(`PROGRESS SAVED · ${namedList.length}/${TOTAL} · PICK UP ANY TIME`);
+  if (saveNameAllProgress()) toast(T('toast.saved', { a: namedList.length, n: TOTAL }));
   isRunning = false;
   pinClearMarks();
   cancelAnimationFrame(animRaf);
@@ -4175,7 +5110,7 @@ function toggleRenderMode() {
   Storage.saveLiteMode(liteMode);
   applyRenderMode();
   refreshRenderModeLabel();
-  toast(liteMode ? 'FLAT MAP' : '3D GLOBE');
+  toast(T(liteMode ? 'toast.flat' : 'toast.globe'));
 }
 
 // Label says what tapping it would do, not what the map currently is.
@@ -4183,7 +5118,7 @@ function toggleRenderMode() {
 // → button says "🌐 3D GLOBE" (the action).
 function refreshRenderModeLabel() {
   const liteBtn = document.getElementById('menu-lite-btn');
-  if (liteBtn) liteBtn.textContent = liteMode ? '🌐 3D GLOBE' : '🗺 FLAT MAP';
+  if (liteBtn) liteBtn.textContent = T(liteMode ? 'menu.globe' : 'menu.flat');
 }
 
 // Re-applies the projection that matches the current liteMode flag.
@@ -4197,7 +5132,7 @@ function applyRenderMode() {
 // SHARE CARD — renders a 1080×1080 PNG of the result for social sharing.
 // Tries native share sheet (mobile), then clipboard, then download.
 // ═══════════════════════════════════════════════════════════════
-function generateShareCard({ headline, count, total, timeText, modeLabel, accent, unit = 'COUNTRIES' }) {
+function generateShareCard({ headline, count, total, timeText, modeLabel, accent, unit = T('card.countries') }) {
   const W = 1080, H = 1080;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -4256,7 +5191,7 @@ function generateShareCard({ headline, count, total, timeText, modeLabel, accent
   // "of N countries"
   ctx.font = '700 30px "Space Grotesk", system-ui, sans-serif';
   ctx.fillStyle = '#ebbbb4';
-  ctx.fillText(`OF ${total} ${unit}`, W / 2, cardY + 370);
+  ctx.fillText(T('card.of', { n: total, unit }), W / 2, cardY + 370);
 
   // Time pill
   ctx.font = '900 32px "Space Grotesk", system-ui, sans-serif';
@@ -4277,17 +5212,17 @@ async function shareResultCard() {
   const total = parseInt(document.getElementById('end-count').textContent.split('/')[1]) || TOTAL;
   const timeText = document.getElementById('end-time').textContent;
   const headline = document.getElementById('end-headline').textContent;
-  const modeLabel = MODE_LABELS[currentMode] || 'NAME ALL';
+  const modeLabel = T(`mode.${MODE_LABELS[currentMode] ? currentMode : 'name-all'}`);
   const accent = MODE_ACCENTS[currentMode] || '#22c55e';
 
-  const unit = currentMode === 'pin' ? 'POINTS' : 'COUNTRIES';
+  const unit = T(currentMode === 'pin' ? 'card.points' : 'card.countries');
   const canvas = generateShareCard({ headline, count, total, timeText, modeLabel, accent, unit });
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-  if (!blob) { toast('IMAGE BUILD FAILED'); return; }
+  if (!blob) { toast(T('card.failed')); return; }
 
   const file = new File([blob], 'global-recall.png', { type: 'image/png' });
   track('share', { mode: currentMode, tag: 'card' });
-  const shareText = `${count}/${total} on Global Recall (${modeLabel}) · ${timeText}`;
+  const shareText = T('card.shareText', { c: count, t: total, m: modeLabel, time: timeText });
 
   // 1) Native share with file (mobile)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -4300,7 +5235,7 @@ async function shareResultCard() {
   try {
     if (navigator.clipboard && window.ClipboardItem) {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      toast('IMAGE COPIED TO CLIPBOARD!');
+      toast(T('card.copied'));
       return;
     }
   } catch (e) { /* fall through */ }
@@ -4309,9 +5244,10 @@ async function shareResultCard() {
   const a = document.createElement('a');
   a.href = url; a.download = 'global-recall.png'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast('IMAGE DOWNLOADED!');
+  toast(T('card.downloaded'));
 }
 
+// English labels; the share card shows T('mode.<mode>').
 const MODE_LABELS = {
   'name-all': 'Name All',
   sprint:     'Sprint · 1 Min',
@@ -4364,8 +5300,31 @@ function pinShowCapital(cap) {
     // Anchored on the dot's centre: the label sits above it.
     pinCapMarker = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 7] });
   }
-  pinCapMarker.getElement().querySelector('.lbl').textContent = `★ ${cap.name}`;
+  pinCapMarker.getElement().querySelector('.lbl').textContent = `★ ${cap.name}`;   // already localized by the caller
   pinCapMarker.setLngLat([cap.lng, cap.lat]).addTo(mapLibreMap);
+}
+
+// The question's text, on its own so a language switch can redraw it.
+function pinRenderQuestion() {
+  document.getElementById('pin-progress').textContent =
+    `${pinDaily ? T('pin.dailyTag', { n: dailyStartNum }) : ''}${pinIdx + 1} / ${pinQueue.length}`;
+  document.getElementById('pin-hint').textContent =
+    pinDaily && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
+      ? T('pin.postcardAfter')
+      : T('pin.hint');
+  const prompt = document.getElementById('pin-prompt');
+  prompt.textContent = '';
+  const q = document.createElement('span');
+  q.className = 'pin-q';
+  q.textContent = T('pin.where');
+  prompt.append(q, T('pin.q', { name: cn(pinTarget) }));
+  // Before the tap, the result line states the rule, so aiming for the
+  // capital is part of the question and not a surprise after it.
+  const res = document.getElementById('pin-result');
+  res.className = 'rule';
+  res.textContent = T('pin.rule', { name: cn(pinTarget) });
+  if (!pinGuess) pinSetButton(T('pin.place'), true);
+  else pinSetButton(T('pin.lock'), false);
 }
 
 function pinStartRound() {
@@ -4376,24 +5335,8 @@ function pinStartRound() {
   pinClearMarks();
   mapAdapter.clear();
   mapAdapter.clearTargetMarker();
-  document.getElementById('pin-progress').textContent =
-    `${pinDaily ? `DAILY #${dailyStartNum} · ` : ''}${pinIdx + 1} / ${pinQueue.length}`;
-  document.getElementById('pin-hint').textContent =
-    pinDaily && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
-      ? '✉ POSTCARD OPENS AFTER #10'
-      : 'TAP THE MAP · ZOOM IN';
-  const prompt = document.getElementById('pin-prompt');
-  prompt.textContent = '';
-  const q = document.createElement('span');
-  q.className = 'pin-q';
-  q.textContent = 'WHERE IS';
-  prompt.append(q, `${pinTarget.canonical}?`);
-  // Before the tap, the result line states the rule, so aiming for the
-  // capital is part of the question and not a surprise after it.
-  const res = document.getElementById('pin-result');
-  res.className = 'rule';
-  res.textContent = `🎯 50 FOR FINDING ${pinTarget.canonical} · UP TO 50 MORE NEAR ITS CAPITAL`;
-  pinSetButton('TAP TO PLACE · HOLD TO LOCK IN', true);
+  pinRenderQuestion();
+  pinSetButton(T('pin.place'), true);
   updateHUD();
   // Pull back after a zoomed-in reveal. Round 1 opens on the planet via
   // flyIntro. Step back a couple of levels from where the reveal left you, never past
@@ -4426,7 +5369,7 @@ function pinPlace(ll) {
   }
   pinMarker.getElement().style.animation = pinHoldLanding ? 'none' : '';
   pinMarker.setLngLat([pinGuess.lng, pinGuess.lat]).addTo(mapLibreMap);
-  pinSetButton('📍 LOCK IN', false);
+  pinSetButton(T('pin.lock'), false);
 }
 
 // Press and hold drops the pin and locks it in, in one gesture: a pin lowers
@@ -4487,15 +5430,17 @@ function pinHoldWire(box) {
 // a pin in Greenland says Greenland rather than "open sea".
 function pinWhatsHere(lng, lat) {
   if (!pinHitList) {
-    const byFeat = new Map(countries.filter(c => c.feat).map(c => [c.feat, c.canonical]));
-    pinHitList = geoFeatures.map(f => ({ feat: f, name: byFeat.get(f) || (f.properties && f.properties.ADMIN) || '' }));
+    const byFeat = new Map(countries.filter(c => c.feat).map(c => [c.feat, c]));
+    pinHitList = geoFeatures.map(f => ({ feat: f, c: byFeat.get(f), name: (f.properties && f.properties.ADMIN) || '' }));
   }
   const hit = countryAt(pinHitList, lng, lat);
-  return hit ? hit.name : null;
+  return hit ? (hit.c ? cn(hit.c) : placeName(LANG, hit.name)) : null;
 }
 
 function fmtKm(km) {
-  return km < 10 ? `${km.toFixed(1)} KM` : `${Math.round(km).toLocaleString()} KM`;
+  return km < 10
+    ? `${km.toLocaleString(LOCALES[LANG], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KM`
+    : `${fmtN(Math.round(km))} KM`;
 }
 
 function pinReveal() {
@@ -4504,12 +5449,14 @@ function pinReveal() {
   const feat = pinTarget.feat;
   const { km, nearest } = distanceToFeature(feat, pinGuess.lng, pinGuess.lat);
   // Every pin is measured to the capital, found or not; that's the km score.
-  const cap = CAPITALS[pinTarget.canonical] || Object.assign({ name: pinTarget.canonical }, featureCentroid(feat));
+  const capEn = CAPITALS[pinTarget.canonical];
+  const cap = capEn ? Object.assign({}, capEn, { name: capOf(pinTarget) })
+    : Object.assign({ name: cn(pinTarget) }, featureCentroid(feat));
   const capKm = isFinite(cap.lat) ? haversineKm(pinGuess.lat, pinGuess.lng, cap.lat, cap.lng) : Infinity;
   const score = pinScore(km, capKm);
   const result = pinBand(km, capKm);
   const found = pinFound(result);
-  const hit = found ? pinTarget.canonical : pinWhatsHere(pinGuess.lng, pinGuess.lat);
+  const hit = found ? cn(pinTarget) : pinWhatsHere(pinGuess.lng, pinGuess.lat);
   pinTotal += score;
   pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
 
@@ -4541,15 +5488,15 @@ function pinReveal() {
   let detail;
   if (found) {
     const bonus = score - PIN_COUNTRY_PTS;
-    detail = ` = ${PIN_COUNTRY_PTS} ${pinTarget.canonical.toUpperCase()} + ${bonus} ${capName}`;
-    sub.textContent = `${fmtKm(capKm)} FROM ${capName}` + (result === 'capital' ? '' : ' · 1 POINT PER 20 KM');
+    detail = ` = ${PIN_COUNTRY_PTS} ${cn(pinTarget).toUpperCase()} + ${bonus} ${capName}`;
+    sub.textContent = T('pin.from', { km: fmtKm(capKm), cap: capName }) + (result === 'capital' ? '' : T('pin.perKm'));
   } else {
-    detail = score > 0 ? ' · NEAR MISS' : ' · MISSED';
-    sub.textContent = `${fmtKm(km)} OFF · ${hit ? `THAT'S ${hit.toUpperCase()}` : 'OPEN WATER'}`;
+    detail = T(score > 0 ? 'pin.nearMiss' : 'pin.missed');
+    sub.textContent = `${T('pin.off', { km: fmtKm(km) })} · ${hit ? T('pin.thats', { place: hit.toUpperCase() }) : T('pin.water')}`;
   }
   res.append(pts, detail, sub);
-  pinLogAdd(pinOutcomes.length, pinTarget.canonical, found ? capKm : km, score, result);
-  pinSetButton(pinIdx >= pinQueue.length - 1 ? 'SEE RESULTS ▸' : 'NEXT ▸', false);
+  pinLogAdd(pinOutcomes.length, cn(pinTarget), found ? capKm : km, score, result);
+  pinSetButton(T(pinIdx >= pinQueue.length - 1 ? 'pin.results' : 'pin.next'), false);
   updateHUD();
   if (pinDaily) showPinSnap(pinOutcomes[pinOutcomes.length - 1], pinIdx);
   pinFrame(feat, found ? 0 : km);
@@ -4610,11 +5557,11 @@ function pinAction() {
 
 function sharePin(max) {
   const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
-  const text = `Global Recall · Pin Drop\n📍 ${pinTotal.toLocaleString()} / ${max.toLocaleString()}\n${grid}\n${SHARE_URL}?ref=pin`;
+  const text = `${T('pin.shareTitle')}\n📍 ${fmtN(pinTotal)} / ${fmtN(max)}\n${grid}\n${SHARE_URL}?ref=pin`;
   track('share', { mode: 'pin', tag: 'text' });
   navigator.clipboard.writeText(text)
-    .then(() => toast('RESULT COPIED!'))
-    .catch(() => toast('COPY FAILED'));
+    .then(() => toast(T('toast.resultCopied')))
+    .catch(() => toast(T('toast.copyFailed')));
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -4897,10 +5844,16 @@ function polaroidEl(opts) {
   return el;
 }
 
+// kmCaption (in the footsteps mirror) in the player's language.
+function kmCap(km) {
+  if (!(km > 0)) return T('fs.bullseye');
+  return T('fs.km', { n: fmtN(Math.max(1, Math.round(km))) });
+}
+
 // Short enough for a polaroid: ★ is the capital, as on the map.
 function kmOff(o) {
-  if (pinFound(o.result)) return `${o.result === 'capital' ? '🎯' : '★'} ${kmCaption(o.capKm)}`;
-  return `${kmCaption(o.km)} off`;
+  if (pinFound(o.result)) return `${o.result === 'capital' ? '🎯' : '★'} ${kmCap(o.capKm)}`;
+  return T('fs.off', { km: kmCap(o.km) });
 }
 
 // During the Daily: the snapshot develops over the panel once a pin is locked.
@@ -4912,7 +5865,7 @@ function showPinSnap(o, idx) {
     const fo = fsOutcomes(fs)[idx];
     if (fo && fo.c === o.c) sub2 = `${fsWhoShort(fs)}: +${fo.score}`;
   }
-  const el = polaroidEl({ c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), sub2, tilt: FS_TILT[idx % 10], delay: 0.15 });
+  const el = polaroidEl({ c: o.c, result: o.result, cap: cn(o.c), sub: kmOff(o), sub2, tilt: FS_TILT[idx % 10], delay: 0.15 });
   el.id = 'pin-snap';
   document.getElementById('pin-panel').appendChild(el);
 }
@@ -4928,11 +5881,11 @@ function renderFootstepsRecap(outcomes) {
   box.classList.add('fs');
   const label = document.createElement('div');
   label.className = 'fs-label';
-  label.textContent = '📷 YOUR 10 SNAPSHOTS';
+  label.textContent = T('end.snapshots');
   const grid = document.createElement('div');
   grid.className = 'fs-grid';
   outcomes.forEach((o, i) => grid.appendChild(polaroidEl({
-    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.2 + i * 0.12,
+    c: o.c, result: o.result, cap: cn(o.c), sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.2 + i * 0.12,
   })));
   box.append(label, grid);
   box.style.display = 'block';
@@ -4951,7 +5904,7 @@ function fsFontsReady() {
 
 function fsDateLabel(num) {
   const d = dailyDateFor(num);
-  return `${d.getUTCDate()} ${['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return T('fs.date', { d: d.getUTCDate(), m: T('fs.months').split(',')[d.getUTCMonth()], y: d.getUTCFullYear() });
 }
 
 // The shared image: 1080×1350, ten undeveloped snapshots, no places named.
@@ -4974,13 +5927,18 @@ function generateFootstepsCard(run) {
   const head = '"Space Grotesk", system-ui, sans-serif';
   const hand = 'Caveat, "Segoe Print", cursive';
   spaced('GLOBAL RECALL', M, 108, `900 30px ${head}`, ink, 7);
-  spaced(`📍 DAILY #${run.day} · ${fsDateLabel(run.day)}`, M, 150, `400 24px ${head}`, 'rgba(59,42,26,0.75)', 4);
-  spaced(run.score.toLocaleString('en-US'), W - M, 118, `900 80px ${head}`, ink, 0, 'right');
-  spaced(`/ ${run.max.toLocaleString('en-US')}${run.streak ? ` · 🔥 ${run.streak}` : ''}`, W - M, 158, `400 26px ${head}`, 'rgba(59,42,26,0.75)', 2, 'right');
+  spaced(T('fs.cardDaily', { n: run.day, date: fsDateLabel(run.day) }), M, 150, `400 24px ${head}`, 'rgba(59,42,26,0.75)', 4);
+  spaced(fmtN(run.score), W - M, 118, `900 80px ${head}`, ink, 0, 'right');
+  spaced(`/ ${fmtN(run.max)}${run.streak ? ` · 🔥 ${run.streak}` : ''}`, W - M, 158, `400 26px ${head}`, 'rgba(59,42,26,0.75)', 2, 'right');
 
-  ctx.font = `600 76px ${hand}`; ctx.fillStyle = ink; ctx.textAlign = 'left';
-  ctx.fillText('Ten places I visited today.', M, 285);
-  ctx.fillText('Can you follow in my footsteps?', M, 365);
+  // Handwriting shrinks to fit: the French lines run longer.
+  const handLine = (text, y, px) => {
+    do { ctx.font = `600 ${px}px ${hand}`; } while (ctx.measureText(text).width > W - 2 * M && --px > 24);
+    ctx.fillText(text, M, y);
+  };
+  ctx.fillStyle = ink; ctx.textAlign = 'left';
+  handLine(T('fs.line1'), 285, 76);
+  handLine(T('fs.line2'), 365, 76);
 
   const cols = 5, gap = 14, pw = Math.floor((W - 2 * M - gap * (cols - 1)) / cols), pad = 12;
   const img = pw - pad * 2, ph = img + pad + 64;
@@ -4995,7 +5953,7 @@ function generateFootstepsCard(run) {
     drawSnapshot(ctx, o.c, -pw / 2 + pad, -ph / 2 + pad, img, false, o.result);
     // caption: "#3 ■ 140 km"
     const capY = -ph / 2 + pad + img + 46;
-    const num = `#${i + 1}`, km = kmCaption(fsDist(o)), sq = 16, sp = 10;
+    const num = `#${i + 1}`, km = kmCap(fsDist(o)), sq = 16, sp = 10;
     let fpx = 34, wNum, wKm;
     do {
       ctx.font = `600 ${fpx}px ${hand}`;
@@ -5016,8 +5974,8 @@ function generateFootstepsCard(run) {
     ctx.restore();
   });
 
-  ctx.font = `600 50px ${hand}`; ctx.fillStyle = ink; ctx.textAlign = 'left';
-  ctx.fillText('The photos develop once you’ve played. 📷', M, H - 130);
+  ctx.fillStyle = ink; ctx.textAlign = 'left';
+  handLine(T('fs.develop'), H - 130, 50);
   spaced('globalrecall.app', W - M, H - 52, `700 28px ${head}`, ink, 3, 'right');
   if (run.name) {
     ctx.font = `600 40px ${hand}`; ctx.fillStyle = 'rgba(59,42,26,0.8)'; ctx.textAlign = 'left';
@@ -5048,8 +6006,8 @@ async function shareFootsteps() {
   if (!run) return;
   const url = fsFooterUrl(run);
   const grid = run.outcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
-  const text = `Ten places I visited today. Can you follow in my footsteps?\n`
-    + `Global Recall Daily #${run.day} · ${run.score.toLocaleString()} / ${run.max.toLocaleString()}${run.streak ? ` · 🔥 ${run.streak}` : ''}\n${grid}`;
+  const text = T('fs.shareText', { n: run.day, s: fmtN(run.score), max: fmtN(run.max), streak: run.streak ? ` · 🔥 ${run.streak}` : '' })
+    + `\n${grid}`;
   track('share', { mode: 'daily', tag: 'footsteps' });
   const file = run.file;
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -5060,8 +6018,8 @@ async function shareFootsteps() {
     try { await navigator.share({ title: 'Global Recall', text, url }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
-  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('LINK COPIED!'); }
-  catch { toast('COPY FAILED'); }
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(T('toast.linkCopied')); }
+  catch { toast(T('toast.copyFailed')); }
 }
 
 // The friend's side: their pins, scored against that day's ten.
@@ -5075,15 +6033,15 @@ function fsOutcomes(fs) {
     const cap = CAPITALS[c.canonical] || Object.assign({ name: c.canonical }, featureCentroid(c.feat));
     const capKm = isFinite(cap.lat) ? haversineKm(g.lat, g.lng, cap.lat, cap.lng) : Infinity;
     const result = pinBand(km, capKm);
-    const o = { c, km, capKm, cap: cap.name, capLL: cap, score: pinScore(km, capKm), result, g };
+    const o = { c, km, capKm, cap: CAPITALS[c.canonical] ? capOf(c) : cn(c), capLL: cap, score: pinScore(km, capKm), result, g };
     o.d = fsDist(o);
     return o;
   });
   return fs._outcomes;
 }
-function fsWho(fs) { return fs.name ? fs.name.toUpperCase() : 'A FRIEND'; }
-function fsWhoShort(fs) { return fs.name ? (fs.name.length > 8 ? fs.name.slice(0, 7) + '…' : fs.name) : 'Them'; }
-function fsWhose(fs) { return fs.name ? `${fs.name.toUpperCase()}'S` : 'YOUR FRIEND\'S'; }
+function fsWho(fs) { return fs.name ? fs.name.toUpperCase() : T('fs.friend'); }
+function fsWhoShort(fs) { return fs.name ? (fs.name.length > 8 ? fs.name.slice(0, 7) + '…' : fs.name) : T('fs.them'); }
+function fsWhose(fs) { return fs.name ? T('fs.whose', { name: fs.name.toUpperCase() }) : T('fs.whoseAnon'); }
 
 // Open once you've played that Daily, or once the day is over for everyone.
 function fsUnlocked() {
@@ -5100,7 +6058,7 @@ function footstepsOnBoot() {
   if (!fs || fs.day > getDailyNumber() + 1 || !fsOutcomes(fs).length) return;
   fsIncoming = fs;
   if (fsUnlocked()) { openPostcard(); return; }
-  setTimeout(() => toast(`✉ ${fsWho(fs)} SENT YOU TODAY'S DAILY`), 600);
+  setTimeout(() => toast(T('fs.sentYou', { who: fsWho(fs) })), 600);
 }
 
 function updatePostcardDoor() {
@@ -5108,7 +6066,7 @@ function updatePostcardDoor() {
   if (!btn) return;
   const on = !!fsIncoming && fsUnlocked();
   btn.style.display = on ? '' : 'none';
-  if (on) btn.innerHTML = `<div class="home-label" style="color:var(--amber)">✉ ${esc(fsWhose(fsIncoming))} POSTCARD · OPEN IT</div>`;
+  if (on) btn.innerHTML = `<div class="home-label" style="color:var(--amber)">${esc(T('home.postcard', { whose: fsWhose(fsIncoming) }))}</div>`;
 }
 
 function drawPostcardHero(cv, best, mine, who) {
@@ -5143,7 +6101,7 @@ function drawPostcardHero(cv, best, mine, who) {
     ctx.font = `30px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('⭐', cx, cy);
   }
-  if (mine) pin(mine.g, '#4f46e5', 'YOU', !theirsRight);
+  if (mine) pin(mine.g, '#4f46e5', T('fs.you'), !theirsRight);
   pin(best.g, '#e53935', who, theirsRight);
   ctx.font = `56px ${EMOJI_FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(SNAP_EMOJI[best.c.canonical] || '📍', 24, H - 24);
@@ -5164,45 +6122,47 @@ function openPostcard() {
 
   const top = div('pc-row');
   const passed = fs.day < getDailyNumber();
-  top.append(div('pc-tag', `📍 DAILY #${fs.day} · ${run || !passed ? 'DONE ✓' : 'OPENED AT MIDNIGHT'}`),
-    div('pc-you', run ? `YOU ${run.score.toLocaleString()}` : ''));
-  const from = div('pc-from', `✉ FROM ${who} · NOW OPEN`);
+  top.append(div('pc-tag', T('pc.tag', { n: fs.day, state: T(run || !passed ? 'pc.done' : 'pc.midnight') })),
+    div('pc-you', run ? T('pc.you', { s: fmtN(run.score) }) : ''));
+  const from = div('pc-from', T('pc.from', { who }));
 
   const paper = div('pc-paper');
-  const place = div('pc-place', best.c.canonical);
+  const place = div('pc-place', cn(best.c));
   const [skyA, skyB] = snapSky(best.c);
   place.style.backgroundImage = `linear-gradient(${skyA}, ${skyB})`;
-  if (best.c.canonical.length > 10) place.classList.add('long');
+  if (cn(best.c).length > 10) place.classList.add('long');
   const hero = document.createElement('canvas');
   hero.id = 'pc-hero';
-  drawPostcardHero(hero, best, mine, fs.name ? fs.name.toUpperCase().slice(0, 10) : 'THEM');
-  const where = o => pinFound(o.result) ? (o.capKm > 0.5 ? `${kmCaption(o.capKm)} from ${o.cap}` : `right on ${o.cap}`) : `${kmCaption(o.km)} off`;
-  let note = `My best pin today: ${where(best)}.${best.result === 'capital' ? ' 🎯' : ''}`;
+  drawPostcardHero(hero, best, mine, fs.name ? fs.name.toUpperCase().slice(0, 10) : T('fs.themCaps'));
+  const where = o => pinFound(o.result)
+    ? (o.capKm > 0.5 ? T('pc.whereFrom', { km: kmCap(o.capKm), cap: o.cap }) : T('pc.rightOn', { cap: o.cap }))
+    : T('fs.off', { km: kmCap(o.km) });
+  let note = T('pc.best', { w: where(best) }) + (best.result === 'capital' ? ' 🎯' : '');
   if (mine) {
-    if (mine.score > best.score) note += ` You beat me: ${where(mine)}. 😤`;
-    else if (mine.score === best.score) note += ` You matched it: ${where(mine)}. 🤝`;
-    else note += ` You were ${where(mine)}. 😏`;
-  } else if (passed) note += ' Did you know where it was?';
-  paper.append(div('pc-hand pc-greet', 'Greetings from'), place, hero, div('pc-hand pc-note', note));
+    if (mine.score > best.score) note += T('pc.beat', { w: where(mine) });
+    else if (mine.score === best.score) note += T('pc.matched', { w: where(mine) });
+    else note += T('pc.were', { w: where(mine) });
+  } else if (passed) note += T('pc.didYouKnow');
+  paper.append(div('pc-hand pc-greet', T('pc.greet')), place, hero, div('pc-hand pc-note', note));
 
-  const label = div('fs-label', `${fsWhose(fs)} 10 SNAPSHOTS`);
+  const label = div('fs-label', T('fs.snapshots', { whose: fsWhose(fs) }));
   label.style.marginTop = '14px';
   const grid = div('fs-grid');
   outs.forEach((o, i) => grid.appendChild(polaroidEl({
-    c: o.c, result: o.result, cap: o.c.canonical, sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.6 + i * 0.15,
+    c: o.c, result: o.result, cap: cn(o.c), sub: kmOff(o), tilt: FS_TILT[i % 10], delay: 0.6 + i * 0.15,
   })));
 
   const btns = div('end-btns');
   if (run) {
     const send = document.createElement('button');
     send.className = 'end-btn share';
-    send.textContent = '✉ SEND YOURS BACK';
+    send.textContent = T('pc.sendBack');
     send.onclick = shareFootsteps;
     btns.appendChild(send);
   }
   const back = document.createElement('button');
   back.className = 'end-btn ' + (run ? 'secondary' : 'primary');
-  back.textContent = homeLive ? '▶ PLAY TODAY\'S DAILY' : '↩ BACK';
+  back.textContent = T(homeLive ? 'pc.playDaily' : 'pc.back');
   back.onclick = closePostcard;
   btns.appendChild(back);
 
@@ -5314,11 +6274,11 @@ function kidsStartRound() {
   // Update UI
   const cont = CONTINENT[kidsTarget.canonical] || '';
   document.getElementById('kids-progress').textContent =
-    `ROUND ${kidsRounds + 1} / ${KIDS_ROUNDS}  ·  SCORE: ${kidsCorrect}`;
-  document.getElementById('kids-hint').textContent = cont ? cont.toUpperCase() : '';
+    T('kids.round', { r: kidsRounds + 1, n: KIDS_ROUNDS, s: kidsCorrect });
+  document.getElementById('kids-hint').textContent = cont ? continentName(LANG, cont).toUpperCase() : '';
   const btns = document.querySelectorAll('.kids-btn');
   kidsChoices.forEach((c, i) => {
-    btns[i].textContent = c.canonical.toUpperCase();
+    btns[i].textContent = cn(c).toUpperCase();
     btns[i].className = 'kids-btn';
     btns[i].style.pointerEvents = '';
   });
@@ -5342,9 +6302,9 @@ function kidsAnswer(idx) {
     if (kidsTarget.feat && kidsTarget.feat.properties) {
       mapAdapter.markNamed(kidsTarget.feat.properties.ADMIN);
     }
-    toast(`✓ ${kidsTarget.canonical.toUpperCase()}`);
+    toast(`✓ ${cn(kidsTarget).toUpperCase()}`);
   } else {
-    toast(`✗ ${kidsTarget.canonical.toUpperCase()}`);
+    toast(`✗ ${cn(kidsTarget).toUpperCase()}`);
     // FT-004: on a wrong answer, fly to the correct country during the
     // 1.5s pause so the learner sees where it actually is — the
     // memory-palace point of the mode.
@@ -5389,26 +6349,29 @@ function strictShowHint(level, target) {
   const h = document.getElementById('strict-hint');
   const l = document.getElementById('strict-hint-local');
   const cap = CAPITALS[target.canonical];
+  const capName = capOf(target);
   if (level >= 3) {
     h.classList.add('reveal');
-    h.textContent = `IT WAS ${target.canonical.toUpperCase()}`;
-    l.textContent = cap ? `capital · ${cap.name}` : '';
+    h.textContent = T('id.itWas', { name: cn(target).toUpperCase() });
+    l.textContent = cap ? T('id.capLine', { cap: capName }) : '';
     return;
   }
   h.classList.remove('reveal');
   // Hint 1 — capital, with a pin dropped on the map so you SEE where it is.
   if (level >= 1) {
     h.textContent = cap
-      ? `CAPITAL: ${cap.name.toUpperCase()}${cap.local ? '  ' + cap.local : ''}`
+      ? T('id.capital', { cap: capName.toUpperCase() }) + (cap.local ? '  ' + cap.local : '')
       : '';
-    if (cap) mapAdapter.showCapitalPin(cap.lat, cap.lng, cap.name);
+    if (cap) mapAdapter.showCapitalPin(cap.lat, cap.lng, capName);
   } else {
     h.textContent = '';
   }
   // Hint 2 — first letter + length, added below hint 1 (cumulative).
   if (level >= 2) {
-    const len = target.canonical.replace(/[^A-Za-z]/g, '').length;
-    l.textContent = `STARTS WITH ${target.canonical.charAt(0).toUpperCase()} · ${len} LETTERS`;
+    // Letters of the name on screen; norm() folds the accents so É counts.
+    const shown = cn(target);
+    const len = norm(shown).replace(/[^a-z]/g, '').length;
+    l.textContent = T('id.starts', { l: shown.charAt(0).toUpperCase(), n: len });
   } else {
     l.textContent = '';
   }
@@ -5442,7 +6405,7 @@ function strictUpdateActionLabel() {
   const btn = document.getElementById('strict-hint-btn');
   if (!btn) return;
   const skip = strictAttempt >= 2;
-  btn.textContent = skip ? 'SKIP ▸' : '💡 HINT';
+  btn.textContent = T(skip ? 'id.skip' : 'id.hint');
   btn.classList.toggle('skip', skip);
 }
 
@@ -5542,7 +6505,7 @@ function strictCorrect() {
   if (strictTarget.feat && strictTarget.feat.properties) {
     mapAdapter.markNamed(strictTarget.feat.properties.ADMIN);
   }
-  toast(strictAttempt === 0 ? `★ ${strictTarget.canonical.toUpperCase()}` : `◐ ${strictTarget.canonical.toUpperCase()}`);
+  toast(`${strictAttempt === 0 ? '★' : '◐'} ${cn(strictTarget).toUpperCase()}`);
   updateHUD();
   strictIdx++;
   strictAdvance();
@@ -5587,7 +6550,7 @@ function renderAutocomplete(raw) {
     if (!names.some(nm => norm(nm).startsWith(inp))) continue;
     const b = document.createElement('button');
     b.className = 'ac-chip';
-    b.textContent = c.canonical;
+    b.textContent = cn(c);
     b.addEventListener('mousedown', e => e.preventDefault());  // don't blur the input
     b.addEventListener('click', () => pickAutocomplete(c.canonical));
     box.appendChild(b);
@@ -5638,7 +6601,7 @@ function submitGuess(raw) {
   const c = findMatch(val);
   if (!c) {
     const dupe = findAlreadyNamed(val);
-    if (dupe) { toast(`ALREADY NAMED: ${dupe.canonical.toUpperCase()}`); cin.value = ''; hideAutocomplete(); }
+    if (dupe) { toast(T('id.alreadyNamed', { name: cn(dupe).toUpperCase() })); cin.value = ''; hideAutocomplete(); }
     else shakeInput();
     return;
   }
@@ -5654,8 +6617,8 @@ function submitGuess(raw) {
   lastJumpTarget = c;
   const continent = CONTINENT[c.canonical];
   toast(namedList.length <= 3 && continent
-    ? `✓ ${c.canonical.toUpperCase()} · ${continent.toUpperCase()}`
-    : `✓ ${c.canonical.toUpperCase()}`);
+    ? `✓ ${cn(c).toUpperCase()} · ${continentName(LANG, continent).toUpperCase()}`
+    : `✓ ${cn(c).toUpperCase()}`);
   addChip(c.canonical);
   updateHUD();
   cin.value = '';
@@ -5813,13 +6776,13 @@ async function boot() {
   const msg = document.getElementById('load-msg');
 
   bar.style.width = '10%';
-  msg.textContent = 'FETCHING COUNTRY DATA...';
+  msg.textContent = T('load.fetch');
 
   await loadGeoJSON();
-  msg.textContent = 'RENDERING GLOBE...';
+  msg.textContent = T('load.render');
 
   bar.style.width = '100%';
-  msg.textContent = 'READY.';
+  msg.textContent = T('load.ready');
   clearInterval(dotTimer);
   if (bootGlobe) bootGlobe.spinFor(0);
 
@@ -5841,7 +6804,7 @@ async function boot() {
   // Build version lives in the menu footer so testers can tell a fresh
   // deploy from a stale service-worker cache without a toast on every launch.
   const tag = document.getElementById('menu-build-tag');
-  if (tag) tag.textContent = 'BUILD ' + BUILD_VERSION;
+  if (tag) tag.textContent = T('menu.build', { v: BUILD_VERSION });
   showStartMenu();
   // The header globe spins until the map has drawn, then a moment more.
   if (logoGlobe && mapLibreMap) mapLibreMap.once('idle', () => logoGlobe.spinFor(1500));
@@ -5856,7 +6819,7 @@ async function boot() {
 
 boot().catch(e => {
   console.error(e);
-  document.getElementById('load-msg').textContent = 'LOAD FAILED — CHECK CONSOLE';
+  document.getElementById('load-msg').textContent = T('load.failed');
 });
 
 if ('serviceWorker' in navigator) {
@@ -5933,7 +6896,7 @@ function setHomeLive(on) {
   if (card && !homeLive) card.style.display = 'none';
   if (!homeLive) document.getElementById('score-display').style.visibility = '';
   const badge = document.getElementById('mode-badge');
-  if (badge && homeLive) { badge.textContent = '📅 DAILY'; badge.style.display = ''; }
+  if (badge && homeLive) { badge.textContent = T('badge.daily'); badge.style.display = ''; }
 }
 
 function homeStreak() {
@@ -5973,7 +6936,7 @@ function nextDailyCountdown() {
   const next = new Date(now); next.setHours(24, 0, 0, 0);
   const mins = Math.max(1, Math.ceil((next - now) / 60000));
   const h = Math.floor(mins / 60), m = mins % 60;
-  return h > 0 ? `${h}H ${m}M` : `${m}M`;
+  return h > 0 ? T('home.hm', { h, m }) : T('home.m', { m });
 }
 
 function updateStartMenuStats() {
@@ -5981,28 +6944,28 @@ function updateStartMenuStats() {
   const naRec = recs['name_all'];
   const naSave = Storage.getNameAllSave();
   const bigText = naSave
-    ? `${naSave.named.length} / ${TOTAL} so far`
+    ? T('home.bigSoFar', { a: naSave.named.length, n: TOTAL })
     : naRec && naRec.best
-      ? `Name all ${TOTAL} · best ${naRec.best}`
-      : `Name all ${TOTAL} countries`;
+      ? T('home.bigBest', { n: TOTAL, b: naRec.best })
+      : T('home.bigNew', { n: TOTAL });
   document.querySelectorAll('.stat-name-all').forEach(el => { el.textContent = bigText; });
   const pinRec = recs['pin_drop'];
   const pinBest = pinRec ? pinBestText(pinRec.best) : '';
   document.getElementById('stat-pin').textContent = pinBest
-    ? `BEST: ${pinBest} · 10 RANDOM PINS`
-    : '10 RANDOM PINS · AIM FOR THE CAPITAL';
+    ? T('practice.pinBest', { b: pinBest })
+    : T('practice.pinStat');
   const sb = Storage.getSprintBest();
   document.getElementById('stat-sprint').textContent = sb
-    ? `PB: ${sb} COUNTRIES`
-    : 'BEST: — COUNTRIES';
+    ? T('practice.sprintBest', { n: sb })
+    : T('practice.sprintNone');
 
   const dd = Storage.getDaily();
   if (dd.lastDay !== Storage.localToday()) return;
-  document.getElementById('home-done-day').textContent = `📍 DAILY #${getDailyNumber()} · DONE ✓`;
-  document.getElementById('home-done-next').textContent = `NEXT IN ${nextDailyCountdown()}`;
+  document.getElementById('home-done-day').textContent = T('home.doneDayN', { n: getDailyNumber() });
+  document.getElementById('home-done-next').textContent = T('home.next', { t: nextDailyCountdown() });
   document.getElementById('home-done-score').textContent = boardScoreText(dd.lastScore, dd.lastTotal);
-  const of = dd.lastTotal > 100 ? `/ ${Number(dd.lastTotal).toLocaleString()}` : '';
-  const streak = dd.streak ? `🔥 ${dd.streak} DAY${dd.streak === 1 ? '' : 'S'}` : '';
+  const of = dd.lastTotal > 100 ? `/ ${fmtN(dd.lastTotal)}` : '';
+  const streak = dd.streak ? T('home.days', { n: dd.streak }) : '';
   document.getElementById('home-done-sub').textContent = [of, streak].filter(Boolean).join(' · ');
 }
 
@@ -6016,30 +6979,31 @@ async function renderHomeBoard() {
   const el = document.getElementById(live ? 'home-live-board' : 'home-done-board');
   const st = Storage.getBoards();
   const day = getDailyNumber();
-  const board = st.list[0] || { id: BOARD_WORLD, name: 'World', member: st.world };
+  const board = st.list[0] || { id: BOARD_WORLD, name: T('boards.worldName'), member: st.world };
   const isWorld = board.id === BOARD_WORLD;
   const data = await fetchBoard(board.id, board.member, day);
   if (seq !== homeBoardSeq || live !== homeLive) return;   // a newer render, or the run moved on
   if (!data || data.error || !Array.isArray(data.entries)) { el.style.display = 'none'; return; }
-  const title = isWorld ? '🌍 WORLD · TODAY' : `👥 ${esc(String(board.name).toUpperCase())} · TODAY`;
+  const title = isWorld ? T('home.worldToday') : T('home.boardToday', { name: esc(String(board.name).toUpperCase()) });
   const row = (r, n, sc, me) => `<div class="home-board-row${me ? ' me' : ''}"><span class="r">${r}</span><span class="n">${esc(n)}</span><span class="s">${sc}</span></div>`;
   let body;
   if (isWorld && !data.rank) {
     const top = data.entries[0];
     body = data.of
-      ? `<div class="home-board-big">${data.of.toLocaleString()} PLAYED</div>
-         <div class="home-board-note">TOP SCORE ${boardScoreText(top.score, top.total)}</div>`
-      : `<div class="home-board-big">BE THE FIRST TODAY</div>`;
+      ? `<div class="home-board-big">${T('home.played', { n: fmtN(data.of) })}</div>
+         <div class="home-board-note">${T('home.topScore', { s: boardScoreText(top.score, top.total) })}</div>`
+      : `<div class="home-board-big">${T('home.beFirst')}</div>`;
   } else {
     const shown = data.entries.slice(0, 3);
-    body = shown.map(e => row(e.rank, e.me ? 'YOU' : e.name, boardScoreText(e.score, e.total), e.me)).join('');
-    if (data.rank && data.rank > shown.length) body += row(data.rank, 'YOU', '', true);
-    if (!data.rank && live) body += row('?', 'YOU', '—', true);
-    if (!shown.length) body = `<div class="home-board-note">NOBODY HAS PLAYED TODAY YET</div>`;
-    if (!live && data.rank) body += `<div class="home-board-note">${ordinal(data.rank)} OF ${data.of.toLocaleString()} · TAP FOR ALL BOARDS</div>`;
+    const you = T('boards.you');
+    body = shown.map(e => row(e.rank, e.me ? you : e.name, boardScoreText(e.score, e.total), e.me)).join('');
+    if (data.rank && data.rank > shown.length) body += row(data.rank, you, '', true);
+    if (!data.rank && live) body += row('?', you, '—', true);
+    if (!shown.length) body = `<div class="home-board-note">${T('boards.nobodyToday')}</div>`;
+    if (!live && data.rank) body += `<div class="home-board-note">${T('home.rankOf', { o: ordinal2(data.rank).toUpperCase(), n: fmtN(data.of) })}</div>`;
   }
   // On no friend board yet, say what one gets you, since the card opens them.
-  if (!st.list.length) body += `<div class="home-board-note home-board-pitch">👥 ONE PLAY, EVERY FRIEND BOARD · TAP TO START ONE</div>`;
+  if (!st.list.length) body += `<div class="home-board-note home-board-pitch">${T('home.pitch')}</div>`;
   el.innerHTML = `<div class="home-label" style="margin-bottom:2px">${title}</div>${body}`;
   el.style.display = 'block';
 }
@@ -6052,7 +7016,7 @@ function launchMode(mode) {
     applyMode('pin');
     pinDaily = true;
     const badge = document.getElementById('mode-badge');
-    badge.textContent = '📅 DAILY'; badge.style.display = '';
+    badge.textContent = T('badge.daily'); badge.style.display = '';
   } else {
     applyMode(mode);
   }
@@ -6104,15 +7068,11 @@ function showInstallBanner(force) {
   const banner = document.getElementById('install-banner');
 
   if (isIOS) {
-    document.getElementById('install-banner-text').innerHTML =
-      '📲 Install Global Recall' +
-      '<span>Tap Share → Add to Home Screen for offline play</span>';
+    setInstallText('ios');
     document.getElementById('install-yes').style.display = 'none';
   } else if (!_installPrompt) {
     // Desktop or unsupported — still show with instructions
-    document.getElementById('install-banner-text').innerHTML =
-      '📲 Install Global Recall' +
-      '<span>Browser menu → Install app — play offline, no browser needed</span>';
+    setInstallText('desktop');
     document.getElementById('install-yes').style.display = 'none';
   }
 
@@ -6120,21 +7080,31 @@ function showInstallBanner(force) {
   banner.classList.add('show');
 }
 
+// 'sub' (the default pitch), 'ios' or 'desktop'; kept so a language switch
+// can redraw whichever one is showing.
+var installTextKind = 'sub';
+function setInstallText(kind) {
+  installTextKind = kind;
+  const el = document.getElementById('install-banner-text');
+  if (el) el.innerHTML = `${T('install.title')}<span>${T(`install.${kind}`)}</span>`;
+}
+setInstallText('sub');
+
 function menuInstall() {
   toggleMenu();
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-  if (isStandalone) { toast('ALREADY INSTALLED!'); return; }
+  if (isStandalone) { toast(T('install.already')); return; }
   // Clear snooze so banner shows
   Storage.clearInstallSnooze();
   showInstallBanner(true);
-  if (!_installPrompt) toast('USE BROWSER MENU → ADD TO HOME SCREEN');
+  if (!_installPrompt) toast(T('install.useMenu'));
 }
 
 function doInstall() {
   if (_installPrompt) {
     _installPrompt.prompt();
     _installPrompt.userChoice.then(r => {
-      if (r.outcome === 'accepted') toast('INSTALLED! ✓');
+      if (r.outcome === 'accepted') toast(T('install.done'));
       _installPrompt = null;
     });
   }
