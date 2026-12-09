@@ -3,6 +3,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { norm } from './core.js';
+import { pointInFeature, distanceToFeature } from './pin.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = join(__dirname, '..');
@@ -78,5 +79,54 @@ describe('country → GeoJSON coverage', () => {
       else seen.set(admin, canonical);
     }
     expect(dups).toEqual([]);
+  });
+});
+
+// The Pin Drop reveal paints the answer's shape green and drops a star on
+// its capital. If the capital sits outside the lit shape, the reveal reads
+// as "only part of the country lit up" (the Cyprus report: Nicosia's center
+// is inside Natural Earth's Northern Cyprus at 1:50m). Coastal capitals can
+// sit a few km off the generalized coastline, so allow that, but a capital
+// must never fall inside another country's shape.
+describe('capitals sit on their own country', () => {
+  const cm = HTML.match(/const CAPITALS = (\{[\s\S]*?\n\});/);
+  if (!cm) throw new Error('Could not extract CAPITALS from play.html');
+  // eslint-disable-next-line no-eval
+  const CAPITALS = eval('(' + cm[1] + ')');
+  const COAST_KM = 5;
+  // Known, open. Natural Earth 5.1.2 draws Morocco over the western two-thirds
+  // of Western Sahara and leaves Western Sahara only the strip east of the
+  // berm, so El Aaiún is 170 km off its shape and inside Morocco's. Vatican's
+  // 1:50m polygon sits about 1 km west of the real one, inside Italy; the
+  // microstate target ring covers it. Drop each once its shape is settled.
+  const KNOWN = new Set(['Western Sahara', 'Vatican City']);
+
+  it('every capital is inside, or within a few km of, its own shape', () => {
+    const off = [];
+    for (const [canonical, aliases] of RAW) {
+      if (KNOWN.has(canonical)) continue;
+      const feat = resolve(canonical, aliases);
+      const cap = CAPITALS[canonical];
+      if (!feat || !cap) { off.push({ canonical, missing: !feat ? 'feature' : 'capital' }); continue; }
+      const { km } = distanceToFeature(feat, cap.lng, cap.lat);
+      if (km > COAST_KM) off.push({ canonical, km: Math.round(km * 10) / 10 });
+    }
+    expect(off).toEqual([]);
+  });
+
+  it('no capital falls inside a different country', () => {
+    const wrong = [];
+    for (const [canonical, aliases] of RAW) {
+      if (KNOWN.has(canonical)) continue;
+      const feat = resolve(canonical, aliases);
+      const cap = CAPITALS[canonical];
+      if (!feat || !cap) continue;
+      for (const other of GEOJSON.features) {
+        if (other !== feat && pointInFeature(other, cap.lng, cap.lat)) {
+          wrong.push({ canonical, inside: other.properties.ADMIN });
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });

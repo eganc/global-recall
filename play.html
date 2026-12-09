@@ -1632,6 +1632,14 @@ const RAW = [
 // Palestine = Ramallah (administrative seat).
 // Coordinates are approximate (well-known city centers); they're for
 // pin placement on a globe, not navigation.
+//
+// Two are deliberately not the city center, because the 1:50m shapes the
+// map paints are too coarse at a divided city and the center lands in the
+// neighbour's shape, so the capital star sat off the lit country:
+// Nicosia is placed in the southern (Republic) half of the city, about
+// 3.5 km south of the Green Line center, and Jerusalem about 2 km west of
+// the Old City, in West Jerusalem. src/geo-coverage.test.js checks every capital lands
+// in or right beside its own shape and never inside another country's.
 const CAPITALS = {
   "Afghanistan":               { name: "Kabul",               local: "کابل",                              lat: 34.5253, lng: 69.1783 },
   "Albania":                   { name: "Tirana",              local: "",                                  lat: 41.3275, lng: 19.8189 },
@@ -1676,7 +1684,7 @@ const CAPITALS = {
   "Costa Rica":                { name: "San José",            local: "",                                  lat: 9.9281,  lng: -84.0907 },
   "Croatia":                   { name: "Zagreb",              local: "",                                  lat: 45.8150, lng: 15.9819 },
   "Cuba":                      { name: "Havana",              local: "La Habana",                         lat: 23.1136, lng: -82.3666 },
-  "Cyprus":                    { name: "Nicosia",             local: "Λευκωσία",                          lat: 35.1856, lng: 33.3823 },
+  "Cyprus":                    { name: "Nicosia",             local: "Λευκωσία",                          lat: 35.1550, lng: 33.3700 },
   "Czech Republic":            { name: "Prague",              local: "Praha",                             lat: 50.0755, lng: 14.4378 },
   "Denmark":                   { name: "Copenhagen",          local: "København",                         lat: 55.6761, lng: 12.5683 },
   "Djibouti":                  { name: "Djibouti",            local: "جيبوتي",                             lat: 11.5721, lng: 43.1456 },
@@ -1713,7 +1721,7 @@ const CAPITALS = {
   "Iran":                      { name: "Tehran",              local: "تهران",                              lat: 35.6892, lng: 51.3890 },
   "Iraq":                      { name: "Baghdad",             local: "بغداد",                              lat: 33.3152, lng: 44.3661 },
   "Ireland":                   { name: "Dublin",              local: "Baile Átha Cliath",                 lat: 53.3498, lng: -6.2603 },
-  "Israel":                    { name: "Jerusalem",           local: "ירושלים",                            lat: 31.7683, lng: 35.2137 },
+  "Israel":                    { name: "Jerusalem",           local: "ירושלים",                            lat: 31.7760, lng: 35.1920 },
   "Italy":                     { name: "Rome",                local: "Roma",                              lat: 41.9028, lng: 12.4964 },
   "Jamaica":                   { name: "Kingston",            local: "",                                  lat: 17.9714, lng: -76.7929 },
   "Japan":                     { name: "Tokyo",               local: "東京",                              lat: 35.6762, lng: 139.6503 },
@@ -1985,7 +1993,7 @@ let ghostData = null;
 let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v80';
+const BUILD_VERSION = 'v81';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
