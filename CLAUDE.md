@@ -75,6 +75,10 @@ say so with the concrete reason and ask before doing it.
 - **Sprint runs on the identify engine.** The `strict*` functions and `#strict-panel`
   are named after the Strict mode that was cut in Dec 2026; Sprint is their only user
   now. Old `?ghost=` share links still arrive and are ignored.
+- **Two languages.** UI copy lives in `STRINGS` in `src/i18n.js` (mirrored in `play.html`,
+  and a test fails if the copy drifts). New text goes through `T('key')` with both `en` and
+  `fr` filled in. Show country and capital names with `cn(c)` / `capOf(c)`, but store, post,
+  seed and link with `c.canonical`, which stays English. `about.html` has its own `FR` table.
 - **Bundle ID and publisher** are fixed at first store submission.
 
 ## Ask before doing

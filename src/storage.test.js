@@ -274,6 +274,15 @@ describe('lite mode', () => {
   });
 });
 
+describe('language', () => {
+  it('is null until picked, then roundtrips', () => {
+    const s = createStorage(makeStore());
+    expect(s.getLang()).toBe(null);
+    s.saveLang('fr');
+    expect(s.getLang()).toBe('fr');
+  });
+});
+
 describe('install snooze', () => {
   it('returns 0 when never dismissed', () => {
     const s = createStorage(makeStore());

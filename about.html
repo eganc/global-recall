@@ -85,6 +85,11 @@ body::after {
   padding: 8px 16px;
 }
 #nav-play:active { transform: translate(2px, 2px); box-shadow: none; }
+#nav-right { display: flex; align-items: center; gap: 14px; }
+#nav-lang {
+  font-family: var(--font-head); font-weight: 700; font-size: 12px;
+  letter-spacing: 1.5px; color: inherit; opacity: 0.8;
+}
 
 /* ── HERO ── */
 #hero { padding: 56px 0 64px; }
@@ -248,58 +253,61 @@ footer a:hover { color: var(--amber); }
 <nav id="nav">
   <div class="wrap">
     <a href="/" id="brand">GLOBAL RECALL</a>
-    <a href="/" id="nav-play">PLAY ▸</a>
+    <span id="nav-right">
+    <a href="#" id="nav-lang" lang="fr" onclick="toggleLang();return false">FRANÇAIS</a>
+    <a href="/" id="nav-play" data-t="nav">PLAY ▸</a>
+    </span>
   </div>
 </nav>
 
 <header id="hero">
   <div class="wrap">
     <div>
-      <div class="eyebrow">// 📅 THE DAILY · 10 PINS · SAME FOR EVERYONE</div>
-      <h1>Where is<br><span class="yet" id="where">Serbia</span><span class="yet">?</span></h1>
-      <p class="lede">That's the whole game. Every day there are ten countries, the same ten for everyone. Drop a pin where you think each one is, and the globe shows you how close you got.</p>
-      <p class="sub">Each pin is worth 100: 50 for landing in the right country and up to 50 more for how close you get to its capital. It takes a couple of minutes, it's free, it runs in your browser, and there's nothing to sign up for.</p>
-      <p class="sub">👥 Play once and you're ranked against everyone who played today, and on every friend board you're in: family, work, the group chat. Still one run, still no account.</p>
+      <div class="eyebrow" data-t="eyebrow">// 📅 THE DAILY · 10 PINS · SAME FOR EVERYONE</div>
+      <h1><span data-t="h1">Where is</span><br><span class="yet" id="where">Serbia</span><span class="yet">?</span></h1>
+      <p class="lede" data-t="lede">That's the whole game. Every day there are ten countries, the same ten for everyone. Drop a pin where you think each one is, and the globe shows you how close you got.</p>
+      <p class="sub" data-t="sub1">Each pin is worth 100: 50 for landing in the right country and up to 50 more for how close you get to its capital. It takes a couple of minutes, it's free, it runs in your browser, and there's nothing to sign up for.</p>
+      <p class="sub" data-t="sub2">👥 Play once and you're ranked against everyone who played today, and on every friend board you're in: family, work, the group chat. Still one run, still no account.</p>
       <div class="cta-row">
-        <a href="/" class="btn-play">PLAY TODAY'S DAILY ▸</a>
-        <span class="no-signup"><b>No account.</b> No ads.<br>Works offline.</span>
+        <a href="/" class="btn-play" data-t="playDaily">PLAY TODAY'S DAILY ▸</a>
+        <span class="no-signup" data-t="nosignup"><b>No account.</b> No ads.<br>Works offline.</span>
       </div>
     </div>
     <div id="globe-box">
       <canvas id="globe" width="300" height="300"></canvas>
-      <div id="globe-hint">DRAG TO SPIN</div>
+      <div id="globe-hint" data-t="drag">DRAG TO SPIN</div>
     </div>
   </div>
 </header>
 
 <div id="strip">
   <div class="wrap">
-    <div class="stat"><b>10</b> PINS A DAY</div>
-    <div class="stat"><b>1,000</b> FOR A PERFECT DAY</div>
-    <div class="stat"><b>200</b> COUNTRIES</div>
-    <div class="stat"><b>0</b> SIGN-UP</div>
+    <div class="stat" data-t="st1"><b>10</b> PINS A DAY</div>
+    <div class="stat" data-t="st2"><b>1,000</b> FOR A PERFECT DAY</div>
+    <div class="stat" data-t="st3"><b>200</b> COUNTRIES</div>
+    <div class="stat" data-t="st4"><b>0</b> SIGN-UP</div>
   </div>
 </div>
 
 <section id="how">
   <div class="wrap">
-    <h2>How the Daily works</h2>
-    <p class="sec-sub">Knowing <em>where</em> a place is turns out to matter more than being able to rattle off a list, so the Daily asks you to put your finger on it.</p>
+    <h2 data-t="howH">How the Daily works</h2>
+    <p class="sec-sub" data-t="howSub">Knowing <em>where</em> a place is turns out to matter more than being able to rattle off a list, so the Daily asks you to put your finger on it.</p>
     <div id="how-list">
       <div class="beat">
         <span class="beat-num">01</span>
-        <h3>📍 DROP A PIN</h3>
-        <p>Tap the map to place a pin, zoom in if you need to, then press and hold to lock it in. The country lights up, the capital gets a marker, and a line runs from your pin to it.</p>
+        <h3 data-t="b1h">📍 DROP A PIN</h3>
+        <p data-t="b1p">Tap the map to place a pin, zoom in if you need to, then press and hold to lock it in. The country lights up, the capital gets a marker, and a line runs from your pin to it.</p>
       </div>
       <div class="beat">
         <span class="beat-num">02</span>
-        <h3>🎯 SCORE OUT OF 100</h3>
-        <p>50 for the right country, plus up to 50 for the capital, losing a point for every 20 km. Land in the wrong country and you can still get up to 25 for being close to the border.</p>
+        <h3 data-t="b2h">🎯 SCORE OUT OF 100</h3>
+        <p data-t="b2p">50 for the right country, plus up to 50 for the capital, losing a point for every 20 km. Land in the wrong country and you can still get up to 25 for being close to the border.</p>
       </div>
       <div class="beat">
         <span class="beat-num">03</span>
-        <h3>🔥 KEEP THE STREAK</h3>
-        <p>Your first run of the day is the one that counts, on the world board and on every friend board you're part of. A new set of ten arrives at midnight UTC.</p>
+        <h3 data-t="b3h">🔥 KEEP THE STREAK</h3>
+        <p data-t="b3p">Your first run of the day is the one that counts, on the world board and on every friend board you're part of. A new set of ten arrives at midnight UTC.</p>
       </div>
     </div>
   </div>
@@ -307,18 +315,18 @@ footer a:hover { color: var(--amber); }
 
 <section id="together">
   <div class="wrap">
-    <h2>Better with people you know</h2>
-    <p class="sec-sub">The Daily is the same ten for everyone, which makes it a good thing to argue about in a group chat.</p>
+    <h2 data-t="togH">Better with people you know</h2>
+    <p class="sec-sub" data-t="togSub">The Daily is the same ten for everyone, which makes it a good thing to argue about in a group chat.</p>
     <div id="modes-grid">
       <div class="tile">
-        <div class="tile-head"><span class="tile-icon">👥</span><span class="tile-kicker">FRIEND BOARDS</span></div>
-        <div class="tile-name">YOUR OWN LEADERBOARD</div>
-        <p>Start a board for the family, the office or the group chat and send the invite link. Everyone's Daily lands on it, one score each per day. You can be on as many boards as you like, and none of them need an account.</p>
+        <div class="tile-head"><span class="tile-icon">👥</span><span class="tile-kicker" data-t="t1k">FRIEND BOARDS</span></div>
+        <div class="tile-name" data-t="t1n">YOUR OWN LEADERBOARD</div>
+        <p data-t="t1p">Start a board for the family, the office or the group chat and send the invite link. Everyone's Daily lands on it, one score each per day. You can be on as many boards as you like, and none of them need an account.</p>
       </div>
       <div class="tile">
-        <div class="tile-head"><span class="tile-icon">✉</span><span class="tile-kicker">POSTCARDS</span></div>
-        <div class="tile-name">SHARE WITHOUT SPOILING</div>
-        <p>Your share link carries your ten pins as undeveloped snapshots, with no place names on them. Once a friend plays the same Daily, the snapshots develop and a postcard opens from your best pin of the day.</p>
+        <div class="tile-head"><span class="tile-icon">✉</span><span class="tile-kicker" data-t="t2k">POSTCARDS</span></div>
+        <div class="tile-name" data-t="t2n">SHARE WITHOUT SPOILING</div>
+        <p data-t="t2p">Your share link carries your ten pins as undeveloped snapshots, with no place names on them. Once a friend plays the same Daily, the snapshots develop and a postcard opens from your best pin of the day.</p>
       </div>
     </div>
   </div>
@@ -326,28 +334,28 @@ footer a:hover { color: var(--amber); }
 
 <section id="modes">
   <div class="wrap">
-    <h2>When you want more</h2>
-    <p class="sec-sub">Practice is for getting better without a score on the line. The Big One is for when you think you're ready.</p>
+    <h2 data-t="moreH">When you want more</h2>
+    <p class="sec-sub" data-t="moreSub">Practice is for getting better without a score on the line. The Big One is for when you think you're ready.</p>
     <div id="modes-grid-2" class="modes-grid">
       <div class="tile">
-        <div class="tile-head"><span class="tile-icon">🎮</span><span class="tile-kicker">🎓 START HERE</span></div>
-        <div class="tile-name">EASY MODE</div>
-        <p>Multiple choice with continent hints, for when naming from memory is too hard. Which is most of us, honestly.</p>
+        <div class="tile-head"><span class="tile-icon">🎮</span><span class="tile-kicker" data-t="m1k">🎓 START HERE</span></div>
+        <div class="tile-name" data-t="m1n">EASY MODE</div>
+        <p data-t="m1p">Multiple choice with continent hints, for when naming from memory is too hard. Which is most of us, honestly.</p>
       </div>
       <div class="tile">
-        <div class="tile-head"><span class="tile-icon">📍</span><span class="tile-kicker">🎓 PRACTICE</span></div>
-        <div class="tile-name">PIN DROP</div>
-        <p>Ten random countries at a time, scored like the Daily. Play as many rounds as you like.</p>
+        <div class="tile-head"><span class="tile-icon">📍</span><span class="tile-kicker" data-t="mPk">🎓 PRACTICE</span></div>
+        <div class="tile-name" data-t="m2n">PIN DROP</div>
+        <p data-t="m2p">Ten random countries at a time, scored like the Daily. Play as many rounds as you like.</p>
       </div>
       <div class="tile">
-        <div class="tile-head"><span class="tile-icon">⚡</span><span class="tile-kicker">🎓 PRACTICE</span></div>
-        <div class="tile-name">SPRINT · 1 MIN</div>
-        <p>A country lights up, you type its name. One minute, as many as you can. Hints if you're stuck: the capital, then the first letters.</p>
+        <div class="tile-head"><span class="tile-icon">⚡</span><span class="tile-kicker" data-t="mPk">🎓 PRACTICE</span></div>
+        <div class="tile-name" data-t="m3n">SPRINT · 1 MIN</div>
+        <p data-t="m3p">A country lights up, you type its name. One minute, as many as you can. Hints if you're stuck: the capital, then the first letters.</p>
       </div>
       <div class="tile hero-tile">
-        <div class="tile-head"><span class="tile-icon">🏔️</span><span class="tile-kicker">THE TROPHY</span></div>
-        <div class="tile-name">THE BIG ONE</div>
-        <p>Name all 200 countries from memory. No timer, no highlights, no order, just you and 200 blanks. It saves as you go, so you can do it over several sittings.</p>
+        <div class="tile-head"><span class="tile-icon">🏔️</span><span class="tile-kicker" data-t="m4k">THE TROPHY</span></div>
+        <div class="tile-name" data-t="m4n">THE BIG ONE</div>
+        <p data-t="m4p">Name all 200 countries from memory. No timer, no highlights, no order, just you and 200 blanks. It saves as you go, so you can do it over several sittings.</p>
       </div>
     </div>
   </div>
@@ -355,41 +363,41 @@ footer a:hover { color: var(--amber); }
 
 <section id="story-sec">
   <div class="wrap">
-    <h2>Why I built this</h2>
+    <h2 data-t="whyH">Why I built this</h2>
     <div class="story">
-      <p>When I was a kid I used to take the blank maps of Canada my teachers handed out, bring home a stack of photocopies, and spend hours filling in every city and town and lake I could think of. I just loved maps. Later, in Cégep, I took a world geography course where the entire grade was one exam - name every country on a map.</p>
-      <p>It still pays off in small ways. You meet someone, you know where they're from. You hear something in the news, you can actually picture it. It's one of those things that sounds like useless trivia until it isn't.</p>
-      <p>My son started learning world geography a couple years ago. I looked at the apps out there and honestly, I thought I could do better. So here we are.</p>
+      <p data-t="s1">When I was a kid I used to take the blank maps of Canada my teachers handed out, bring home a stack of photocopies, and spend hours filling in every city and town and lake I could think of. I just loved maps. Later, in Cégep, I took a world geography course where the entire grade was one exam - name every country on a map.</p>
+      <p data-t="s2">It still pays off in small ways. You meet someone, you know where they're from. You hear something in the news, you can actually picture it. It's one of those things that sounds like useless trivia until it isn't.</p>
+      <p data-t="s3">My son started learning world geography a couple years ago. I looked at the apps out there and honestly, I thought I could do better. So here we are.</p>
     </div>
   </div>
 </section>
 
 <section id="details">
   <div class="wrap">
-    <h2>The small print, the good kind</h2>
+    <h2 data-t="fineH">The small print, the good kind</h2>
     <ul id="nice">
-      <li>200 places, not 195 - the UN's list plus Taiwan, Kosovo, Western Sahara, Somaliland and Northern Cyprus. Those are the ones people can never place, which is exactly why they're in. <a href="https://github.com/eganc/global-recall/blob/main/docs/country-list.md">Here's the full reasoning</a>.</li>
-      <li>Tiny countries get a little grace. A pin within 20 km of the border still counts, because nobody's finger is as small as Liechtenstein.</li>
-      <li>In the modes where you type, spelling is forgiven within reason. "Liechtenstien" and "Madagasgar" both count, and old names like Burma, Holland and Swaziland work too.</li>
-      <li>On a phone it's a globe with the question underneath. On a big screen the globe gets the full height and everything else sits beside it.</li>
-      <li>Installs to your home screen like an app and works with no signal.</li>
-      <li>No accounts and no ads. Your streaks and bests stay on your device. <a href="/privacy.html">Here's exactly what leaves it</a>.</li>
+      <li data-t="f1">200 places, not 195 - the UN's list plus Taiwan, Kosovo, Western Sahara, Somaliland and Northern Cyprus. Those are the ones people can never place, which is exactly why they're in. <a href="https://github.com/eganc/global-recall/blob/main/docs/country-list.md">Here's the full reasoning</a>.</li>
+      <li data-t="f2">Tiny countries get a little grace. A pin within 20 km of the border still counts, because nobody's finger is as small as Liechtenstein.</li>
+      <li data-t="f3">In the modes where you type, spelling is forgiven within reason. "Liechtenstien" and "Madagasgar" both count, and old names like Burma, Holland and Swaziland work too.</li>
+      <li data-t="f4">On a phone it's a globe with the question underneath. On a big screen the globe gets the full height and everything else sits beside it.</li>
+      <li data-t="f5">Installs to your home screen like an app and works with no signal.</li>
+      <li data-t="f6">No accounts and no ads. Your streaks and bests stay on your device. <a href="/privacy.html">Here's exactly what leaves it</a>.</li>
     </ul>
   </div>
 </section>
 
 <section id="apps">
   <div class="wrap">
-    <h2>Coming to your phone</h2>
-    <p class="sec-sub">iOS and Android builds are in the works. Until they land, the web version installs straight to your home screen and plays offline, which is most of what an app gives you anyway.</p>
+    <h2 data-t="appsH">Coming to your phone</h2>
+    <p class="sec-sub" data-t="appsSub">iOS and Android builds are in the works. Until they land, the web version installs straight to your home screen and plays offline, which is most of what an app gives you anyway.</p>
     <div class="store-row">
       <div class="store-badge">
         <span class="glyph">📱</span>
-        <div><div class="l1">COMING SOON</div><div class="l2">App Store</div></div>
+        <div><div class="l1" data-t="soon">COMING SOON</div><div class="l2">App Store</div></div>
       </div>
       <div class="store-badge">
         <span class="glyph">▶</span>
-        <div><div class="l1">COMING SOON</div><div class="l2">Google Play</div></div>
+        <div><div class="l1" data-t="soon">COMING SOON</div><div class="l2">Google Play</div></div>
       </div>
     </div>
   </div>
@@ -397,24 +405,135 @@ footer a:hover { color: var(--amber); }
 
 <section id="closer">
   <div class="wrap">
-    <h2>So, how close can you get?</h2>
-    <p>Takes a couple of minutes to find out. Nothing to install and nothing to sign up for, though I should warn you the pins usually land further off than people expect :)</p>
-    <a href="/" class="btn-play">PLAY TODAY'S DAILY ▸</a>
+    <h2 data-t="closeH">So, how close can you get?</h2>
+    <p data-t="closeP">Takes a couple of minutes to find out. Nothing to install and nothing to sign up for, though I should warn you the pins usually land further off than people expect :)</p>
+    <a href="/" class="btn-play" data-t="playDaily">PLAY TODAY'S DAILY ▸</a>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <div>Built by <a href="https://themillrace.ca">Millrace Inc.</a></div>
+    <div data-t="built">Built by <a href="https://themillrace.ca">Millrace Inc.</a></div>
     <div class="foot-links">
-      <a href="/">Play</a>
-      <a href="https://github.com/eganc/global-recall/blob/main/docs/country-list.md">What counts as a country</a>
-      <a href="/privacy.html">Privacy</a>
+      <a href="/" data-t="fPlay">Play</a>
+      <a href="https://github.com/eganc/global-recall/blob/main/docs/country-list.md" data-t="fCountry">What counts as a country</a>
+      <a href="/privacy.html" data-t="fPriv">Privacy</a>
       <a href="mailto:support@themillrace.ca">support@themillrace.ca</a>
     </div>
   </div>
 </footer>
 
+<script>
+// ── Language ────────────────────────────────────────────────────────────
+// English is the page as written; French swaps in from FR below. Same
+// choice as the game: gr_lang if the player picked one there (or here),
+// else the browser's first language we have. Keys are data-t on elements.
+const FR = {
+"nav": "JOUER ▸",
+"eyebrow": "// 📅 LE DÉFI DU JOUR · 10 ÉPINGLES · LES MÊMES POUR TOUS",
+"h1": "Où se trouve",
+"lede": "C'est tout le jeu. Chaque jour, il y a dix pays, les mêmes dix pour tout le monde. Plante une épingle là où tu crois que chacun se trouve, et le globe te montre à quel point tu étais proche.",
+"sub1": "Chaque épingle vaut 100 points : 50 pour tomber dans le bon pays et jusqu'à 50 de plus selon ta proximité avec la capitale. Ça prend deux minutes, c'est gratuit, ça tourne dans ton navigateur et il n'y a rien à créer comme compte.",
+"sub2": "👥 Joue une fois et tu es classé contre tous ceux qui ont joué aujourd'hui, et dans chacun de tes classements d'amis : la famille, le bureau, le groupe de discussion. Toujours un seul essai, toujours sans compte.",
+"playDaily": "JOUER LE DÉFI DU JOUR ▸",
+"nosignup": "<b>Aucun compte.</b> Aucune pub.<br>Fonctionne hors ligne.",
+"drag": "GLISSE POUR FAIRE TOURNER",
+"st1": "<b>10</b> ÉPINGLES PAR JOUR",
+"st2": "<b>1 000</b> POUR UNE JOURNÉE PARFAITE",
+"st3": "<b>200</b> PAYS",
+"st4": "<b>0</b> INSCRIPTION",
+"howH": "Comment fonctionne le défi du jour",
+"howSub": "Savoir <em>où</em> se trouve un endroit compte plus que de pouvoir réciter une liste, alors le défi te demande de mettre le doigt dessus.",
+"b1h": "📍 PLANTE UNE ÉPINGLE",
+"b1p": "Touche la carte pour placer une épingle, zoome au besoin, puis maintiens le doigt pour confirmer. Le pays s'allume, la capitale reçoit un marqueur et une ligne relie ton épingle à celle-ci.",
+"b2h": "🎯 UN SCORE SUR 100",
+"b2p": "50 pour le bon pays, plus jusqu'à 50 pour la capitale, moins un point par tranche de 20 km. Si tu tombes dans le mauvais pays, tu peux quand même obtenir jusqu'à 25 points en étant près de la frontière.",
+"b3h": "🔥 GARDE TA SÉRIE",
+"b3p": "Ton premier essai de la journée est celui qui compte, au classement mondial et dans chacun de tes classements d'amis. Une nouvelle série de dix arrive à minuit UTC.",
+"togH": "Meilleur avec des gens que tu connais",
+"togSub": "Le défi est le même pour tout le monde, ce qui en fait un bon sujet de chicane dans un groupe de discussion.",
+"t1k": "CLASSEMENTS D'AMIS",
+"t1n": "TON PROPRE CLASSEMENT",
+"t1p": "Crée un classement pour la famille, le bureau ou le groupe de discussion et envoie le lien d'invitation. Le défi de chacun s'y ajoute, un score par personne par jour. Tu peux être dans autant de classements que tu veux, et aucun ne demande de compte.",
+"t2k": "CARTES POSTALES",
+"t2n": "PARTAGE SANS DIVULGÂCHER",
+"t2p": "Ton lien de partage contient tes dix épingles sous forme de photos non développées, sans aucun nom de lieu. Une fois qu'un ami a joué le même défi, les photos se révèlent et une carte postale s'ouvre sur ta meilleure épingle du jour.",
+"moreH": "Quand tu en veux plus",
+"moreSub": "La pratique sert à t'améliorer sans score en jeu. La Totale, c'est pour quand tu te crois prêt.",
+"m1k": "🎓 COMMENCE ICI",
+"m1n": "MODE FACILE",
+"m1p": "Des choix multiples avec le continent comme indice, pour quand nommer de mémoire est trop difficile. Ce qui est le cas de la plupart d'entre nous, honnêtement.",
+"mPk": "🎓 PRATIQUE",
+"m2n": "ÉPINGLES",
+"m2p": "Dix pays au hasard à la fois, comptés comme le défi du jour. Joue autant de parties que tu veux.",
+"m3n": "SPRINT · 1 MIN",
+"m3p": "Un pays s'allume, tu tapes son nom, en français ou en anglais. Une minute, autant de pays que possible. Des indices si tu bloques : la capitale, puis les premières lettres.",
+"m4k": "LE TROPHÉE",
+"m4n": "LA TOTALE",
+"m4p": "Nomme les 200 pays de mémoire. Pas de chrono, pas de surlignage, pas d'ordre, juste toi et 200 cases vides. La partie s'enregistre au fur et à mesure, alors tu peux la faire en plusieurs séances.",
+"whyH": "Pourquoi j'ai créé ce jeu",
+"s1": "Quand j'étais petit, je prenais les cartes muettes du Canada que mes profs distribuaient, j'en rapportais une pile de photocopies à la maison et je passais des heures à y inscrire toutes les villes, tous les villages et tous les lacs auxquels je pouvais penser. J'adorais les cartes, tout simplement. Plus tard, au cégep, j'ai suivi un cours de géographie mondiale où toute la note reposait sur un seul examen : nommer chaque pays sur une carte.",
+"s2": "Ça sert encore, à petite échelle. Tu rencontres quelqu'un, tu sais d'où il vient. Tu entends une nouvelle, tu arrives vraiment à te l'imaginer. C'est le genre de chose qui a l'air d'une anecdote inutile, jusqu'au jour où ce n'en est plus une.",
+"s3": "Mon fils a commencé à apprendre la géographie mondiale il y a quelques années. J'ai regardé les applis qui existaient et, honnêtement, je me suis dit que je pouvais faire mieux. Nous voilà donc.",
+"fineH": "Les petits caractères, les bons",
+"f1": "200 lieux, pas 195 : la liste de l'ONU plus Taïwan, le Kosovo, le Sahara occidental, le Somaliland et Chypre du Nord. Ce sont ceux que personne n'arrive jamais à placer, et c'est justement pour ça qu'ils sont là. <a href='https://github.com/eganc/global-recall/blob/main/docs/country-list.md'>Voici le raisonnement complet</a>.",
+"f2": "Les tout petits pays ont droit à un peu d'indulgence. Une épingle à moins de 20 km de la frontière compte quand même, parce que personne n'a le doigt aussi petit que le Liechtenstein.",
+"f3": "Dans les modes où tu tapes, l'orthographe est pardonnée dans une certaine mesure, en français comme en anglais. « Liechtenstien » et « Madagasgar » comptent tous les deux, et les anciens noms comme Birmanie, Hollande ou Swaziland fonctionnent aussi.",
+"f4": "Sur un téléphone, c'est un globe avec la question en dessous. Sur un grand écran, le globe prend toute la hauteur et le reste se place à côté.",
+"f5": "S'installe sur ton écran d'accueil comme une appli et fonctionne sans réseau.",
+"f6": "Pas de compte et pas de pub. Tes séries et tes records restent sur ton appareil. <a href='/privacy.html'>Voici exactement ce qui en sort</a> (en anglais).",
+"appsH": "Bientôt sur ton téléphone",
+"appsSub": "Les versions iOS et Android sont en préparation. D'ici là, la version Web s'installe directement sur ton écran d'accueil et fonctionne hors ligne, ce qui est l'essentiel de ce qu'offre une appli de toute façon.",
+"soon": "BIENTÔT",
+"closeH": "Alors, jusqu'à quel point peux-tu viser juste?",
+"closeP": "Ça prend deux minutes pour le savoir. Rien à installer et rien à créer comme compte, mais je te préviens : les épingles tombent généralement plus loin qu'on pense :)",
+"built": "Créé par <a href='https://themillrace.ca'>Millrace Inc.</a>",
+"fPlay": "Jouer",
+"fCountry": "Ce qui compte comme un pays",
+"fPriv": "Confidentialité"
+};
+// With their articles, since the hero reads "Où se trouve ___?".
+const FR_PLACES = { Serbia: 'la Serbie', Malawi: 'le Malawi', Bhutan: 'le Bhoutan', Suriname: 'le Suriname',
+  Laos: 'le Laos', Eritrea: 'l\'Érythrée', Moldova: 'la Moldavie', 'Burkina Faso': 'le Burkina Faso',
+  Kyrgyzstan: 'le Kirghizistan', Paraguay: 'le Paraguay', Togo: 'le Togo', Brunei: 'Brunéi', Belize: 'le Belize',
+  Djibouti: 'Djibouti', Tajikistan: 'le Tadjikistan', Guyana: 'le Guyana', Benin: 'le Bénin',
+  Slovenia: 'la Slovénie', Lesotho: 'le Lesotho', Montenegro: 'le Monténégro' };
+const EN_HTML = {};
+let pageLang = 'en';
+function savedLang() { try { return localStorage.getItem('gr_lang'); } catch (e) { return null; } }
+function pickPageLang() {
+  const s = savedLang();
+  if (s === 'en' || s === 'fr') return s;
+  for (const l of navigator.languages || [navigator.language]) {
+    const p = String(l || '').toLowerCase().slice(0, 2);
+    if (p === 'en' || p === 'fr') return p;
+  }
+  return 'en';
+}
+function applyLang(lang) {
+  pageLang = lang;
+  document.documentElement.lang = lang === 'fr' ? 'fr-CA' : 'en';
+  if (!EN_HTML._title) EN_HTML._title = document.title;
+  document.title = lang === 'fr' ? 'À propos de Global Recall · Un jeu de géographie quotidien sur un globe 3D' : EN_HTML._title;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const k = el.dataset.t;
+    if (!(k in EN_HTML)) EN_HTML[k] = el.innerHTML;
+    el.innerHTML = lang === 'fr' && FR[k] != null ? FR[k] : EN_HTML[k];
+  });
+  const sw = document.getElementById('nav-lang');
+  sw.textContent = lang === 'fr' ? 'ENGLISH' : 'FRANÇAIS';
+  sw.lang = lang === 'fr' ? 'en' : 'fr';
+  const where = document.getElementById('where');
+  if (where && !where.classList.contains('typing')) where.textContent = placeIn(where.dataset.place || 'Serbia');
+}
+function placeIn(en) { return pageLang === 'fr' ? (FR_PLACES[en] || en) : en; }
+function toggleLang() {
+  const next = pageLang === 'fr' ? 'en' : 'fr';
+  try { localStorage.setItem('gr_lang', next); } catch (e) { /* private mode: just switch */ }
+  applyLang(next);
+}
+applyLang(pickPageLang());
+</script>
 <script>
 // ── Hero question ───────────────────────────────────────────────────────
 // "Where is ___?" cycles through countries people tend to struggle to place,
@@ -427,7 +546,8 @@ footer a:hover { color: var(--amber); }
     'Burkina Faso', 'Kyrgyzstan', 'Paraguay', 'Togo', 'Brunei', 'Belize', 'Djibouti',
     'Tajikistan', 'Guyana', 'Benin', 'Slovenia', 'Lesotho', 'Montenegro'];
   let i = Math.floor(Math.random() * PLACES.length);
-  el.textContent = PLACES[i];
+  el.dataset.place = PLACES[i];
+  el.textContent = placeIn(PLACES[i]);
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   (async () => {
@@ -438,7 +558,8 @@ footer a:hover { color: var(--amber); }
       while (el.textContent.length) { el.textContent = el.textContent.slice(0, -1); await wait(45); }
       i = (i + 1) % PLACES.length;
       await wait(220);
-      for (const ch of PLACES[i]) { el.textContent += ch; await wait(80); }
+      el.dataset.place = PLACES[i];
+      for (const ch of placeIn(PLACES[i])) { el.textContent += ch; await wait(80); }
       el.classList.remove('typing');
     }
   })();
