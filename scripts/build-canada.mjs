@@ -176,9 +176,19 @@ const water = WATER.map(([id, ne, file, en, fr]) => {
 const lines = load('ne_50m_admin_1_states_provinces_lines')
   .filter(f => f.properties.ADM0_A3 === 'CAN' && f.geometry.type === 'LineString')
   .map(f => dp(f.geometry.coordinates, 0.02).map(([x, y]) => [r3(x), r3(y)]));
+// The country shapes are solid over inland water, so the Great Lakes and the
+// big northern lakes don't show. Draw them back in during a pack run: every
+// Natural Earth lake in the Canada box over ~0.1 sq degrees, Michigan included.
+const drawLakes = lakes
+  .filter(f => {
+    const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+    const [x, y] = polys[0][0][0];
+    return x > -141 && x < -52 && y > 41 && y < 84 && polys.some(p => ringArea(p[0]) > 0.1);
+  })
+  .map(f => simplify(f.geometry, 0.02, 0.02));
 const city = CITIES.map(([id, en, fr, lat, lng]) => ({ id, en, fr, aliases: CITY_ALIASES[id] || [], lat, lng }));
 
-const out = { v: 1, source: 'Natural Earth 5.1.2 (public domain); capitals and cities listed by hand', prov, city, water, lines };
+const out = { v: 1, source: 'Natural Earth 5.1.2 (public domain); capitals and cities listed by hand', prov, city, water, lines, lakes: drawLakes };
 const path = join(ROOT, 'canada.json');
 writeFileSync(path, JSON.stringify(out));
-console.error(`canada.json: ${prov.length} provinces/territories, ${city.length} cities, ${water.length} lakes and seas, ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);
+console.error(`canada.json: ${prov.length} provinces/territories, ${city.length} cities, ${water.length} lakes and seas, ${drawLakes.length} lakes drawn, ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);
