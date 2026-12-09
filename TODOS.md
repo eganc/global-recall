@@ -41,9 +41,6 @@ home screen, and FT-016 (async shared-seed race, the growth loop, gated on reten
   who played before opening the link sees only the sharer's pin on the postcard. Both
   want the day's pins in storage (a schema change, so ask first).
 
-- **Remove the old identify Daily code path.** Unreachable since the Pin Drop Daily;
-  its branches in `startGame`/`endGame` can go once nobody's mid-run on it.
-
 - **Alias expansion.** Roughly 30–50 aliases per country today; the polish target is ~100
   (historical names, native scripts, common misspellings). Edit `RAW` in `play.html`.
   The 35 matching tests in `src/core.test.js` cover the engine — adding aliases is safe,

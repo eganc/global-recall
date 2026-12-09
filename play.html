@@ -182,8 +182,6 @@ body { font-family: var(--font-body); color: var(--text); }
   letter-spacing: 1px;
 }
 #score-chip { min-width: 70px; text-align: center; }
-.ghost-chip { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.75); }
-.ghost-chip.ahead { background: rgba(255,85,64,0.35); color: #fff; }
 
 /* ── GLOBE CONTAINER ── */
 #globe-wrap {
@@ -632,59 +630,10 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 }
 #tile-sprint   { background: var(--amber);   color: #000; }
 #tile-kids     { background: #ff5540;        color: #fff; }
-#tile-strict   { background: #1c1917;        color: var(--amber); border-color: var(--amber); }
 #tile-pin      { background: #a855f7;        color: #fff; }
 .mode-tile-wide { grid-column: 1 / -1; }
 
-/* ── LEADERBOARD + INITIALS ── */
-#initials-prompt {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  margin: 8px 0 12px;
-  padding: 12px;
-  background: var(--surface);
-  border: 3px solid var(--amber); box-shadow: var(--shadow);
-}
-.initials-label {
-  font-family: var(--font-head); font-weight: 900; font-size: 18px;
-  color: var(--amber); letter-spacing: 3px;
-}
-.initials-sub {
-  font-family: var(--font-head); font-size: 10px;
-  color: var(--text-muted); letter-spacing: 2px;
-}
-#initials-input {
-  font-family: var(--font-head); font-weight: 900; font-size: 32px;
-  letter-spacing: 18px; text-align: center; text-transform: uppercase;
-  background: #000; color: var(--amber);
-  border: 3px solid var(--amber); box-shadow: var(--shadow);
-  padding: 8px 14px 8px 32px; width: 180px; outline: none;
-  caret-color: var(--amber);
-}
-#leaderboard-screen {
-  position: fixed; inset: 0; z-index: 95;
-  background: var(--bg);
-  display: flex; align-items: center; justify-content: center;
-  padding: 24px 16px;
-  overflow-y: auto;
-}
-#leaderboard-inner {
-  width: 100%; max-width: 460px;
-  display: flex; flex-direction: column; gap: 12px;
-  position: relative;  /* anchor for the conquest-ripple overlay */
-}
-/* ── CONQUEST RIPPLE ── a wave of green country-tiles travels the board
-   perimeter (the "name it → it lights up" mechanic). Drawn on ONE canvas via a
-   single rAF that hard-stops when the board closes — deliberately not 100+
-   animated DOM nodes, which paint-stormed weak GPUs. */
-#lb-arcade { position: absolute; inset: -5px; pointer-events: none; z-index: 5; width: calc(100% + 10px); height: calc(100% + 10px); }
-@media (prefers-reduced-motion: reduce) { #lb-arcade { display: none; } }
-#leaderboard-title {
-  font-family: var(--font-head); font-weight: 900; font-size: 22px;
-  letter-spacing: 3px; color: var(--amber); text-align: center;
-}
-#leaderboard-mode-tabs, #leaderboard-range-tabs {
-  display: flex; gap: 6px;
-}
+/* ── TABS (friend boards' TODAY / YESTERDAY) ── */
 .lb-tab {
   flex: 1;
   font-family: var(--font-head); font-weight: 700; font-size: 11px;
@@ -694,14 +643,6 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   padding: 7px 8px;
 }
 .lb-tab.lb-tab-active { background: var(--blue); color: #fff; border-color: #000; }
-#leaderboard-list {
-  background: var(--surface);
-  border: 3px solid #000; box-shadow: var(--shadow);
-  padding: 8px;
-  min-height: 200px;
-  max-height: 50vh;
-  overflow-y: auto;
-}
 .lb-row {
   display: grid;
   grid-template-columns: 38px 1fr 70px 80px;
@@ -948,7 +889,6 @@ body.home-done #install-banner.show {
   background: var(--surface); border: 3px solid #000; box-shadow: var(--shadow);
 }
 .rating-btn:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 #000; }
-#discord-link { text-decoration: none; }
 .recap-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recap-row.perfect { color: var(--mint); }
 .recap-row.hinted  { color: var(--amber); }
@@ -985,8 +925,8 @@ body.home-done #install-banner.show {
 /* ── WIDE SCREENS ──
    A landscape desktop or tablet gets the globe on the left at full height
    and one side panel on the right for everything else: the question, today's
-   board and the doors, then the results, the home sheet, the boards and the
-   leaderboard, each docked into the same column so the globe never goes
+   board and the doors, then the results, the home sheet and the friend
+   boards, each docked into the same column so the globe never goes
    behind a full-screen overlay. Phones and portrait tablets keep the stacked
    layout above untouched. WIDE_MQ in the script must match this query. */
 @media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
@@ -1041,7 +981,7 @@ body.home-done #install-banner.show {
   #autocomplete { flex-wrap: wrap; overflow: visible; }
 
   /* Overlays dock into the panel instead of covering the globe. */
-  #end-screen, #start-menu, #boards-screen, #leaderboard-screen {
+  #end-screen, #start-menu, #boards-screen {
     top: var(--head-h); left: auto; right: 0; bottom: 0;
     width: var(--side-w);
     border-left: 3px solid #000;
@@ -1059,7 +999,6 @@ body.home-done #install-banner.show {
   #daily-recap { max-width: none; max-height: none; font-size: 12px; }
   #daily-rating { flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
   #end-boards { max-width: none; }
-  #initials-prompt { margin: 0; }
   /* The buttons stay in reach while the rest of the results scroll. */
   #end-screen .end-btns {
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
@@ -1081,10 +1020,8 @@ body.home-done #install-banner.show {
   #practice-sheet { flex: 1; }
   #practice-sheet .boards-actions { margin-top: auto; }
 
-  #boards-screen, #leaderboard-screen { padding: 18px; background: #1b0c09; }
-  #boards-inner, #leaderboard-inner { max-width: none; margin: 0; }
-  #leaderboard-screen { align-items: flex-start; }
-  #leaderboard-list { max-height: none; }
+  #boards-screen { padding: 18px; background: #1b0c09; }
+  #boards-inner { max-width: none; margin: 0; }
   .lb-row { grid-template-columns: 34px 1fr 60px 70px; }
 
   #review-bar {
@@ -1135,32 +1072,18 @@ body.home-done #install-banner.show {
 <div id="app" style="display:none">
   <div id="header">
     <button id="menu-btn" title="Menu" onclick="toggleMenu()">☰</button>
-    <div id="logo" onclick="goHome(); if (logoGlobe) logoGlobe.spinFor(2600, 0.04)" title="Main menu" style="cursor:pointer"><canvas id="logo-globe" width="54" height="54" aria-hidden="true"></canvas><span>GLOBAL RECALL</span></div>
+    <div id="logo" onclick="goHome(); if (logoGlobe) logoGlobe.spinFor(2600, 0.04)" title="Home" style="cursor:pointer"><canvas id="logo-globe" width="54" height="54" aria-hidden="true"></canvas><span>GLOBAL RECALL</span></div>
     <div id="hud">
       <div id="mode-badge" style="display:none"></div>
-      <div id="ghost-display" class="hud-chip ghost-chip" style="display:none">👻 0</div>
       <div id="timer-display" class="hud-chip">00:00</div>
       <div id="score-display" class="hud-chip score-chip">0 / 0</div>
     </div>
   </div>
   <div id="menu-panel" style="display:none">
-    <button class="menu-item" onclick="goHome()">⌂ MAIN MENU</button>
+    <button class="menu-item" onclick="goHome()">⌂ HOME</button>
     <button class="menu-item" onclick="menuRestart()">↻ RESTART</button>
     <button class="menu-item" onclick="menuEndNow()">■ END GAME</button>
-    <button class="menu-item" onclick="menuJumpNext()">⊕ JUMP TO NEXT</button>
-    <div class="menu-divider">MAP STYLE</div>
-    <button class="menu-item" id="menu-style-atlas" onclick="menuSetStyle('atlas')">📜 ATLAS</button>
-    <button class="menu-item" id="menu-style-blue" onclick="menuSetStyle('blue')">🌍 CLASSIC</button>
     <button class="menu-item" id="menu-lite-btn" onclick="toggleRenderMode()">🗺 FLAT MAP</button>
-    <div class="menu-divider">MODES</div>
-    <button class="menu-item mode-active" id="mode-nameall-btn" onclick="setMode('name-all')">◎ NAME ALL</button>
-    <button class="menu-item" id="mode-sprint-btn" onclick="setMode('sprint')">⏱ SPRINT · 1 MIN</button>
-    <button class="menu-item" id="mode-daily-btn" onclick="toggleMenu(); launchMode('daily')">📅 TODAY'S DAILY</button>
-    <button class="menu-item" id="mode-kids-btn" onclick="setMode('kids')">🎮 EASY MODE</button>
-    <button class="menu-item" id="mode-strict-btn" onclick="setMode('strict')">🎯 STRICT</button>
-    <button class="menu-item" id="mode-pin-btn" onclick="setMode('pin')">📍 PIN DROP PRACTICE</button>
-    <button class="menu-item" onclick="toggleMenu(); openBoards('start')">👥 FRIEND BOARDS</button>
-    <button class="menu-item" onclick="openLeaderboardFromMenu()">🏆 LEADERBOARD</button>
     <button class="menu-item" id="menu-install-btn" onclick="menuInstall()">📲 INSTALL APP</button>
     <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'">ℹ ABOUT &amp; PRIVACY</button>
     <button class="menu-item" onclick="toggleMenu()">CLOSE</button>
@@ -1255,24 +1178,15 @@ body.home-done #install-banner.show {
       <button class="rating-btn" onclick="rateDaily(2)" aria-label="Okay">😐</button>
       <button class="rating-btn" onclick="rateDaily(3)" aria-label="Good">👍</button>
     </div>
-    <a id="discord-link" class="end-btn secondary" style="display:none" target="_blank" rel="noopener">💬 TELL US MORE ON DISCORD</a>
   </div>
   <div id="end-boards"></div>
-  <div id="initials-prompt" style="display:none">
-    <div class="initials-label" id="initials-rank">RANK #—</div>
-    <div class="initials-sub">ENTER YOUR INITIALS</div>
-    <input id="initials-input" type="text" maxlength="3" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" />
-    <button class="end-btn primary" onclick="submitInitials()">SAVE</button>
-  </div>
   <div class="end-btns">
     <button class="end-btn share" id="review-misses-btn" style="display:none" onclick="startMissReview()">◎ REVIEW MISSES</button>
     <button class="end-btn primary" id="end-again-btn" onclick="resetGame()">PLAY AGAIN</button>
     <button class="end-btn share" id="end-postcard-btn" style="display:none" onclick="openPostcard()">✉ OPEN POSTCARD</button>
     <button class="end-btn share" id="share-card-btn" onclick="shareResultCard()">📸 SHARE CARD</button>
     <button class="end-btn secondary" onclick="goToMenu()">↩ MENU</button>
-    <button class="end-btn secondary" id="end-leaderboard-btn" onclick="openLeaderboardFromEnd()">🏆 LEADERBOARD</button>
     <button class="end-btn share" id="end-boards-btn" style="display:none" onclick="openBoards('end')">👥 FRIEND BOARDS</button>
-    <button class="end-btn secondary" id="share-ghost-btn" onclick="shareGhost()">SHARE GHOST</button>
     <button class="end-btn secondary" id="share-daily-btn" style="display:none">SHARE RESULT</button>
   </div>
 </div>
@@ -1287,31 +1201,6 @@ body.home-done #install-banner.show {
     <div id="review-sub"></div>
   </div>
   <button id="review-next-btn" class="end-btn primary" onclick="reviewNext()">NEXT ▸</button>
-</div>
-
-<!-- Leaderboard Screen -->
-<div id="leaderboard-screen" style="display:none">
-  <div id="leaderboard-inner">
-    <div id="leaderboard-title">🏆 HIGH SCORES</div>
-    <div id="leaderboard-scope-tabs">
-      <button class="lb-tab lb-tab-active" data-lbscope="local" onclick="leaderboardSetScope('local')">🏠 LOCAL</button>
-      <button class="lb-tab" data-lbscope="global" onclick="leaderboardSetScope('global')">🌍 GLOBAL</button>
-    </div>
-    <div id="leaderboard-mode-tabs">
-      <button class="lb-tab lb-tab-active" data-lbmode="sprint" onclick="leaderboardSetMode('sprint')">⚡ SPRINT</button>
-      <button class="lb-tab" data-lbmode="strict" onclick="leaderboardSetMode('strict')">🎯 STRICT</button>
-    </div>
-    <div id="leaderboard-range-tabs">
-      <button class="lb-tab lb-tab-active" data-lbrange="all" onclick="leaderboardSetRange('all')">ALL TIME</button>
-      <button class="lb-tab" data-lbrange="week" onclick="leaderboardSetRange('week')">LAST 7 DAYS</button>
-    </div>
-    <div id="leaderboard-list"></div>
-    <div class="end-btns">
-      <button class="end-btn primary" onclick="closeLeaderboard()">↩ BACK</button>
-    </div>
-    <!-- Conquest ripple: country-tiles light up around the perimeter (JS-built, non-blocking) -->
-    <canvas id="lb-arcade" aria-hidden="true"></canvas>
-  </div>
 </div>
 
 <!-- Friend Boards Screen -->
@@ -1385,7 +1274,7 @@ body.home-done #install-banner.show {
           <div class="mode-tile-name">PIN DROP</div>
           <div class="mode-tile-stat" id="stat-pin">10 RANDOM PINS · AIM FOR THE CAPITAL</div>
         </button>
-        <button class="mode-tile" id="tile-sprint" onclick="launchMode('sprint')">
+        <button class="mode-tile mode-tile-wide" id="tile-sprint" onclick="launchMode('sprint')">
           <div class="mode-tile-header">
             <span class="mode-tile-icon">⚡</span>
             <span class="mode-tile-num">SPEED RUN</span>
@@ -1393,18 +1282,9 @@ body.home-done #install-banner.show {
           <div class="mode-tile-name">SPRINT · 1 MIN</div>
           <div class="mode-tile-stat" id="stat-sprint">BEST: — COUNTRIES</div>
         </button>
-        <button class="mode-tile" id="tile-strict" onclick="launchMode('strict')">
-          <div class="mode-tile-header">
-            <span class="mode-tile-icon">🎯</span>
-            <span class="mode-tile-num">THE TEST</span>
-          </div>
-          <div class="mode-tile-name">STRICT</div>
-          <div class="mode-tile-stat" id="stat-strict">ALL 200 · NAME ON SIGHT</div>
-        </button>
       </div>
       <div class="boards-actions">
         <button class="end-btn secondary" onclick="closePractice()">↩ BACK</button>
-        <button id="start-leaderboard-btn" class="end-btn secondary" onclick="openLeaderboardFromStart()">🏆 HIGH SCORES</button>
       </div>
     </div>
   </div>
@@ -1981,11 +1861,9 @@ let isRunning = false;
 let sessionStart = 0;
 let animRaf = null;
 let namedList = [], namedTs = [];
-let ghostData = null;
-let ghostNamedCount = 0;
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v80';
+const BUILD_VERSION = 'v81';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -1993,11 +1871,8 @@ const SHARE_URL = 'https://globalrecall.app/play';
 // PWA install prompts must never show there.
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function'
   && window.Capacitor.isNativePlatform());
-let currentMode = 'daily'; // 'name-all' | 'sprint' | 'daily' | 'kids' | 'strict' | 'pin'
+let currentMode = 'pin'; // 'name-all' | 'sprint' | 'kids' | 'pin' (the Daily is 'pin' with pinDaily on)
 let sprintEnd = 0;
-let dailyTarget = [];
-// Per-country results for the Daily recap: [{ c, result: 'perfect'|'hinted'|'missed' }]
-let dailyOutcomes = [];
 let dailyStartNum = 0;
 let modeTotal = TOTAL;
 const KIDS_ROUNDS = 10;
@@ -2045,7 +1920,7 @@ let pinDaily    = false;
 // Before today's Daily is played, the home page is that Daily's first
 // question, live. homeLive is true until the first pin goes down.
 let homeLive    = false;
-const isDailyRun = () => currentMode === 'daily' || (currentMode === 'pin' && pinDaily);
+const isDailyRun = () => currentMode === 'pin' && pinDaily;
 // Event-log mode: the Pin Drop Daily logs as 'daily', so the funnel continues.
 const runMode = () => (currentMode === 'pin' && pinDaily ? 'daily' : currentMode);
 
@@ -2308,14 +2183,6 @@ const Storage = (function() {
   };
 })();
 
-// Handle ghost URL param — import a shared run into local storage.
-(function(){
-  try {
-    const g = new URLSearchParams(location.search).get('ghost');
-    if (g) Storage.saveRawGhost(JSON.parse(atob(g)));
-  } catch {}
-})();
-
 // ═══════════════════════════════════════════════════════════════
 // MODE HELPERS
 // ═══════════════════════════════════════════════════════════════
@@ -2348,25 +2215,11 @@ function getDailyCountries() {
   return seededShuffle(countries, getDailySeed()).slice(0, 10);
 }
 
-function shareDaily(count, total, num, time, dailyData) {
-  const d = dailyData || Storage.getDaily();
-  const streakLine = d.streak
-    ? `🔥 ${d.streak} day streak${d.isNewBest ? ' (new best!)' : ''}\n`
-    : '';
-  const text = `Global Recall Daily #${num}\n${count}/${total} countries · ${time}\n${streakLine}${SHARE_URL}?ref=daily`;
-  track('share', { mode: 'daily', tag: 'text' });
-  navigator.clipboard.writeText(text)
-    .then(() => toast('RESULT COPIED!'))
-    .catch(() => toast('COPY FAILED'));
-}
-
 // Shared: update all UI to reflect the chosen mode. Does NOT start the game.
-// Used by both the hamburger menu (setMode) and the home page (launchMode).
+// Used by the home page's doors and Practice tiles (launchMode).
 const MODE_BADGES = {
   sprint:    '⏱ SPRINT',
-  daily:     '📅 DAILY',
   kids:      '🎮 EASY',
-  strict:    '🎯 STRICT',
   'name-all': null,
   pin:       '📍 PIN',
 };
@@ -2378,13 +2231,9 @@ function applyMode(mode) {
   const label = MODE_BADGES[mode];
   if (label) { badge.textContent = label; badge.style.display = ''; }
   else       { badge.style.display = 'none'; }
-  ['name-all', 'sprint', 'daily', 'kids', 'strict', 'pin'].forEach(m => {
-    const btn = document.getElementById(`mode-${m === 'name-all' ? 'nameall' : m}-btn`);
-    if (btn) btn.classList.toggle('mode-active', m === mode);
-  });
   document.getElementById('timer-display').classList.remove('danger');
   const isKids       = mode === 'kids';
-  const isStrictLike = mode === 'strict' || mode === 'sprint' || mode === 'daily';
+  const isStrictLike = mode === 'sprint';  // Sprint runs on the identify engine (strict* below)
   document.getElementById('kids-panel').style.display   = isKids       ? 'block' : 'none';
   document.getElementById('strict-panel').style.display = isStrictLike ? 'block' : 'none';
   const isPin        = mode === 'pin';
@@ -2393,12 +2242,6 @@ function applyMode(mode) {
   document.getElementById('chip-strip').style.display   = (isKids || isStrictLike || isPin) ? 'none' : 'flex';
   document.getElementById('chip-strip').innerHTML = '';
   document.getElementById('end-screen').style.display = 'none';
-}
-
-function setMode(mode) {
-  applyMode(mode);
-  toggleMenu();
-  startGame();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2429,7 +2272,7 @@ let liteMode = (() => {
 // STYLE_SPECS is defined later in the file but its keys (the styles
 // that have authored MapLibre specs) are stable; if a user has an
 // outdated saved key like 'night' or 'dark', we fall back to atlas.
-const STYLE_KEYS = ['atlas', 'blue'];
+const STYLE_KEYS = ['atlas'];  // 'blue' (Esri satellite) was cut; a saved 'blue' falls back here
 let currentStyle = (() => {
   const saved = Storage.getStyle();
   return (saved && STYLE_KEYS.includes(saved)) ? saved : 'atlas';
@@ -2463,21 +2306,6 @@ function applyMapStyle(key) {
       id: 'ocean',
       type: 'background',
       paint: { 'background-color': '#f5ecd9' },
-    }, insertBefore);
-  } else if (key === 'blue') {
-    mapLibreMap.addSource('esri-imagery', {
-      type: 'raster',
-      tiles: [
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      ],
-      tileSize: 256,
-      maxzoom: 18,
-      attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics',
-    });
-    mapLibreMap.addLayer({
-      id: 'satellite-base',
-      type: 'raster',
-      source: 'esri-imagery',
     }, insertBefore);
   }
 
@@ -2515,29 +2343,21 @@ function setStyle(key) {
   if (mapLibreMap && isChange) {
     applyMapStyle(key);
   }
-  // Menu-item style-active markers (the floating switcher is gone).
-  ['atlas','blue'].forEach(k => {
-    const el = document.getElementById('menu-style-' + k);
-    if (el) el.classList.toggle('style-active', k === key);
-  });
 }
-function menuSetStyle(key) { setStyle(key); toggleMenu(); }
 
 // "Next target" blink — when auto-next is on, the country jumpToNext flew to
-// pulses its outline to signal "this is the one to name next". Daily mode
-// uses cyan because the unnamed daily targets are already amber-filled —
-// an amber outline blink on top would visually muddle.
+// pulses its outline to signal "this is the one to name next".
 let blinkPhase = 0;
 let blinkInterval = null;
 function blinkAccent() {
-  return currentMode === 'daily' ? 'rgba(56,189,248,0.95)' : 'rgba(245,158,11,0.95)';
+  return 'rgba(245,158,11,0.95)';
 }
 function shouldBlink() {
   return autoNext && isRunning && lastJumpTarget && !lastJumpTarget.named
     && lastJumpTarget.feat && currentMode !== 'kids';
 }
 function blinkColorName() {
-  return currentMode === 'daily' ? 'cyan' : 'amber';
+  return 'amber';
 }
 function blinkAdminId() {
   const f = lastJumpTarget && lastJumpTarget.feat;
@@ -2961,9 +2781,8 @@ function jumpToNext() {
   if (!mapLibreMap) return;
   const c = mapLibreMap.getCenter();
   const pov = { lat: c.lat, lng: c.lng };
-  const pool = currentMode === 'daily' ? dailyTarget : countries;
   const candidates = [];
-  for (const c of pool) {
+  for (const c of countries) {
     if (c.named || !c.feat) continue;
     const center = featureCentroid(c.feat);
     if (!center) continue;
@@ -3003,36 +2822,6 @@ const ATLAS_STYLE = {
   },
 };
 
-// Satellite style — Esri World Imagery raster tiles. No API key required.
-// Attribution shown via MapLibre's attribution control (enabled below).
-const SATELLITE_STYLE = {
-  version: 8,
-  projection: { type: 'globe' },
-  sources: {
-    'esri-imagery': {
-      type: 'raster',
-      tiles: [
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      ],
-      tileSize: 256,
-      maxzoom: 18,
-      attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics',
-    },
-  },
-  layers: [
-    { id: 'satellite-base', type: 'raster', source: 'esri-imagery' },
-  ],
-  sky: {
-    'sky-color':         '#0a1429',
-    'horizon-color':     '#1a2a4a',
-    'fog-color':         '#0a1429',
-    'sky-horizon-blend': 0.7,
-    'horizon-fog-blend': 0.4,
-    'fog-ground-blend':  0.6,
-    'atmosphere-blend':  0.7,
-  },
-};
-
 // Per-style render config: which MapLibre style spec to apply, what
 // backdrop to put behind the globe, and how to paint the default
 // (non-highlighted) country fill + border on top of that style.
@@ -3042,12 +2831,6 @@ const STYLE_SPECS = {
     backdrop:     '#2a1f14',
     fillDefault:  'rgba(230,216,184,1)',   // opaque parchment tan
     borderDefault:'rgba(90,74,48,0.65)',   // dark sepia
-  },
-  blue: {
-    mapStyle:     SATELLITE_STYLE,
-    backdrop:     '#000510',
-    fillDefault:  'rgba(0,0,0,0)',         // transparent — satellite shows through
-    borderDefault:'rgba(255,255,255,0.45)',// soft white over imagery
   },
 };
 
@@ -3479,16 +3262,11 @@ function updateHUD() {
     const elapsed = isRunning ? (Date.now() - sessionStart) / 1000 : 0;
     document.getElementById('timer-display').textContent = fmt(elapsed);
   }
-  if (currentMode === 'strict' || currentMode === 'sprint') {
+  if (currentMode === 'sprint') {
     document.getElementById('score-display').textContent =
       `★${strictPerfect} ◐${strictHinted} ✗${strictMissed}`;
-    if (currentMode === 'sprint') {
-      // Sprint is timer-driven; the "remaining" badge isn't meaningful.
-      document.getElementById('remaining-badge').textContent = '';
-    } else {
-      document.getElementById('remaining-badge').textContent =
-        `${modeTotal - (strictPerfect + strictHinted + strictMissed)} left`;
-    }
+    // Sprint is timer-driven; the "remaining" badge isn't meaningful.
+    document.getElementById('remaining-badge').textContent = '';
     return;
   }
   document.getElementById('score-display').textContent = `${count} / ${modeTotal}`;
@@ -3507,17 +3285,6 @@ function startGame() {
   namedList = []; namedTs = [];
   lastJumpTarget = null;
   stopBlink();
-  // Ghost replay is only meaningful for Name All (sprint/daily/kids have different victory conditions)
-  ghostData = (currentMode === 'name-all') ? Storage.getGhost() : null;
-  ghostNamedCount = 0;
-  const ghostEl = document.getElementById('ghost-display');
-  if (ghostData && ghostData.timestamps && ghostData.timestamps.length) {
-    ghostEl.textContent = '👻 0';
-    ghostEl.classList.remove('ahead');
-    ghostEl.style.display = '';
-  } else {
-    ghostEl.style.display = 'none';
-  }
   isRunning = true;
   sessionStart = Date.now();
   // On the live home the run only counts as started at the first pin.
@@ -3526,29 +3293,10 @@ function startGame() {
   // Mode setup. Auto-next is now always on — the floating manual NEXT
   // button is gone and there's no toggle for it.
   autoNext = true;
-  if (currentMode === 'daily') {
-    // Daily runs the same identify engine as Strict/Sprint — one highlighted
-    // target at a time, fly to each — just on the day's fixed 10-country set
-    // instead of the full shuffled pool. "Name 10 a day to build up" vs the
-    // open-ended "name as many as you can" of the other identify modes.
-    dailyTarget = getDailyCountries();
-    dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight UTC
-    dailyOutcomes = [];
-    strictQueue = dailyTarget.filter(c => c.feat);
-    modeTotal = strictQueue.length;
-    strictIdx = 0;
-    strictAttempt = 0;
-    strictPerfect = 0;
-    strictHinted = 0;
-    strictMissed = 0;
-    strictTarget = null;
-  } else if (currentMode === 'sprint') {
-    dailyTarget = [];
+  if (currentMode === 'sprint') {
     modeTotal = TOTAL;
     sprintEnd = Date.now() + 60000;
-    // Sprint now runs on strict mechanics: one country at a time, must
-    // name the highlighted target. Different score axis (race the clock)
-    // than strict (race the queue), same input model.
+    // One country at a time, name the highlighted target, race the clock.
     strictQueue = seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9));
     strictIdx = 0;
     strictAttempt = 0;
@@ -3557,25 +3305,11 @@ function startGame() {
     strictMissed = 0;
     strictTarget = null;
   } else if (currentMode === 'kids') {
-    dailyTarget = [];
     modeTotal = KIDS_ROUNDS;
     kidsCorrect = 0;
     kidsRounds = 0;
     kidsTarget = null;
-  } else if (currentMode === 'strict') {
-    dailyTarget = [];
-    modeTotal = TOTAL;
-    // Shuffle the playable pool fresh every run. Random across runs so a
-    // missed country shows up at a different position next time.
-    strictQueue = seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9));
-    strictIdx = 0;
-    strictAttempt = 0;
-    strictPerfect = 0;
-    strictHinted = 0;
-    strictMissed = 0;
-    strictTarget = null;
   } else if (currentMode === 'pin') {
-    dailyTarget = [];
     pinQueue = pinDaily
       ? getDailyCountries().filter(c => c.feat)
       : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
@@ -3586,7 +3320,6 @@ function startGame() {
     pinOutcomes = [];
     pinTarget = null;
   } else {
-    dailyTarget = [];
     modeTotal = TOTAL;
   }
   pinClearMarks();
@@ -3630,26 +3363,11 @@ function startGame() {
       } else {
         document.getElementById('timer-display').textContent = fmt(elapsed);
       }
-      if (ghostData) updateGhostProgress(elapsed);
       lastTimerUpdate = now;
     }
     animRaf = requestAnimationFrame(tick);
   }
   animRaf = requestAnimationFrame(tick);
-}
-
-// How many countries had the ghost named by `elapsed` seconds?
-function updateGhostProgress(elapsed) {
-  if (!ghostData || !ghostData.timestamps) return;
-  const ts = ghostData.timestamps;
-  // ts is sorted ascending; binary search would be faster but length is bounded
-  let count = 0;
-  for (let i = 0; i < ts.length; i++) { if (ts[i] <= elapsed) count++; else break; }
-  if (count === ghostNamedCount) return;
-  ghostNamedCount = count;
-  const el = document.getElementById('ghost-display');
-  el.textContent = `👻 ${count}`;
-  el.classList.toggle('ahead', count > namedList.length);
 }
 
 function endGame() {
@@ -3659,7 +3377,6 @@ function endGame() {
   cancelAnimationFrame(animRaf);
   const count = namedList.length;
   const pb = document.getElementById('pb-banner');
-  const shareGhostBtn = document.getElementById('share-ghost-btn');
   const shareDailyBtn = document.getElementById('share-daily-btn');
   // Reset banner styles + daily-only recap UI
   pb.style.background = ''; pb.style.color = '';
@@ -3693,33 +3410,7 @@ function endGame() {
       pb.style.display = ''; pb.textContent = `BEST: ${prev} COUNTRIES`;
       pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
     } else pb.style.display = 'none';
-    shareGhostBtn.style.display = 'none';
     shareDailyBtn.style.display = 'none';
-    pendingLeaderboardEntry = { mode: 'sprint', score: count };
-
-  } else if (currentMode === 'daily') {
-    const elapsed = (Date.now() - sessionStart) / 1000;
-    const num = getDailyNumber();
-    const dailyData = Storage.saveDailyResult(count, modeTotal);
-    headline = count === modeTotal ? `DAILY #${num} COMPLETE!` : `DAILY #${num}`;
-    countText = `${count}/${modeTotal}`;
-    timeText = fmt(elapsed);
-    pb.style.display = '';
-    pb.style.background = 'var(--blue)'; pb.style.color = '#fff';
-    pb.textContent = dailyData.isNewBest
-      ? `🔥 ${dailyData.streak} DAY STREAK — NEW BEST!`
-      : dailyData.streak > 1
-        ? `🔥 ${dailyData.streak} DAY STREAK!`
-        : 'FIRST DAILY DONE!';
-    shareGhostBtn.style.display = 'none';
-    shareDailyBtn.style.display = '';
-    shareDailyBtn.onclick = () => shareDaily(count, modeTotal, num, timeText, dailyData);
-    renderDailyRecap();
-    showDailyRating(dailyStartNum, count, modeTotal);
-    submitDailyToBoards({
-      kind: DAILY_KIND, day: dailyStartNum, score: count, total: modeTotal, ms: elapsed * 1000,
-      points: dailyIdPoints(count, dailyOutcomes.filter(o => o.result === 'perfect').length),
-    });
 
   } else if (currentMode === 'kids') {
     const elapsed = (Date.now() - sessionStart) / 1000;
@@ -3727,28 +3418,7 @@ function endGame() {
     countText = `${kidsCorrect}/${KIDS_ROUNDS}`;
     timeText = fmt(elapsed);
     pb.style.display = 'none';
-    shareGhostBtn.style.display = 'none';
     shareDailyBtn.style.display = 'none';
-
-  } else if (currentMode === 'strict') {
-    const elapsed = (Date.now() - sessionStart) / 1000;
-    const total = strictPerfect + strictHinted + strictMissed;
-    if (strictPerfect === TOTAL) {
-      headline = 'PERFECT ROUND!';
-    } else if (strictMissed === 0) {
-      headline = `${strictPerfect} PERFECT · ${strictHinted} WITH HINTS`;
-    } else {
-      headline = `★${strictPerfect}  ◐${strictHinted}  ✗${strictMissed}`;
-    }
-    countText = `${total}/${TOTAL}`;
-    timeText = fmt(elapsed);
-    pb.style.display = '';
-    pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
-    pb.textContent =
-      `${strictPerfect} on sight · ${strictHinted} with hints · ${strictMissed} missed`;
-    shareGhostBtn.style.display = 'none';
-    shareDailyBtn.style.display = 'none';
-    pendingLeaderboardEntry = { mode: 'strict', score: strictPerfect };
 
   } else if (currentMode === 'pin' && pinDaily) {
     const elapsed = (Date.now() - sessionStart) / 1000;
@@ -3765,7 +3435,6 @@ function endGame() {
       : dailyData.streak > 1
         ? `🔥 ${dailyData.streak} DAY STREAK!`
         : 'FIRST DAILY DONE!';
-    shareGhostBtn.style.display = 'none';
     shareDailyBtn.style.display = '';
     // The Daily's share is the footsteps card: ten undeveloped snapshots.
     lastDailyRun = {
@@ -3812,7 +3481,6 @@ function endGame() {
       pb.style.display = ''; pb.textContent = `BEST: ${prev}`;
       pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
     } else pb.style.display = 'none';
-    shareGhostBtn.style.display = 'none';
     shareDailyBtn.style.display = '';
     shareDailyBtn.onclick = () => sharePin(max);
     renderRecap(pinOutcomes);
@@ -3820,7 +3488,6 @@ function endGame() {
   } else {
     const elapsed = (Date.now() - sessionStart) / 1000;
     Storage.clearNameAllSave();
-    Storage.saveGhost(namedList, namedTs, elapsed);
     const { isPB, prev } = Storage.saveNameAllRun(count, elapsed);
     headline = count === TOTAL ? 'WORLD CONQUERED!' : `${count} / ${TOTAL}`;
     countText = `${count}/${TOTAL}`;
@@ -3829,7 +3496,6 @@ function endGame() {
       pb.style.display = '';
       pb.textContent = prev > 0 ? `NEW PERSONAL BEST! Previous: ${prev} countries` : 'NEW PERSONAL BEST!';
     } else pb.style.display = 'none';
-    shareGhostBtn.style.display = '';
     shareDailyBtn.style.display = 'none';
   }
 
@@ -3846,28 +3512,6 @@ function endGame() {
   }
   document.getElementById('end-time').textContent = timeText;
 
-  // Arcade leaderboard: surface the initials prompt only when the score
-  // would actually land on the board. Below 1 we never bother — typing
-  // "AAA" for a zero would just feel mean.
-  const lbScreen = document.getElementById('initials-prompt');
-  const lbBtn = document.getElementById('end-leaderboard-btn');
-  if (pendingLeaderboardEntry && pendingLeaderboardEntry.score >= 1) {
-    const rank = Storage.leaderboardRankFor(pendingLeaderboardEntry.mode, pendingLeaderboardEntry.score);
-    if (rank) {
-      lbScreen.style.display = 'flex';
-      document.getElementById('initials-rank').textContent = `RANK #${rank}`;
-      document.getElementById('initials-input').value = '';
-      // Focus delay — without it the keyboard pops over the headline
-      // before the user even sees they got on the board.
-      setTimeout(() => document.getElementById('initials-input').focus(), 400);
-    } else {
-      lbScreen.style.display = 'none';
-    }
-  } else {
-    lbScreen.style.display = 'none';
-  }
-  if (lbBtn) lbBtn.style.display = (pendingLeaderboardEntry ? '' : 'none');
-
   document.getElementById('end-screen').style.display = 'flex';
 }
 
@@ -3881,7 +3525,6 @@ function endGame() {
 // km to the capital, with a four-way band instead of ★/◐/✗, and "near"
 // counts as a miss to review.
 let recapOutcomes = [];
-function renderDailyRecap() { renderRecap(dailyOutcomes); }
 function isReviewable(o) { return o.result === 'missed' || o.result === 'near'; }
 function renderRecap(outcomes) {
   recapOutcomes = outcomes;
@@ -3961,258 +3604,13 @@ function endMissReview(reopenEnd = true) {
   if (reopenEnd) document.getElementById('end-screen').style.display = 'flex';
 }
 
-// Captured at endGame time, consumed by submitInitials. Cleared on
-// resetGame / goToMenu / submit so the prompt never lingers across runs.
-let pendingLeaderboardEntry = null;
-
-function submitInitials() {
-  if (!pendingLeaderboardEntry) return;
-  const raw = document.getElementById('initials-input').value || '';
-  // Empty / unfilled → bail without saving. The board only deserves
-  // entries the player chose to commit.
-  if (!raw.replace(/[^A-Za-z]/g, '').length) {
-    document.getElementById('initials-prompt').style.display = 'none';
-    pendingLeaderboardEntry = null;
-    return;
-  }
-  const { mode, score } = pendingLeaderboardEntry;
-  // One ts shared across local save, the "my scores" fingerprint, and the
-  // global sync so the same row can be recognised as yours on every board.
-  const ts = Date.now();
-  const initials = String(raw).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'A');
-  Storage.saveLeaderboardEntry(mode, initials, score, ts);
-  Storage.recordMyScore(mode, initials, score, ts);
-  // Fire-and-forget global sync. The local board is the player's truth;
-  // the server is best-effort. If it fails (offline, KV unprovisioned,
-  // 503), the player still sees their local high score with no error.
-  syncToGlobalLeaderboard(mode, initials, score, ts).catch(() => {});
-  // Bust the global cache for this mode so the next GLOBAL tab open
-  // shows the freshly-submitted entry without a stale window.
-  globalCache[mode] = null;
-  pendingLeaderboardEntry = null;
-  document.getElementById('initials-prompt').style.display = 'none';
-  // Slide straight into the leaderboard so they see their entry.
-  openLeaderboard(currentMode === 'strict' ? 'strict' : 'sprint', leaderboardCurRange, 'local');
-}
-
-let leaderboardCurMode  = 'sprint';
-let leaderboardCurRange = 'all';
-let leaderboardCurScope = 'global';  // default to the cross-player board — people missed it
-let leaderboardReturnTo = 'menu';   // where the BACK button should land
-let globalCache = {};                // { mode: { entries, fetchedAt } | null }
-const GLOBAL_CACHE_MS = 30 * 1000;   // 30s — enough to flip tabs cheaply
-
 // Native shells (Capacitor) load index.html from a local scheme
 // (capacitor://localhost, https://localhost), not the real origin, so a
-// relative /api/leaderboard path resolves to nowhere. Always hit the
-// live Vercel deployment; the endpoint already sends permissive CORS.
+// relative /api/... path resolves to nowhere. Always hit the live site;
+// the endpoints send permissive CORS.
 const API_ORIGIN = location.protocol.startsWith('http') && !location.hostname.match(/^localhost$/i)
   ? ''
   : 'https://globalrecall.themillrace.ca';
-
-async function syncToGlobalLeaderboard(mode, initials, score, ts) {
-  try {
-    const res = await fetch(`${API_ORIGIN}/api/leaderboard`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, initials, score, ts }),
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch { return null; }
-}
-
-async function fetchGlobalLeaderboard(mode) {
-  try {
-    const res = await fetch(`${API_ORIGIN}/api/leaderboard?mode=${encodeURIComponent(mode)}`);
-    if (!res.ok) return { ok: false, status: res.status, entries: [] };
-    const data = await res.json();
-    return { ok: true, entries: Array.isArray(data.entries) ? data.entries : [] };
-  } catch { return { ok: false, status: 0, entries: [] }; }
-}
-
-// Explicit opens land on GLOBAL by default so the cross-player board gets seen;
-// renderLeaderboard falls back to local if global is unreachable.
-function openLeaderboardFromEnd()   { leaderboardReturnTo = 'end';   openLeaderboard(currentMode === 'strict' ? 'strict' : 'sprint', 'all', 'global'); }
-function openLeaderboardFromMenu()  { toggleMenu(); leaderboardReturnTo = 'app';   openLeaderboard(leaderboardCurMode, leaderboardCurRange, 'global'); }
-function openLeaderboardFromStart() { leaderboardReturnTo = 'start'; openLeaderboard(leaderboardCurMode, leaderboardCurRange, 'global'); }
-
-function openLeaderboard(mode, range, scope) {
-  leaderboardCurMode  = mode;
-  leaderboardCurRange = range;
-  if (scope) leaderboardCurScope = scope;
-  document.getElementById('leaderboard-screen').style.display = 'flex';
-  document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('lb-tab-active'));
-  const mt = document.querySelector(`.lb-tab[data-lbmode="${leaderboardCurMode}"]`);
-  const rt = document.querySelector(`.lb-tab[data-lbrange="${leaderboardCurRange}"]`);
-  const st = document.querySelector(`.lb-tab[data-lbscope="${leaderboardCurScope}"]`);
-  if (mt) mt.classList.add('lb-tab-active');
-  if (rt) rt.classList.add('lb-tab-active');
-  if (st) st.classList.add('lb-tab-active');
-  startLbRipple();
-  renderLeaderboard();
-}
-
-// Conquest ripple on a SINGLE canvas. One rAF, ~60 cheap fillRects/frame, and
-// it stops the moment the board is hidden — so it never runs in the background
-// and can't paint-storm the way 100+ animated DOM nodes did. Perimeter position
-// of each tile is fixed; only its brightness changes as the wave head sweeps by.
-let lbRaf = 0;
-function stopLbRipple() { if (lbRaf) { cancelAnimationFrame(lbRaf); lbRaf = 0; } }
-function startLbRipple() {
-  stopLbRipple();
-  const cv = document.getElementById('lb-arcade');
-  if (!cv || !cv.getContext) return;
-  const w = Math.round(cv.clientWidth), h = Math.round(cv.clientHeight);
-  if (w < 20 || h < 20) return;            // not laid out yet
-  cv.width = w; cv.height = h;
-  const ctx = cv.getContext('2d');
-  const perim = 2 * (w + h);
-  const n = Math.min(80, Math.max(20, Math.round(perim / 18)));  // capped tile count
-  const DUR = 4500, TILE = 7;
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const d = (i / n) * perim; let x, y;
-    if (d < w)              { x = d;                 y = 0; }
-    else if (d < w + h)     { x = w;                 y = d - w; }
-    else if (d < 2*w + h)   { x = w - (d - (w + h)); y = h; }
-    else                    { x = 0;                 y = h - (d - (2*w + h)); }
-    pts.push([x, y, i / n]);
-  }
-  const start = performance.now();
-  function frame(ts) {
-    const scr = document.getElementById('leaderboard-screen');
-    if (!scr || scr.style.display === 'none') { lbRaf = 0; return; }  // hard stop on close
-    ctx.clearRect(0, 0, w, h);
-    const head = ((ts - start) / DUR) % 1;
-    for (const [x, y, f] of pts) {
-      let back = head - f; if (back < 0) back += 1;   // distance behind the head
-      let a;
-      if (back < 0.05)      a = 1;                     // bright head
-      else if (back < 0.18) a = 1 - (back - 0.05) / 0.13 * 0.85;  // fading tail
-      else                  a = 0.08;                  // faint track
-      ctx.fillStyle = a > 0.1 ? `rgba(34,197,94,${a.toFixed(2)})` : 'rgba(255,255,255,0.06)';
-      ctx.fillRect(x - TILE / 2, y - TILE / 2, TILE, TILE);
-    }
-    lbRaf = requestAnimationFrame(frame);
-  }
-  lbRaf = requestAnimationFrame(frame);
-}
-function leaderboardSetMode(m)  { openLeaderboard(m, leaderboardCurRange, leaderboardCurScope); }
-function leaderboardSetRange(r) { openLeaderboard(leaderboardCurMode, r, leaderboardCurScope); }
-function leaderboardSetScope(s) { openLeaderboard(leaderboardCurMode, leaderboardCurRange, s); }
-
-function renderLeaderboardRows(entries, emptyMsg, errorMsg) {
-  const el = document.getElementById('leaderboard-list');
-  el.innerHTML = '';
-  if (errorMsg) {
-    const row = document.createElement('div');
-    row.className = 'lb-row lb-row-empty';
-    row.textContent = errorMsg;
-    el.appendChild(row);
-    return;
-  }
-  if (!entries.length) {
-    const row = document.createElement('div');
-    row.className = 'lb-row lb-row-empty';
-    row.textContent = emptyMsg;
-    el.appendChild(row);
-    return;
-  }
-  entries.slice(0, 50).forEach((e, i) => {
-    const row = document.createElement('div');
-    // Highlight rows this device submitted — works across different initials,
-    // and on the global board too (matched by {mode, initials, score, ts}).
-    const mine = Storage.isMyScore(leaderboardCurMode, e.initials, e.score, e.ts);
-    row.className = 'lb-row' + (i === 0 ? ' lb-row-top1' : '') + (mine ? ' lb-row-mine' : '');
-    const d = new Date(e.ts);
-    const dateStr = `${d.getFullYear().toString().slice(-2)}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    row.innerHTML = `
-      <div class="lb-rank">#${i + 1}</div>
-      <div class="lb-initials">${e.initials}${mine ? '<span class="lb-you">YOU</span>' : ''}</div>
-      <div class="lb-score">${e.score}</div>
-      <div class="lb-date">${dateStr}</div>
-    `;
-    el.appendChild(row);
-  });
-}
-
-async function renderLeaderboard() {
-  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-
-  if (leaderboardCurScope === 'local') {
-    const list = Storage.getLeaderboard(leaderboardCurMode);
-    const filtered = leaderboardCurRange === 'week' ? list.filter(e => e.ts >= cutoff) : list;
-    renderLeaderboardRows(
-      filtered,
-      leaderboardCurRange === 'week' ? 'NO LOCAL SCORES THIS WEEK · PLAY A ROUND' : 'NO LOCAL SCORES YET · PLAY A ROUND'
-    );
-    return;
-  }
-
-  // Global. Show a loading state, then resolve.
-  renderLeaderboardRows([], 'LOADING…', null);
-  const cached = globalCache[leaderboardCurMode];
-  let result;
-  if (cached && Date.now() - cached.fetchedAt < GLOBAL_CACHE_MS) {
-    result = { ok: true, entries: cached.entries };
-  } else {
-    result = await fetchGlobalLeaderboard(leaderboardCurMode);
-    if (result.ok) globalCache[leaderboardCurMode] = { entries: result.entries, fetchedAt: Date.now() };
-  }
-  // If the user flipped tabs while the fetch was in flight, bail.
-  if (leaderboardCurScope !== 'global') return;
-  if (!result.ok) {
-    // "Default to global where possible" — if it isn't, fall back to the local
-    // board (which always works offline) rather than showing an error wall.
-    if (Storage.getLeaderboard(leaderboardCurMode).length) {
-      leaderboardCurScope = 'local';
-      document.querySelectorAll('.lb-tab[data-lbscope]').forEach(t =>
-        t.classList.toggle('lb-tab-active', t.dataset.lbscope === 'local'));
-      toast('GLOBAL OFFLINE · SHOWING LOCAL');
-      renderLeaderboard();
-      return;
-    }
-    const msg = result.status === 503
-      ? 'GLOBAL BOARD NOT YET LIVE'
-      : 'GLOBAL BOARD UNAVAILABLE · OFFLINE?';
-    renderLeaderboardRows([], '', msg);
-    return;
-  }
-  const filtered = leaderboardCurRange === 'week'
-    ? result.entries.filter(e => e.ts >= cutoff)
-    : result.entries;
-  renderLeaderboardRows(
-    filtered,
-    leaderboardCurRange === 'week' ? 'NO GLOBAL SCORES THIS WEEK · BE THE FIRST' : 'NO GLOBAL SCORES YET · BE THE FIRST'
-  );
-}
-
-function closeLeaderboard() {
-  stopLbRipple();
-  document.getElementById('leaderboard-screen').style.display = 'none';
-  // Return to where we came from.
-  if (leaderboardReturnTo === 'end') {
-    document.getElementById('end-screen').style.display = 'flex';
-  } else if (leaderboardReturnTo === 'start') {
-    document.getElementById('start-menu').style.display = 'flex';
-  }
-  // 'menu' / 'app' just close back to the live game underneath.
-}
-
-// Initials input — keep it normalized to A-Z, max 3, uppercase, as the
-// user types. classic arcade input feel.
-document.addEventListener('DOMContentLoaded', () => {
-  const el = document.getElementById('initials-input');
-  if (!el) return;
-  el.addEventListener('input', () => {
-    const clean = el.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
-    if (el.value !== clean) el.value = clean;
-  });
-  el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && el.value.length >= 1) { e.preventDefault(); submitInitials(); }
-  });
-});
 
 // ═══════════════════════════════════════════════════════════════
 // DAILY FRIEND BOARDS
@@ -4315,29 +3713,25 @@ async function boardsApi(method, params) {
 // ── Daily rating ─────────────────────────────────────────────────────────
 // One tap after the Daily: 👎 😐 👍 goes to /api/feedback with the day and
 // the score, nothing else. Once per Daily per session; a replay doesn't ask
-// again. After the tap, the tester Discord is the place for anything longer.
-const DISCORD_URL = '';  // tester invite link; the Discord button stays hidden while this is empty
+// again.
 const FEEDBACK_URL = `${API_ORIGIN}/api/feedback`;
 let ratedDailyDay = null;
 let pendingRating = null;
 
 function showDailyRating(day, score, total) {
   const box = document.getElementById('daily-rating');
-  const link = document.getElementById('discord-link');
   pendingRating = { day, score, total };
   const rated = ratedDailyDay === day;
   document.getElementById('rating-q').textContent = rated ? 'THANKS. NOTED.' : "HOW WAS TODAY'S DAILY?";
   document.getElementById('rating-btns').style.display = rated ? 'none' : 'flex';
-  if (DISCORD_URL) link.href = DISCORD_URL;
-  link.style.display = rated && DISCORD_URL ? '' : 'none';
-  box.style.display = rated && !DISCORD_URL ? 'none' : 'flex';
+  box.style.display = rated ? 'none' : 'flex';
 }
 
 function rateDaily(rating) {
   if (!pendingRating || ratedDailyDay === pendingRating.day) return;
   const { day, score, total } = pendingRating;
   ratedDailyDay = day;
-  // Best effort, like the leaderboard: offline just loses the tap.
+  // Best effort: offline just loses the tap.
   fetch(FEEDBACK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -4345,7 +3739,6 @@ function rateDaily(rating) {
   }).catch(() => {});
   document.getElementById('rating-q').textContent = 'THANKS. NOTED.';
   document.getElementById('rating-btns').style.display = 'none';
-  if (DISCORD_URL) document.getElementById('discord-link').style.display = '';
 }
 
 // ── Event log (web beta) ────────────────────────────────────────────────
@@ -4735,8 +4128,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function resetGame() {
   document.getElementById('end-screen').style.display = 'none';
-  document.getElementById('initials-prompt').style.display = 'none';
-  pendingLeaderboardEntry = null;
   document.getElementById('chip-strip').innerHTML = '';
   startGame(); // restart same mode, skip menu
 }
@@ -4752,7 +4143,6 @@ function menuRestart() {
   document.getElementById('chip-strip').innerHTML = '';
   startGame();
 }
-function menuJumpNext() { toggleMenu(); jumpToNext(); }
 function menuEndNow() {
   toggleMenu();
   if (isRunning) endGame();
@@ -4770,8 +4160,6 @@ function goHome() {
   if (reviewQueue.length) endMissReview(false);  // logo tap mid-review
   document.getElementById('menu-panel').style.display = 'none';
   document.getElementById('end-screen').style.display = 'none';
-  document.getElementById('initials-prompt').style.display = 'none';
-  document.getElementById('leaderboard-screen').style.display = 'none';
   document.getElementById('boards-screen').style.display = 'none';
   document.getElementById('chip-strip').innerHTML = '';
   showStartMenu();
@@ -4803,18 +4191,6 @@ function refreshRenderModeLabel() {
 function applyRenderMode() {
   if (!mapLibreMap) return;
   mapLibreMap.setProjection({ type: liteMode ? 'mercator' : 'globe' });
-}
-
-function shareGhost() {
-  const g = Storage.getGhost();
-  if (!g) return;
-  try {
-    const enc = btoa(JSON.stringify(g));
-    if (enc.length > 2000) { toast('GHOST TOO LARGE — PLAY MORE TO SHRINK IT'); return; }
-    const url = SHARE_URL + '?ref=ghost&ghost=' + enc;
-    track('share', { mode: 'name-all', tag: 'ghost' });
-    navigator.clipboard.writeText(url).then(() => toast('GHOST URL COPIED!')).catch(() => toast('COPY FAILED'));
-  } catch { toast('ERROR SHARING'); }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -4939,18 +4315,14 @@ async function shareResultCard() {
 const MODE_LABELS = {
   'name-all': 'Name All',
   sprint:     'Sprint · 1 Min',
-  daily:      'Daily Challenge',
   kids:       'Easy Mode',
-  strict:     'Strict',
   pin:        'Pin Drop',
 };
 const MODE_ACCENTS = {
   'name-all': '#22c55e',
   sprint:     '#f59e0b',
-  daily:      '#22c55e',
   kids:       '#ff5540',
   pin:        '#a855f7',
-  strict:     '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -5984,8 +5356,10 @@ function kidsAnswer(idx) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// STRICT MODE
+// IDENTIFY ENGINE (Sprint)
 // ═══════════════════════════════════════════════════════════════
+// Highlight a country, ask for its name. It's still called strict* because
+// Strict mode was its first user; Sprint is the only one left.
 // strictAttempt now tracks HINT level (0 = none, 1 = capital, 2 = +letters).
 // There are no strikes anymore — the only way to miss is to SKIP. The pips
 // show how many of the two hints have been spent on the current country.
@@ -6052,7 +5426,7 @@ function strictResetIdleTimer() {
 // engine (strictAdvance/strictCorrect + HINT→HINT→SKIP). They differ
 // only in queue + win condition: Daily = the day's 10, Sprint = 60s clock,
 // Strict = the full list (200). See docs/country-list.md.
-function isStrictLikeMode() { return currentMode === 'strict' || currentMode === 'sprint' || currentMode === 'daily'; }
+function isStrictLikeMode() { return currentMode === 'sprint'; }
 
 // Disable the action button during the reveal pause so a stray tap can't
 // skip the next country.
@@ -6091,7 +5465,6 @@ function strictActionBtn() {
 function strictSkip() {
   strictAttempt = 3;
   strictMissed++;
-  if (currentMode === 'daily' && strictTarget) dailyOutcomes.push({ c: strictTarget, result: 'missed' });
   strictUpdateStrikes();
   strictShowHint(3, strictTarget);
   strictUpdateProgress();
@@ -6164,9 +5537,6 @@ function strictAdvanceAfterReveal() {
 function strictCorrect() {
   if (strictAttempt === 0) strictPerfect++;
   else                     strictHinted++;
-  if (currentMode === 'daily') {
-    dailyOutcomes.push({ c: strictTarget, result: strictAttempt === 0 ? 'perfect' : 'hinted' });
-  }
   strictTarget.named = true;
   namedList.push(strictTarget.canonical);
   if (strictTarget.feat && strictTarget.feat.properties) {
@@ -6288,9 +5658,6 @@ function submitGuess(raw) {
     : `✓ ${c.canonical.toUpperCase()}`);
   addChip(c.canonical);
   updateHUD();
-  if (ghostData) {
-    document.getElementById('ghost-display').classList.toggle('ahead', ghostNamedCount > namedList.length);
-  }
   cin.value = '';
   if (namedList.length === modeTotal) { endGame(); return; }
   saveNameAllProgress();
@@ -6694,8 +6061,6 @@ function launchMode(mode) {
 
 function goToMenu() {
   document.getElementById('end-screen').style.display = 'none';
-  document.getElementById('initials-prompt').style.display = 'none';
-  pendingLeaderboardEntry = null;
   document.getElementById('chip-strip').innerHTML = '';
   showStartMenu();
 }
