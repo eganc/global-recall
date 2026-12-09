@@ -36,6 +36,12 @@ home screen, and FT-016 (async shared-seed race, the growth loop, gated on reten
 
 ## Open — no FT number
 
+- **Canada pack follow-ups.** Shipped as a Pin Drop practice pack with class codes
+  (`canada.json`, `scripts/build-canada.mjs`, `src/packs.js`). Pack runs keep no
+  personal best, because that wants a new storage key (ask first). Next candidates: a
+  projector view of the whole class's pins per question, rivers (lines, so a new
+  distance rule), and physical regions (Canadian Shield etc., needs a licensed shape source).
+
 - **Footsteps follow-ups.** The share shipped (see `git log`); the pins ride in the link
   and nothing is stored, so after a reload you can't re-share today's run, and a friend
   who played before opening the link sees only the sharer's pin on the postcard. Both

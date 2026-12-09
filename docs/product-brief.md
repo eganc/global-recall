@@ -43,6 +43,7 @@ The product already exists in playable form (Name All, Sprint, Daily, multiple-c
 
 **Out (deferred):**
 - Capitals, flags, US states, regions, mountain ranges — all the multi-domain expansion. Only build these after the core daily-habit loop is proven with countries alone.
+  *(2026-12-09: content packs are back in scope. The Canada pack, provinces, cities and lakes and seas for a grade 9 class, shipped as a Pin Drop practice pack with class codes. Packs stay out of the Daily and the 200-country list.)*
 - Multiplayer / tournaments / friend leaderboards.
 - Account system / cloud sync. Local-only progress is fine until users ask for sync.
 - Paid tier / monetization plumbing — keep it free until traction is real.

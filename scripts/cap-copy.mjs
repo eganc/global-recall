@@ -40,7 +40,7 @@ writeFileSync(join(WWW, 'index.html'), html);
 cpSync(join(ML, 'maplibre-gl.js'), join(WWW, 'vendor', 'maplibre-gl.js'));
 cpSync(join(ML, 'maplibre-gl.css'), join(WWW, 'vendor', 'maplibre-gl.css'));
 cpSync(GEOJSON, join(WWW, 'vendor', 'ne_50m_admin_0_countries.geojson'));
-for (const f of ['sw.js', 'manifest.json']) cpSync(join(ROOT, f), join(WWW, f));
+for (const f of ['sw.js', 'manifest.json', 'canada.json']) cpSync(join(ROOT, f), join(WWW, f));
 for (const f of readdirSync(join(ROOT, 'icons'))) {
   if (/\.(png|svg)$/.test(f)) cpSync(join(ROOT, 'icons', f), join(WWW, 'icons', f));
 }

@@ -105,3 +105,26 @@ describe('countryAt', () => {
     expect(countryAt(list, -40, 30)).toBe(null);
   });
 });
+
+describe('pack scoring', async () => {
+  const { pinScorePoint, pinBandPoint, pinScoreArea, pinBandArea } = await import('./pin.js');
+  it('scores a city 100 on top of it, 1 less per 10 km, nothing past 1,000 km', () => {
+    expect(pinScorePoint(0)).toBe(100);
+    expect(pinScorePoint(240)).toBe(76);
+    expect(pinScorePoint(1000)).toBe(0);
+    expect(pinScorePoint(Infinity)).toBe(0);
+  });
+  it('bands a city pin by distance', () => {
+    expect(pinBandPoint(30)).toBe('capital');
+    expect(pinBandPoint(200)).toBe('found');
+    expect(pinBandPoint(600)).toBe('near');
+    expect(pinBandPoint(1200)).toBe('missed');
+  });
+  it('gives a lake or sea all 100 anywhere in it, and the country rule outside', () => {
+    expect(pinScoreArea(0)).toBe(100);
+    expect(pinBandArea(0)).toBe('capital');
+    expect(pinScoreArea(100)).toBe(20);
+    expect(pinBandArea(100)).toBe('near');
+    expect(pinBandArea(900)).toBe('missed');
+  });
+});

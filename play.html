@@ -645,6 +645,37 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 #tile-sprint   { background: var(--amber);   color: #000; }
 #tile-kids     { background: #ff5540;        color: #fff; }
 #tile-pin      { background: #a855f7;        color: #fff; }
+#tile-canada   { background: #d52b1e;        color: #fff; }
+/* Canada pack: the same tiles, one level in from Practice. */
+#canada-sheet { display: flex; flex-direction: column; gap: 10px; }
+#canada-sheet .ca-prov  { background: #d52b1e; color: #fff; }
+#canada-sheet .ca-city  { background: var(--amber); color: #000; }
+#canada-sheet .ca-water { background: #2563eb; color: #fff; }
+#canada-sheet .ca-mix   { background: #a855f7; color: #fff; }
+.ca-form { display: flex; flex-direction: column; gap: 6px; }
+.ca-form label, .ca-note {
+  font-family: var(--font-head); font-size: 10px; letter-spacing: 2px; color: var(--text-muted);
+}
+.ca-note { letter-spacing: 1px; line-height: 1.5; }
+.ca-form input, .ca-form select {
+  font-family: var(--font-head); font-weight: 700; font-size: 18px;
+  background: #000; color: var(--amber);
+  border: 3px solid var(--amber); padding: 8px 10px; outline: none; width: 100%;
+}
+.ca-head {
+  font-family: var(--font-head); font-weight: 900; font-size: 20px; letter-spacing: 1px; color: #fff;
+}
+.ca-link {
+  font-family: var(--font-head); font-weight: 700; font-size: 15px; word-break: break-all;
+  background: #000; color: var(--amber); border: 3px solid var(--amber); padding: 10px;
+  user-select: all;
+}
+.ca-results { background: var(--surface); border: 3px solid #000; box-shadow: var(--shadow); padding: 6px 12px; }
+.ca-row { display: flex; gap: 10px; font-family: var(--font-head); font-size: 15px; padding: 3px 0; }
+.ca-row .r { width: 2.2em; color: var(--text-muted); }
+.ca-row .n { flex: 1; }
+.ca-row .s { color: var(--mint); font-weight: 700; }
+.ca-row.me .n { color: var(--amber); }
 .mode-tile-wide { grid-column: 1 / -1; }
 
 /* ── TABS (friend boards' TODAY / YESTERDAY) ── */
@@ -1301,11 +1332,21 @@ body.home-done #install-banner.show {
           <div class="mode-tile-name" data-i18n="practice.sprint">SPRINT · 1 MIN</div>
           <div class="mode-tile-stat" id="stat-sprint">BEST: — COUNTRIES</div>
         </button>
+        <button class="mode-tile mode-tile-wide" id="tile-canada" onclick="openCanada()">
+          <div class="mode-tile-header">
+            <span class="mode-tile-icon">🍁</span>
+            <span class="mode-tile-num" data-i18n="practice.canadaTag">FOR CLASSROOMS</span>
+          </div>
+          <div class="mode-tile-name" data-i18n="practice.canada">CANADA</div>
+          <div class="mode-tile-stat" data-i18n="practice.canadaStat">PROVINCES, CITIES, LAKES AND SEAS</div>
+        </button>
       </div>
       <div class="boards-actions">
         <button class="end-btn secondary" onclick="closePractice()" data-i18n="boards.back">↩ BACK</button>
       </div>
     </div>
+    <!-- Canada pack and class codes: built by renderCanada() -->
+    <div id="canada-sheet" style="display:none"></div>
   </div>
 </div>
 
@@ -2227,6 +2268,49 @@ const STRINGS = {
     'practice.sprint': 'SPRINT · 1 MIN',
     'practice.sprintNone': 'BEST: — COUNTRIES',
     'practice.sprintBest': 'PB: {n} COUNTRIES',
+    'practice.canada': 'CANADA',
+    'practice.canadaTag': 'FOR CLASSROOMS',
+    'practice.canadaStat': 'PROVINCES, CITIES, LAKES AND SEAS',
+    'ca.title': '🍁 CANADA · PICK ONE',
+    'ca.prov': 'PROVINCES & TERRITORIES',
+    'ca.provStat': '13 · AIM FOR THE CAPITAL',
+    'ca.city': 'CITIES',
+    'ca.cityStat': '{n} CITIES · BE CLOSE',
+    'ca.water': 'LAKES & SEAS',
+    'ca.waterStat': '{n} · ANYWHERE IN IT COUNTS',
+    'ca.mix': 'MIX',
+    'ca.mixStat': 'A BIT OF EVERYTHING',
+    'ca.loadFailed': "COULDN'T LOAD THE CANADA PACK · TRY AGAIN",
+    'ca.ruleProv': '🎯 50 FOR FINDING {name} · UP TO 50 MORE NEAR ITS CAPITAL',
+    'ca.ruleCity': '🎯 100 ON {name} · 1 POINT OFF PER 10 KM',
+    'ca.ruleWater': '🎯 100 ANYWHERE IN {name}',
+    'ca.perKm': ' · 1 POINT PER 10 KM',
+    'ca.on': '{km} FROM {name}',
+    'ca.badge': '🍁 CANADA',
+    'ca.shareTitle': 'Global Recall · Canada',
+    'class.make': '🏫 MAKE A CLASS CODE',
+    'class.formTitle': '🏫 CLASS CODE',
+    'class.formBody': 'EVERYONE WITH THE LINK GETS THE SAME 10 PLACES EACH DAY, RANKED ON A CLASS BOARD. NO ACCOUNTS OR EMAILS: STUDENTS TYPE A NAME AND THAT IS ALL THAT IS KEPT.',
+    'class.formName': 'CLASS NAME (E.G. PERIOD 3 GEO)',
+    'class.formSet': 'WHAT TO PRACTISE',
+    'class.create': 'CREATE',
+    'class.needName': 'GIVE THE CLASS A NAME',
+    'class.made': 'SHARE THIS LINK WITH YOUR CLASS',
+    'class.code': 'CLASS CODE {id}',
+    'class.copy': '📋 COPY LINK',
+    'class.copied': 'CLASS LINK COPIED!',
+    'class.open': '▶ OPEN IT',
+    'class.today': "TODAY'S 10 · {set}",
+    'class.yourName': 'YOUR NAME (FIRST NAME + INITIAL)',
+    'class.needYou': 'TYPE A NAME YOUR TEACHER WILL RECOGNIZE',
+    'class.start': '▶ START',
+    'class.results': "📊 TODAY'S RESULTS",
+    'class.nobody': 'NO RESULTS YET TODAY',
+    'class.rank': '{o} OF {n}',
+    'class.offline': 'OFFLINE · SCORE NOT POSTED',
+    'class.badCode': "THAT CLASS LINK DOESN'T WORK",
+    'class.firstCounts': 'ONLY YOUR FIRST RUN TODAY COUNTS ON THE CLASS BOARD',
+    'class.again': '↻ PRACTISE THE SAME 10',
 
     'kids.round': 'ROUND {r} / {n}  ·  SCORE: {s}',
     'kids.roundStatic': 'ROUND 1 / 10',
@@ -2497,6 +2581,49 @@ const STRINGS = {
     'practice.sprint': 'SPRINT · 1 MIN',
     'practice.sprintNone': 'RECORD : — PAYS',
     'practice.sprintBest': 'RECORD : {n} PAYS',
+    'practice.canada': 'CANADA',
+    'practice.canadaTag': 'POUR LA CLASSE',
+    'practice.canadaStat': 'PROVINCES, VILLES, LACS ET MERS',
+    'ca.title': '🍁 CANADA · CHOISIS',
+    'ca.prov': 'PROVINCES ET TERRITOIRES',
+    'ca.provStat': '13 · VISE LA CAPITALE',
+    'ca.city': 'VILLES',
+    'ca.cityStat': '{n} VILLES · SOIS PRÈS',
+    'ca.water': 'LACS ET MERS',
+    'ca.waterStat': '{n} · PARTOUT DEDANS, ÇA COMPTE',
+    'ca.mix': 'MÉLANGE',
+    'ca.mixStat': 'UN PEU DE TOUT',
+    'ca.loadFailed': 'IMPOSSIBLE DE CHARGER LE CANADA · RÉESSAIE',
+    'ca.ruleProv': '🎯 50 POUR LA BONNE PROVINCE · JUSQU\'À 50 DE PLUS PRÈS DE SA CAPITALE',
+    'ca.ruleCity': '🎯 100 SUR {name} · 1 POINT DE MOINS PAR 10 KM',
+    'ca.ruleWater': '🎯 100 PARTOUT DANS {name}',
+    'ca.perKm': ' · 1 POINT PAR 10 KM',
+    'ca.on': 'À {km} DE {name}',
+    'ca.badge': '🍁 CANADA',
+    'ca.shareTitle': 'Global Recall · Canada',
+    'class.make': '🏫 CRÉER UN CODE DE CLASSE',
+    'class.formTitle': '🏫 CODE DE CLASSE',
+    'class.formBody': 'TOUS CEUX QUI ONT LE LIEN ONT LES MÊMES 10 ENDROITS CHAQUE JOUR, CLASSÉS SUR UN TABLEAU DE CLASSE. NI COMPTE NI COURRIEL : LES ÉLÈVES TAPENT UN NOM, C\'EST TOUT CE QUI EST GARDÉ.',
+    'class.formName': 'NOM DE LA CLASSE (P. EX. GÉO 3E PÉRIODE)',
+    'class.formSet': 'QUOI PRATIQUER',
+    'class.create': 'CRÉER',
+    'class.needName': 'DONNE UN NOM À LA CLASSE',
+    'class.made': 'PARTAGE CE LIEN AVEC TA CLASSE',
+    'class.code': 'CODE DE CLASSE {id}',
+    'class.copy': '📋 COPIER LE LIEN',
+    'class.copied': 'LIEN DE CLASSE COPIÉ!',
+    'class.open': '▶ L\'OUVRIR',
+    'class.today': 'LES 10 DU JOUR · {set}',
+    'class.yourName': 'TON NOM (PRÉNOM + INITIALE)',
+    'class.needYou': 'TAPE UN NOM QUE TON ENSEIGNANT RECONNAÎTRA',
+    'class.start': '▶ COMMENCER',
+    'class.results': '📊 RÉSULTATS DU JOUR',
+    'class.nobody': 'AUCUN RÉSULTAT AUJOURD\'HUI',
+    'class.rank': '{o} SUR {n}',
+    'class.offline': 'HORS LIGNE · SCORE NON ENVOYÉ',
+    'class.badCode': 'CE LIEN DE CLASSE NE FONCTIONNE PAS',
+    'class.firstCounts': 'SEULE TA PREMIÈRE PARTIE DU JOUR COMPTE AU TABLEAU DE CLASSE',
+    'class.again': '↻ REFAIRE LES MÊMES 10',
 
     'kids.round': 'MANCHE {r} / {n}  ·  SCORE : {s}',
     'kids.roundStatic': 'MANCHE 1 / 10',
@@ -2744,7 +2871,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v82';
+const BUILD_VERSION = 'v85';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -3074,8 +3201,8 @@ const Storage = (function() {
 let LANG = pickLang(Storage.getLang(), navigator.languages || [navigator.language]);
 const T = (key, vars) => translate(LANG, key, vars);
 // Display names. Anything stored, posted or seeded keeps using c.canonical.
-const cn = (c) => countryName(LANG, c.canonical);
-const capOf = (c) => { const cap = CAPITALS[c.canonical]; return cap ? capitalName(LANG, c.canonical, cap.name) : ''; };
+const cn = (c) => (c.pack ? (LANG === 'fr' ? c.fr : c.canonical) : countryName(LANG, c.canonical));
+const capOf = (c) => { if (c.pack) return c.cap ? (LANG === 'fr' ? c.cap.fr : c.cap.en) : ''; const cap = CAPITALS[c.canonical]; return cap ? capitalName(LANG, c.canonical, cap.name) : ''; };
 const fmtN = (n) => Number(n).toLocaleString(LOCALES[LANG]);
 const ordinal2 = (n) => ordinalIn(LANG, n);
 
@@ -3106,13 +3233,15 @@ function setLang(lang) {
   refreshRenderModeLabel();
   strictUpdateActionLabel();
   setInstallText(installTextKind);
-  const badgeKey = homeLive || isDailyRun() ? 'badge.daily' : MODE_BADGES[currentMode];
+  const badgeKey = homeLive || isDailyRun() ? 'badge.daily' : pinPack ? 'ca.badge' : MODE_BADGES[currentMode];
   const badge = document.getElementById('mode-badge');
   if (badgeKey && badge.style.display !== 'none') badge.textContent = T(badgeKey);
   if (homeLive || document.getElementById('start-menu').style.display !== 'none') {
     const practice = document.getElementById('practice-sheet').style.display !== 'none';
+    const canada = document.getElementById('canada-sheet').style.display !== 'none';
     showStartMenu();
     if (practice) openPractice();
+    if (canada) openCanada(caView);
   } else if (currentMode === 'pin' && isRunning && pinTarget && !pinRevealed) {
     pinRenderQuestion();
   }
@@ -3164,6 +3293,8 @@ const MODE_BADGES = {   // string keys, see T()
 function applyMode(mode) {
   currentMode = mode;
   pinDaily = false;
+  pinPack = null;
+  packSetShapes(false);
   setHomeLive(false);
   const badge = document.getElementById('mode-badge');
   const label = MODE_BADGES[mode];
@@ -3457,6 +3588,30 @@ function pinBand(borderKm, capitalKm) {
 }
 function pinFound(band) { return band === 'capital' || band === 'found'; }
 const PIN_BAND_EMOJI = { capital: '🎯', found: '🟩', near: '🟨', missed: '🟥' };
+
+// Pack targets that aren't countries (src/packs.js). A city is a point: 100
+// on top of it, losing 1 for every 10 km, so 1,000 km off scores nothing and
+// Regina for Saskatoon (240 km) still gets 76. A lake or sea is an area with
+// no capital: all 100 anywhere in it, and the country rule for a miss.
+const PIN_POINT_KM_PER_PT = 10;
+const PIN_POINT_HIT_KM = 50;     // 🎯
+const PIN_POINT_FOUND_KM = 250;  // 🟩
+function pinScorePoint(km) {
+  if (!isFinite(km)) return 0;
+  return Math.max(0, Math.min(PIN_MAX, Math.round(PIN_MAX - km / PIN_POINT_KM_PER_PT)));
+}
+function pinBandPoint(km) {
+  if (km <= PIN_POINT_HIT_KM) return 'capital';
+  if (km <= PIN_POINT_FOUND_KM) return 'found';
+  return pinScorePoint(km) > 0 ? 'near' : 'missed';
+}
+function pinScoreArea(borderKm) {
+  return borderKm <= PIN_GRACE_KM ? PIN_MAX : pinScore(borderKm, Infinity);
+}
+function pinBandArea(borderKm) {
+  if (borderKm <= PIN_GRACE_KM) return 'capital';
+  return pinScoreArea(borderKm) > 0 ? 'near' : 'missed';
+}
 
 // Which of these countries contains the point? First hit wins; null = sea.
 function countryAt(list, lng, lat) {
@@ -3935,6 +4090,28 @@ function addCountryLayers() {
     },
   });
 
+  // Canada pack: the borders between provinces and territories while a pack run is on, and
+  // the place you were looking for, filled in on the reveal.
+  // The country fills are solid over inland water, so the lakes go back on
+  // top in the ocean colour.
+  mapLibreMap.addSource('pack-lakes', { type: 'geojson', data: packLakes });
+  mapLibreMap.addLayer({
+    id: 'pack-lakes', type: 'fill', source: 'pack-lakes',
+    paint: { 'fill-color': '#f5ecd9', 'fill-outline-color': 'rgba(90,74,48,0.65)' },
+  });
+  mapLibreMap.addSource('pack-shapes', { type: 'geojson', data: packShapes });
+  mapLibreMap.addLayer({
+    id: 'pack-shapes', type: 'line', source: 'pack-shapes',
+    // Dark sepia like the country borders, dashed the way atlases draw
+    // provincial lines, so they read on parchment without passing for borders.
+    paint: { 'line-color': 'rgba(90,74,48,0.85)', 'line-width': 1.6, 'line-dasharray': [3, 2] },
+  });
+  mapLibreMap.addSource('pack-hit', { type: 'geojson', data: packHit });
+  mapLibreMap.addLayer({
+    id: 'pack-hit', type: 'fill', source: 'pack-hit',
+    paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.5 },
+  });
+
   // Pin Drop miss line: dashed, from the pin to the nearest edge of the
   // country you were looking for, so the reveal shows how far off you were.
   mapLibreMap.addSource('pin-line', {
@@ -4250,8 +4427,9 @@ function startGame() {
   } else if (currentMode === 'pin') {
     pinQueue = pinDaily
       ? getDailyCountries().filter(c => c.feat)
+      : pinPack ? packQueue()
       : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
-    if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight UTC
+    if (pinDaily || pinPack) dailyStartNum = getDailyNumber();  // a class posts to today's board too  // the board day, even if the run crosses midnight UTC
     modeTotal = pinQueue.length;
     pinIdx = 0;
     pinTotal = 0;
@@ -4274,7 +4452,8 @@ function startGame() {
   } else if (isStrictLikeMode()) {
     strictAdvance();
   } else if (currentMode === 'pin') {
-    flyIntro(null);
+    if (pinPack) { packSetShapes(true); flyToCanada(); }
+    else flyIntro(null);
     pinStartRound();
   } else {
     // Name All has no first target — just open on the whole planet for context.
@@ -4401,6 +4580,24 @@ function endGame() {
     submitDailyToBoards({
       kind: DAILY_KIND, day: num, points: pinTotal, score: pinTotal, total: max, ms: elapsed * 1000,
     });
+
+  } else if (currentMode === 'pin' && pinPack) {
+    // A pack run keeps no best (that would be a new storage key); a class
+    // run posts to its class board instead.
+    const elapsed = (Date.now() - sessionStart) / 1000;
+    const max = pinQueue.length * PIN_MAX;
+    headline = pinTotal >= max * 0.9 ? T('end.worldClass')
+      : pinTotal >= max * 0.7 ? T('end.sharpEye')
+      : T('end.nPoints', { n: fmtN(pinTotal) });
+    countText = `${pinTotal}/${max}`;
+    timeText = fmt(elapsed);
+    pb.style.display = 'none';
+    shareDailyBtn.style.display = '';
+    shareDailyBtn.onclick = () => sharePin(max);
+    document.getElementById('share-card-btn').style.display = 'none';
+    renderRecap(pinOutcomes);
+    document.getElementById('review-misses-btn').style.display = 'none';
+    if (pinPack.cls) classSubmit(pinPack.cls, pinPack.set, dailyStartNum, pinTotal, max, elapsed);
 
   } else if (currentMode === 'pin') {
     const elapsed = (Date.now() - sessionStart) / 1000;
@@ -4618,6 +4815,51 @@ function ordinal(n) {
   return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
 }
 // ── end mirror ──────────────────────────────────────────────────────
+
+// ── Mirror of src/packs.js (tests live there) ─────────────────────
+const PACK_SETS = ['prov', 'city', 'water', 'mix'];
+// Board kinds, 2-8 lowercase letters or digits (worker/boards.js cleanKind).
+const PACK_KIND = { prov: 'caprov', city: 'cacity', water: 'cawater', mix: 'camix' };
+const PACK_ROUNDS = 10;
+
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+// "K7QWXM.prov" (or a whole link containing it) → { id, set }, else null.
+function parseClassParam(raw) {
+  let s = String(raw || '').trim();
+  const m = s.match(/[?&]class=([^&#\s]+)/i);
+  if (m) s = m[1];
+  const [code, set] = decodeURIComponent(s).split(/[.\-_ ]/);
+  const id = String(code || '').toUpperCase();
+  if (id.length !== 6 || [...id].some(ch => !CODE_ALPHABET.includes(ch))) return null;
+  const st = String(set || 'mix').toLowerCase();
+  return PACK_SETS.includes(st) ? { id, set: st } : null;
+}
+
+function classLink(base, id, set) {
+  return `${base}?class=${id}.${set}`;
+}
+
+// FNV-1a over "id.set.day": a class gets new places each day, two classes
+// on the same day get different ones, and every student in one class gets
+// the same ten.
+function classSeed(id, set, day) {
+  const s = `${id}.${set}.${day}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h >>> 0;
+}
+
+// The places a set draws from, in pack order (the seed depends on it).
+function packPool(pack, set) {
+  if (set === 'mix') return [...pack.prov, ...pack.city, ...pack.water];
+  return pack[set] || [];
+}
+
+function packDeal(pack, set, seed, n = PACK_ROUNDS) {
+  return seededShuffle(packPool(pack, set), seed).slice(0, n);
+}
+// ── end packs mirror ────────────────────────────────────────────────
 
 // Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' was the
 // Pin Drop Daily out of 5,000; 'pin100' is the same ten at 100 a pin, half
@@ -5285,6 +5527,7 @@ function pinSetLine(coords) {
 }
 
 function pinClearMarks() {
+  packPaintHit(null);
   if (pinMarker) pinMarker.remove();
   if (pinCapMarker) pinCapMarker.remove();
   hidePinSnap();
@@ -5322,7 +5565,10 @@ function pinRenderQuestion() {
   // capital is part of the question and not a surprise after it.
   const res = document.getElementById('pin-result');
   res.className = 'rule';
-  res.textContent = T('pin.rule', { name: cn(pinTarget) });
+  res.textContent = pinTarget.kind === 'city' ? T('ca.ruleCity', { name: cn(pinTarget) })
+    : pinTarget.kind === 'water' ? T('ca.ruleWater', { name: cn(pinTarget) })
+    : pinTarget.kind === 'prov' ? T('ca.ruleProv', { name: cn(pinTarget) })
+    : T('pin.rule', { name: cn(pinTarget) });
   if (!pinGuess) pinSetButton(T('pin.place'), true);
   else pinSetButton(T('pin.lock'), false);
 }
@@ -5445,6 +5691,7 @@ function fmtKm(km) {
 
 function pinReveal() {
   if (!pinGuess || pinRevealed) return;
+  if (pinTarget.pack) { packReveal(); return; }
   pinRevealed = true;
   const feat = pinTarget.feat;
   const { km, nearest } = distanceToFeature(feat, pinGuess.lng, pinGuess.lat);
@@ -5557,11 +5804,373 @@ function pinAction() {
 
 function sharePin(max) {
   const grid = pinOutcomes.map(o => PIN_BAND_EMOJI[o.result]).join('');
-  const text = `${T('pin.shareTitle')}\n📍 ${fmtN(pinTotal)} / ${fmtN(max)}\n${grid}\n${SHARE_URL}?ref=pin`;
-  track('share', { mode: 'pin', tag: 'text' });
+  const title = pinPack ? T('ca.shareTitle') : T('pin.shareTitle');
+  const text = `${title}\n📍 ${fmtN(pinTotal)} / ${fmtN(max)}\n${grid}\n${SHARE_URL}?ref=${pinPack ? 'canada' : 'pin'}`;
+  track('share', { mode: 'pin', tag: pinPack ? 'canada' : 'text' });
   navigator.clipboard.writeText(text)
     .then(() => toast(T('toast.resultCopied')))
     .catch(() => toast(T('toast.copyFailed')));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CANADA PACK & CLASS CODES
+// ═══════════════════════════════════════════════════════════════
+// Pin Drop over Canada's provinces and territories, cities, and lakes and
+// seas (canada.json, scripts/build-canada.mjs), for a grade 9 class. A
+// province scores like a country (50 in it, up to 50 more near its capital);
+// a city by distance alone; a lake or sea, 100 anywhere in it (src/pin.js).
+//
+// A class code is a friend board a teacher makes here, handed out as a link
+// (?class=CODE.set). Everyone with it gets the same ten places that day and
+// posts to that board alone, under a name they type. Nothing else is kept,
+// and the teacher doesn't join the board, so their own boards stay theirs.
+// A pack run never touches the Daily, its streak or the country list.
+const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+const CLASS_BASE = API_ORIGIN === '' ? `${location.origin}/play` : SHARE_URL;
+let canadaPack = null;      // { prov, city, water } as pin targets, once loaded
+let canadaLoading = null;
+let pinPack = null;         // { set, cls } during a pack run; cls is the class or null
+let classInfo = null;       // the class link this page was opened with: { id, set, name }
+let caView = 'pick';        // 'pick' | 'form' | 'made' | 'intro' | 'results'
+let caMade = null;          // the class just created: { id, set, name }
+let packShapes = EMPTY_FC;
+let packLakes = EMPTY_FC;
+let packHit = EMPTY_FC;
+
+function packItem(kind, x) {
+  const it = { pack: 'ca', kind, id: x.id, canonical: x.en, fr: x.fr, aliases: x.aliases || [], named: false, feat: null };
+  if (x.geom) it.feat = { type: 'Feature', properties: { PACK: x.id }, geometry: x.geom };
+  if (x.cap) it.cap = x.cap;
+  if (kind === 'city') it.pt = { lat: x.lat, lng: x.lng };
+  return it;
+}
+
+function loadCanada() {
+  if (canadaPack) return Promise.resolve(canadaPack);
+  if (!canadaLoading) {
+    canadaLoading = fetch('canada.json')
+      .then(r => { if (!r.ok) throw new Error(`canada.json ${r.status}`); return r.json(); })
+      .then(d => (canadaPack = {
+        prov: d.prov.map(x => packItem('prov', x)),
+        city: d.city.map(x => packItem('city', x)),
+        water: d.water.map(x => packItem('water', x)),
+        lines: d.lines || [],
+        lakes: d.lakes || [],
+      }))
+      .catch(e => { canadaLoading = null; console.error(e); throw e; });
+  }
+  return canadaLoading;
+}
+
+function packQueue() {
+  const seed = pinPack.cls
+    ? classSeed(pinPack.cls.id, pinPack.set, getDailyNumber())
+    : Math.floor(Math.random() * 1e9);
+  return packDeal(canadaPack, pinPack.set, seed);
+}
+
+function packSetShapes(on) {
+  packShapes = on && canadaPack ? {
+    type: 'FeatureCollection',
+    features: canadaPack.lines.map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
+  } : EMPTY_FC;
+  packLakes = on && canadaPack ? {
+    type: 'FeatureCollection',
+    features: canadaPack.lakes.map(geometry => ({ type: 'Feature', properties: {}, geometry })),
+  } : EMPTY_FC;
+  const has = (id) => mapLibreMap && typeof mapLibreMap.getSource === 'function' && mapLibreMap.getSource(id);
+  if (has('pack-shapes')) has('pack-shapes').setData(packShapes);
+  if (has('pack-lakes')) has('pack-lakes').setData(packLakes);
+}
+
+function packPaintHit(c, found) {
+  packHit = c && c.feat
+    ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: c.feat.geometry, properties: { color: found ? '#22c55e' : '#f59e0b' } }] }
+    : EMPTY_FC;
+  const src = mapLibreMap && typeof mapLibreMap.getSource === 'function' && mapLibreMap.getSource('pack-hit');
+  if (src) src.setData(packHit);
+}
+
+function packFitBounds(w, s, e, n, maxZoom, duration) {
+  if (!mapLibreMap) return;
+  const box = WIDE_MQ.matches ? mapLibreMap.getContainer() : null;
+  const vw = (box && box.clientWidth) || window.innerWidth || 800, vh = (box && box.clientHeight) || window.innerHeight || 800;
+  const side = Math.round(Math.min(60, vw * 0.06));
+  try {
+    mapLibreMap.fitBounds([[w, s], [e, n]], {
+      padding: { top: Math.round(Math.min(90, vh * 0.1)), bottom: Math.round(Math.min(220, vh * 0.3)), left: side, right: side },
+      maxZoom, duration, essential: true,
+    });
+  } catch { /* a container with no size yet: leave the camera be */ }
+}
+
+// Open on the whole country rather than the planet.
+function flyToCanada() {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!mapLibreMap) return;
+    if (typeof mapLibreMap.resize === 'function') mapLibreMap.resize();
+    packFitBounds(-140, 42, -53, 75, 5, 0);
+  }));
+}
+
+function packWhatsHere(lng, lat) {
+  const p = countryAt(canadaPack.water, lng, lat) || countryAt(canadaPack.prov, lng, lat);
+  return p ? cn(p) : pinWhatsHere(lng, lat);
+}
+
+function packReveal() {
+  pinRevealed = true;
+  const c = pinTarget, g = { lng: pinGuess.lng, lat: pinGuess.lat };
+  let km, nearest = null, capKm = Infinity, score, result, cap = null;
+  if (c.kind === 'city') {
+    km = haversineKm(g.lat, g.lng, c.pt.lat, c.pt.lng);
+    score = pinScorePoint(km);
+    result = pinBandPoint(km);
+    cap = { name: cn(c), lat: c.pt.lat, lng: c.pt.lng };
+  } else {
+    ({ km, nearest } = distanceToFeature(c.feat, g.lng, g.lat));
+    if (c.kind === 'water') {
+      score = pinScoreArea(km);
+      result = pinBandArea(km);
+    } else {
+      cap = { name: capOf(c), lat: c.cap.lat, lng: c.cap.lng };
+      capKm = haversineKm(g.lat, g.lng, cap.lat, cap.lng);
+      score = pinScore(km, capKm);
+      result = pinBand(km, capKm);
+    }
+  }
+  const found = pinFound(result);
+  const hit = found ? cn(c) : packWhatsHere(g.lng, g.lat);
+  pinTotal += score;
+  pinOutcomes.push({ c, score, result, km, capKm, cap: cap ? cap.name : cn(c), hit, g });
+
+  packPaintHit(c, found);
+  if (cap) pinShowCapital(cap);
+  if (cap && (c.kind === 'city' || found)) pinSetLine([[g.lng, g.lat], [cap.lng, cap.lat]]);
+  else if (!found && nearest) pinSetLine([[g.lng, g.lat], [nearest.lng, nearest.lat]]);
+
+  //   🎯 +96 = 50 MANITOBA + 46 WINNIPEG  / 80 KM FROM WINNIPEG
+  //   +76                                 / 240 KM FROM SASKATOON · 1 POINT PER 10 KM
+  //   🎯 +100 · HUDSON BAY
+  //   +12 · NEAR MISS                     / 260 KM OFF · THAT'S QUEBEC
+  const res = document.getElementById('pin-result');
+  res.className = result;
+  res.textContent = '';
+  const pts = document.createElement('span');
+  pts.className = 'pts';
+  pts.textContent = `${result === 'capital' ? '🎯 ' : ''}+${score}`;
+  const sub = document.createElement('span');
+  sub.className = 'pin-sub';
+  const name = cn(c).toUpperCase();
+  let detail = '';
+  if (c.kind === 'city') {
+    if (!found) detail = T(score > 0 ? 'pin.nearMiss' : 'pin.missed');
+    sub.textContent = T('ca.on', { km: fmtKm(km), name }) + (result === 'capital' ? '' : T('ca.perKm'));
+  } else if (found && c.kind === 'water') {
+    detail = ` · ${name}`;
+  } else if (found) {
+    detail = ` = ${PIN_COUNTRY_PTS} ${name} + ${score - PIN_COUNTRY_PTS} ${cap.name.toUpperCase()}`;
+    sub.textContent = T('pin.from', { km: fmtKm(capKm), cap: cap.name.toUpperCase() }) + (result === 'capital' ? '' : T('pin.perKm'));
+  } else {
+    detail = T(score > 0 ? 'pin.nearMiss' : 'pin.missed');
+    sub.textContent = `${T('pin.off', { km: fmtKm(km) })} · ${hit ? T('pin.thats', { place: hit.toUpperCase() }) : T('pin.water')}`;
+  }
+  res.append(pts, detail, sub);
+  pinLogAdd(pinOutcomes.length, cn(c), c.kind === 'city' ? km : found ? (isFinite(capKm) ? capKm : 0) : km, score, result);
+  pinSetButton(T(pinIdx >= pinQueue.length - 1 ? 'pin.results' : 'pin.next'), false);
+  updateHUD();
+
+  if (c.kind === 'city') {
+    const pad = 2;
+    const tLng = g.lng + wrapLng(c.pt.lng - g.lng);
+    packFitBounds(Math.min(g.lng, tLng) - pad, Math.min(g.lat, c.pt.lat) - pad,
+      Math.max(g.lng, tLng) + pad, Math.max(g.lat, c.pt.lat) + pad, 5.5, 1400);
+  } else {
+    pinFrame(c.feat, found ? 0 : km);
+  }
+}
+
+// ── The sheet ─────────────────────────────────────────────────────────
+function caSetName(set) { return T(`ca.${set}`); }
+
+function caTiles() {
+  const n = (k) => (canadaPack ? canadaPack[k].length : '…');
+  const tile = (set, stat) => `<button class="mode-tile mode-tile-wide ca-${set}" onclick="launchPack('${set}')">
+      <div class="mode-tile-name">${caSetName(set)}</div>
+      <div class="mode-tile-stat">${stat}</div>
+    </button>`;
+  return `<div id="mode-grid">
+    ${tile('prov', T('ca.provStat'))}
+    ${tile('city', T('ca.cityStat', { n: n('city') }))}
+    ${tile('water', T('ca.waterStat', { n: n('water') }))}
+    ${tile('mix', T('ca.mixStat'))}
+  </div>`;
+}
+
+function renderCanada() {
+  const el = document.getElementById('canada-sheet');
+  const btn = (cls, onclick, text) => `<button class="end-btn ${cls}" onclick="${onclick}">${text}</button>`;
+  let html = '';
+  if (caView === 'form') {
+    html = `<div class="home-label">${T('class.formTitle')}</div>
+      <div class="ca-note">${T('class.formBody')}</div>
+      <div class="ca-form">
+        <label for="ca-class-name">${T('class.formName')}</label>
+        <input id="ca-class-name" type="text" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" />
+        <label for="ca-class-set">${T('class.formSet')}</label>
+        <select id="ca-class-set">${PACK_SETS.map(s => `<option value="${s}">${caSetName(s)}</option>`).join('')}</select>
+      </div>
+      <div class="boards-actions">${btn('primary', 'classCreate()', T('class.create'))}${btn('secondary', "openCanada('pick')", T('boards.cancel'))}</div>`;
+  } else if (caView === 'made' && caMade) {
+    const url = classLink(CLASS_BASE, caMade.id, caMade.set);
+    html = `<div class="home-label">${T('class.made')}</div>
+      <div class="ca-head">${esc(caMade.name.toUpperCase())} · ${caSetName(caMade.set)}</div>
+      <div class="ca-link">${esc(url)}</div>
+      <div class="ca-note">${T('class.code', { id: caMade.id })} · ${T('class.formBody')}</div>
+      <div class="boards-actions">${btn('primary', 'classCopy()', T('class.copy'))}${btn('share', 'classOpenMade()', T('class.open'))}</div>
+      <div class="boards-actions">${btn('secondary', "openCanada('pick')", T('boards.back'))}</div>`;
+  } else if ((caView === 'intro' || caView === 'results') && classInfo) {
+    const name = Storage.getBoards().name || '';
+    html = `<div class="home-label">🏫 ${T('class.today', { set: caSetName(classInfo.set) })}</div>
+      <div class="ca-head">${esc(String(classInfo.name).toUpperCase())}</div>`;
+    if (caView === 'intro') {
+      html += `<div class="ca-form">
+          <label for="ca-you">${T('class.yourName')}</label>
+          <input id="ca-you" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(name)}" />
+        </div>
+        <div class="boards-actions">${btn('primary', 'classStart()', T('class.start'))}${btn('share', "openCanada('results')", T('class.results'))}</div>`;
+    } else {
+      html += `<div class="ca-results" id="ca-results">${T('boards.loading')}</div>
+        <div class="boards-actions">${btn('primary', "openCanada('intro')", T('class.start'))}${btn('share', "openCanada('results')", '↻')}</div>`;
+    }
+    html += `<div class="boards-actions">${btn('secondary', 'classLeave()', T('boards.back'))}</div>`;
+  } else {
+    caView = 'pick';
+    html = `<div class="home-label">${T('ca.title')}</div>${caTiles()}
+      <div class="boards-actions">${btn('share', "openCanada('form')", T('class.make'))}</div>
+      <div class="boards-actions">${btn('secondary', 'openPractice()', T('boards.back'))}</div>`;
+  }
+  el.innerHTML = html;
+  const input = el.querySelector('input');
+  if (input) input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (caView === 'form') classCreate(); else if (caView === 'intro') classStart();
+  });
+  if (caView === 'results') renderClassResults();
+}
+
+async function openCanada(view = 'pick') {
+  caView = view;
+  openHomeSheet('canada-sheet');
+  pinClearMarks();
+  renderCanada();
+  flyToCanada();
+  if (!canadaPack) {
+    try { await loadCanada(); } catch { toast(T('ca.loadFailed')); return; }
+    if (document.getElementById('canada-sheet').style.display !== 'none' && caView === 'pick') renderCanada();
+  }
+}
+
+async function launchPack(set, cls = null) {
+  try { await loadCanada(); } catch { toast(T('ca.loadFailed')); return; }
+  hideStartMenu();
+  resetHomeSheet();
+  applyMode('pin');
+  pinPack = { set, cls };
+  const badge = document.getElementById('mode-badge');
+  badge.textContent = T('ca.badge'); badge.style.display = '';
+  startGame();
+}
+
+// ── Class codes ───────────────────────────────────────────────────────
+async function classCreate() {
+  const name = boardCleanBoardName(document.getElementById('ca-class-name').value);
+  if (!name) { toast(T('class.needName')); return; }
+  const set = document.getElementById('ca-class-set').value;
+  const r = await boardsApi('POST', { op: 'create', name });
+  if (!r.ok || !r.data.id) { toast(T(r.status ? 'boards.createFailed' : 'boards.offlineRetry')); return; }
+  caMade = { id: r.data.id, set: PACK_SETS.includes(set) ? set : 'mix', name: r.data.name || name };
+  caView = 'made';
+  renderCanada();
+}
+
+async function classCopy() {
+  if (!caMade) return;
+  const url = classLink(CLASS_BASE, caMade.id, caMade.set);
+  try { await navigator.clipboard.writeText(url); toast(T('class.copied')); }
+  catch { toast(T('class.code', { id: caMade.id })); }
+}
+
+function classOpenMade() {
+  classInfo = Object.assign({}, caMade);
+  openCanada('intro');
+}
+
+function classStart() {
+  const name = boardCleanName(document.getElementById('ca-you').value);
+  if (!name) { toast(T('class.needYou')); return; }
+  Storage.setBoardName(name);
+  launchPack(classInfo.set, classInfo);
+}
+
+function classLeave() {
+  classInfo = null;
+  openCanada('pick');
+}
+
+function classMember() {
+  let st = Storage.getBoards();
+  if (!st.world) { Storage.setWorldMember(boardMakeMember()); st = Storage.getBoards(); }
+  return st;
+}
+
+async function renderClassResults() {
+  if (!classInfo) return;
+  const st = classMember();
+  const r = await boardsApi('GET', { op: 'board', id: classInfo.id, day: getDailyNumber(), kind: PACK_KIND[classInfo.set], me: st.world });
+  const box = document.getElementById('ca-results');
+  if (!box || caView !== 'results') return;
+  if (!r.ok || !Array.isArray(r.data.entries)) { box.textContent = T('boards.offline'); return; }
+  if (!r.data.entries.length) { box.textContent = T('class.nobody'); return; }
+  box.innerHTML = r.data.entries.map(e => `<div class="ca-row${e.me ? ' me' : ''}"><span class="r">${e.rank}</span><span class="n">${esc(e.name)}</span><span class="s">${fmtN(e.score)}</span></div>`).join('');
+}
+
+async function classSubmit(cls, set, day, points, max, elapsed) {
+  const st = classMember();
+  const box = document.getElementById('end-boards');
+  const r = await boardsApi('POST', {
+    op: 'submit', day, kind: PACK_KIND[set], name: st.name,
+    points, score: points, total: max, ms: Math.round(elapsed * 1000),
+    boards: [{ id: cls.id, member: st.world }],
+  });
+  const res = r.ok && Array.isArray(r.data.results) ? r.data.results[0] : null;
+  const right = res && res.rank ? T('class.rank', { o: ordinal2(res.rank).toUpperCase(), n: fmtN(res.of) }) : T('class.offline');
+  box.innerHTML = `<div class="end-board-row"><span>🏫 ${esc(cls.name)}</span><b>${right}</b></div>
+    <div class="end-board-note">${T('class.firstCounts')}</div>
+    <button class="board-btn go" onclick="classResultsFromEnd()">${T('class.results')}</button>`;
+  box.style.display = 'block';
+}
+
+function classResultsFromEnd() {
+  document.getElementById('end-screen').style.display = 'none';
+  openCanada('results');
+}
+
+// Boot: a class link (?class=CODE.set) opens that class's page.
+async function classOnBoot() {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('class');
+  if (raw == null) return;
+  params.delete('class');
+  const qs = params.toString();
+  history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
+  const c = parseClassParam(raw);
+  if (!c) { toast(T('class.badCode')); return; }
+  const r = await boardsApi('GET', { op: 'meta', id: c.id });
+  if (!r.ok) { toast(T(r.status === 404 ? 'class.badCode' : 'boards.offlineLink')); return; }
+  classInfo = { id: c.id, set: c.set, name: r.data.name || c.id };
+  openCanada('intro');
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -6810,6 +7419,7 @@ async function boot() {
   if (logoGlobe && mapLibreMap) mapLibreMap.once('idle', () => logoGlobe.spinFor(1500));
   trackOpen();
   boardsOnBoot();
+  classOnBoot();
   footstepsOnBoot();
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
@@ -6906,7 +7516,8 @@ function homeStreak() {
 }
 
 // Practice: Easy Mode first, then free Pin Drop, Sprint and Strict.
-function openPractice() {
+function openPractice() { openHomeSheet('practice-sheet'); }
+function openHomeSheet(id) {
   if (homeLive) {
     // Leave the live Daily quietly; nothing was played.
     isRunning = false;
@@ -6918,13 +7529,16 @@ function openPractice() {
   document.getElementById('home-done-board').style.display = 'none';
   document.getElementById('home-postcard-btn').style.display = 'none';
   document.getElementById('home-doors').style.display = 'none';
-  document.getElementById('practice-sheet').style.display = 'flex';
+  document.getElementById('practice-sheet').style.display = 'none';
+  document.getElementById('canada-sheet').style.display = 'none';
+  document.getElementById(id).style.display = 'flex';
   document.body.classList.add('home-done');
   document.getElementById('start-menu').style.display = 'flex';
 }
 function closePractice() { showStartMenu(); }
 function resetHomeSheet() {
   document.getElementById('practice-sheet').style.display = 'none';
+  document.getElementById('canada-sheet').style.display = 'none';
   document.getElementById('home-done').style.display = '';
   document.getElementById('home-doors').style.display = '';
 }
@@ -7026,6 +7640,7 @@ function launchMode(mode) {
 function goToMenu() {
   document.getElementById('end-screen').style.display = 'none';
   document.getElementById('chip-strip').innerHTML = '';
+  if (pinPack) { openCanada(classInfo ? 'intro' : 'pick'); return; }
   showStartMenu();
 }
 
