@@ -4,7 +4,7 @@
 //
 //   node scripts/build-canada.mjs <dir with Natural Earth 5.1.2 geojson>
 //
-// It needs ne_50m_admin_1_states_provinces, ne_50m_lakes and
+// It needs ne_50m_admin_1_states_provinces (and its _lines), ne_50m_lakes and
 // ne_50m_geography_marine_polys from github.com/nvkelso/natural-earth-vector
 // (public domain, the same source as the country shapes). Cities and capitals
 // are listed by hand below, so the pack doesn't depend on a populated-places
@@ -171,9 +171,14 @@ const water = WATER.map(([id, ne, file, en, fr]) => {
   if (!f) throw new Error(`no shape for ${ne}`);
   return { id, en, fr, aliases: WATER_ALIASES[id] || [], geom: simplify(f.geometry, 0.02, 0.005) };
 });
+// The borders between provinces, drawn on the map during a pack run. The
+// polygons' own outlines would redraw every coastline too.
+const lines = load('ne_50m_admin_1_states_provinces_lines')
+  .filter(f => f.properties.ADM0_A3 === 'CAN' && f.geometry.type === 'LineString')
+  .map(f => dp(f.geometry.coordinates, 0.02).map(([x, y]) => [r3(x), r3(y)]));
 const city = CITIES.map(([id, en, fr, lat, lng]) => ({ id, en, fr, aliases: CITY_ALIASES[id] || [], lat, lng }));
 
-const out = { v: 1, source: 'Natural Earth 5.1.2 (public domain); capitals and cities listed by hand', prov, city, water };
+const out = { v: 1, source: 'Natural Earth 5.1.2 (public domain); capitals and cities listed by hand', prov, city, water, lines };
 const path = join(ROOT, 'canada.json');
 writeFileSync(path, JSON.stringify(out));
 console.error(`canada.json: ${prov.length} provinces/territories, ${city.length} cities, ${water.length} lakes and seas, ${(JSON.stringify(out).length / 1024).toFixed(0)} KB`);

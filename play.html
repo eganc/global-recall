@@ -2871,7 +2871,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v83';
+const BUILD_VERSION = 'v84';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -4090,12 +4090,14 @@ function addCountryLayers() {
     },
   });
 
-  // Canada pack: province and territory outlines while a pack run is on, and
+  // Canada pack: the borders between provinces and territories while a pack run is on, and
   // the place you were looking for, filled in on the reveal.
   mapLibreMap.addSource('pack-shapes', { type: 'geojson', data: packShapes });
   mapLibreMap.addLayer({
     id: 'pack-shapes', type: 'line', source: 'pack-shapes',
-    paint: { 'line-color': '#ffffff', 'line-opacity': 0.6, 'line-width': 1.2 },
+    // Dark sepia like the country borders, dashed the way atlases draw
+    // provincial lines, so they read on parchment without passing for borders.
+    paint: { 'line-color': 'rgba(90,74,48,0.85)', 'line-width': 1.6, 'line-dasharray': [3, 2] },
   });
   mapLibreMap.addSource('pack-hit', { type: 'geojson', data: packHit });
   mapLibreMap.addLayer({
@@ -5844,6 +5846,7 @@ function loadCanada() {
         prov: d.prov.map(x => packItem('prov', x)),
         city: d.city.map(x => packItem('city', x)),
         water: d.water.map(x => packItem('water', x)),
+        lines: d.lines || [],
       }))
       .catch(e => { canadaLoading = null; console.error(e); throw e; });
   }
@@ -5858,7 +5861,10 @@ function packQueue() {
 }
 
 function packSetShapes(on) {
-  packShapes = on && canadaPack ? { type: 'FeatureCollection', features: canadaPack.prov.map(p => p.feat) } : EMPTY_FC;
+  packShapes = on && canadaPack ? {
+    type: 'FeatureCollection',
+    features: canadaPack.lines.map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
+  } : EMPTY_FC;
   const src = mapLibreMap && typeof mapLibreMap.getSource === 'function' && mapLibreMap.getSource('pack-shapes');
   if (src) src.setData(packShapes);
 }
