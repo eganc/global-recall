@@ -30,7 +30,6 @@ undeveloped snapshots that develop into a postcard once your friend has played.
 - **Easy Mode** — multiple choice with continent hints, for when naming from memory is too hard (which is most of us, honestly)
 - **Pin Drop** — ten random countries at a time, scored like the Daily
 - **Sprint** — a country lights up, you name it. One minute, how many can you get?
-- **Strict** — all 200, named on sight. Two hints when you're truly stuck (the capital, then the first letter), and skipping is the only way to miss
 
 **The Big One** (Name All) — no timer, no highlights, no prompts, just try to get all 200
 from memory. It's the trophy.
