@@ -140,6 +140,30 @@ export function pinBand(borderKm, capitalKm) {
 export function pinFound(band) { return band === 'capital' || band === 'found'; }
 export const PIN_BAND_EMOJI = { capital: '🎯', found: '🟩', near: '🟨', missed: '🟥' };
 
+// Pack targets that aren't countries (src/packs.js). A city is a point: 100
+// on top of it, losing 1 for every 10 km, so 1,000 km off scores nothing and
+// Regina for Saskatoon (240 km) still gets 76. A lake or sea is an area with
+// no capital: all 100 anywhere in it, and the country rule for a miss.
+export const PIN_POINT_KM_PER_PT = 10;
+export const PIN_POINT_HIT_KM = 50;     // 🎯
+export const PIN_POINT_FOUND_KM = 250;  // 🟩
+export function pinScorePoint(km) {
+  if (!isFinite(km)) return 0;
+  return Math.max(0, Math.min(PIN_MAX, Math.round(PIN_MAX - km / PIN_POINT_KM_PER_PT)));
+}
+export function pinBandPoint(km) {
+  if (km <= PIN_POINT_HIT_KM) return 'capital';
+  if (km <= PIN_POINT_FOUND_KM) return 'found';
+  return pinScorePoint(km) > 0 ? 'near' : 'missed';
+}
+export function pinScoreArea(borderKm) {
+  return borderKm <= PIN_GRACE_KM ? PIN_MAX : pinScore(borderKm, Infinity);
+}
+export function pinBandArea(borderKm) {
+  if (borderKm <= PIN_GRACE_KM) return 'capital';
+  return pinScoreArea(borderKm) > 0 ? 'near' : 'missed';
+}
+
 // Which of these countries contains the point? First hit wins; null = sea.
 export function countryAt(list, lng, lat) {
   for (const c of list) if (c.feat && pointInFeature(c.feat, lng, lat)) return c;
