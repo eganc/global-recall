@@ -67,9 +67,27 @@ export function getDailySeed(date = new Date()) {
   return (date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate()) >>> 0;
 }
 
-// 1-based day index since launch (Daily #1 on launch day).
+// 1-based day index since launch (Daily #1 on launch day), for the UTC date
+// of `now`. The server's clock: it has no time zone of its own.
 export function getDailyNumber(now = Date.now()) {
   return Math.max(1, Math.floor((now - DAILY_LAUNCH) / 86400000) + 1);
+}
+
+// The player's Daily. Since Dec 2026 the Daily turns over at the player's own
+// midnight, like Wordle, so a family in Ontario playing on the same evening
+// shares a board instead of splitting at 7 PM. Only "which date is today"
+// moved from UTC to local: date -> number -> seed is the same mapping as
+// before, so Daily #214 is still 2026-12-11 and the same ten everywhere.
+// At any moment players' numbers span UTC-1..UTC+1 (UTC-12 to UTC+14).
+function localDateAsUTC(now) {
+  const d = new Date(now);
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+export function getLocalDailyNumber(now = Date.now()) {
+  return getDailyNumber(localDateAsUTC(now));
+}
+export function getLocalDailySeed(now = Date.now()) {
+  return getDailySeed(new Date(localDateAsUTC(now)));
 }
 
 // The day's set: a deterministic shuffle of the full country list, sliced.

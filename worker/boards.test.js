@@ -103,7 +103,7 @@ describe('boards worker', () => {
   it('rejects bad input', async () => {
     expect((await call('POST', { op: 'create', name: '   ' }))[0]).toBe(400);
     expect((await call('POST', '{nope'))[0]).toBe(400);
-    expect((await call('POST', { op: 'submit', day: day + 1, kind: 'id10', points: 1, score: 0, total: 10, ms: 1, boards: [{ id: 'world', member: makeMember() }] }))[1].error).toBe('invalid-day');
+    expect((await call('POST', { op: 'submit', day: day + 2, kind: 'id10', points: 1, score: 0, total: 10, ms: 1, boards: [{ id: 'world', member: makeMember() }] }))[1].error).toBe('invalid-day');
     expect((await call('GET', { op: 'board', id: 'world', day: 'x', kind: 'id10' }))[0]).toBe(400);
     expect((await call('PUT', {}))[0]).toBe(405);
   });

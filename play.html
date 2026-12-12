@@ -3148,13 +3148,17 @@ function seededShuffle(arr, seed) {
 // ── Mirror of src/core.js daily seeding (tests live there) ───────────────
 // LOAD-BEARING: streaks depend on these being stable forever. The launch
 // constant Date.UTC(2026, 4, 12) and the seed math must never change.
+// These are getLocalDailySeed / getLocalDailyNumber: the Daily turns over at
+// the player's own midnight, and the date -> number -> seed mapping is the
+// same as the old UTC one.
 function getDailySeed() {
   const d = new Date();
-  return (d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate()) >>> 0;
+  return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
 }
 
 function getDailyNumber() {
-  return Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 4, 12)) / 86400000) + 1);
+  const d = new Date();
+  return Math.max(1, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 4, 12)) / 86400000) + 1);
 }
 
 function getDailyCountries() {
@@ -4568,7 +4572,7 @@ function startGame() {
     pinQueue = pinDaily
       ? getDailyCountries().filter(c => c.feat)
       : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
-    if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight UTC
+    if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight
     modeTotal = pinQueue.length;
     pinIdx = 0;
     pinTotal = 0;
@@ -5945,7 +5949,7 @@ function decodeFootsteps(raw) {
     return null;
   }
 }
-// The UTC date Daily #num ran on. Same seed formula as getDailySeed, which
+// The calendar date Daily #num ran on (as a UTC Date). Same seed formula as getDailySeed, which
 // stays untouched (it only knows "today").
 function dailyDateFor(num) {
   return new Date(Date.UTC(2026, 4, 12) + (Math.max(1, num | 0) - 1) * 86400000);
