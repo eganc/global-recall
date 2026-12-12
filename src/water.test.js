@@ -1,0 +1,45 @@
+// water.json is generated (scripts/build-water.mjs). These guard the two
+// things that would quietly make it useless: a build that drops the lakes or
+// the capital rivers, and simplification loose enough to move a river off
+// the city it runs through.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const water = JSON.parse(readFileSync(new URL('../water.json', import.meta.url), 'utf8'));
+
+// Nearest distance in km from a point to any river segment, flat-earth
+// approximation, fine at city scale.
+function kmToRiver(lng, lat, maxRank = 99) {
+  const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.57;
+  let best = Infinity;
+  for (const f of water.rivers.features) {
+    if (f.properties.r > maxRank) continue;
+    for (const line of f.geometry.coordinates) {
+      for (let i = 1; i < line.length; i++) {
+        const ax = (line[i - 1][0] - lng) * kx, ay = (line[i - 1][1] - lat) * ky;
+        const bx = (line[i][0] - lng) * kx, by = (line[i][1] - lat) * ky;
+        const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+        const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+        best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+      }
+    }
+  }
+  return best;
+}
+
+describe('water.json', () => {
+  it('has rivers and lakes, each tagged with a scalerank', () => {
+    expect(water.rivers.features.length).toBeGreaterThan(500);
+    expect(water.lakes.features.length).toBeGreaterThan(300);
+    for (const f of [...water.rivers.features, ...water.lakes.features]) expect(typeof f.properties.r).toBe('number');
+  });
+
+  it('runs the big rivers through the cities they define', () => {
+    expect(kmToRiver(31.236, 30.044, 2)).toBeLessThan(3);   // Cairo, Nile
+    expect(kmToRiver(44.366, 33.315, 4)).toBeLessThan(3);   // Baghdad, Tigris
+    expect(kmToRiver(19.04, 47.498, 2)).toBeLessThan(3);    // Budapest, Danube
+    expect(kmToRiver(2.352, 48.857, 4)).toBeLessThan(3);    // Paris, Seine
+    expect(kmToRiver(12.482, 41.893)).toBeLessThan(3);      // Rome, Tiber
+    expect(kmToRiver(100.501, 13.756)).toBeLessThan(3);     // Bangkok, Chao Phraya
+  });
+});
