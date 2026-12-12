@@ -2752,7 +2752,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v84';
+const BUILD_VERSION = 'v85';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -3251,7 +3251,7 @@ function applyMapStyle(key) {
     mapLibreMap.addLayer({
       id: 'ocean',
       type: 'background',
-      paint: { 'background-color': '#f5ecd9' },
+      paint: { 'background-color': ATLAS_OCEAN },
     }, insertBefore);
   }
 
@@ -3854,12 +3854,17 @@ let mapLibreMap = null;
 // Atlas style spec — parchment ocean, opaque tan country fills, sepia
 // borders. No external tile source: the entire world is just background
 // color + the GeoJSON country layer we add separately.
+// Every kind of water is this one atlas blue: the sea, lakes and rivers
+// (see ensureWaterLayers). Natural Earth gives a river as an area where it's
+// wide and as a centre line where it's narrow; in one colour the two join up,
+// so the St Lawrence reads as one river and the Rhone vanishes into Lake Geneva.
+const ATLAS_OCEAN = '#9cc0d6';
 const ATLAS_STYLE = {
   version: 8,
   projection: { type: 'globe' },
   sources: {},
   layers: [
-    { id: 'ocean', type: 'background', paint: { 'background-color': '#f5ecd9' } },
+    { id: 'ocean', type: 'background', paint: { 'background-color': ATLAS_OCEAN } },
   ],
   sky: {
     'sky-color':         '#e6d8b8',
@@ -3879,8 +3884,9 @@ const STYLE_SPECS = {
   atlas: {
     mapStyle:     ATLAS_STYLE,
     backdrop:     '#2a1f14',
+    ocean:        ATLAS_OCEAN,
     fillDefault:  'rgba(230,216,184,1)',   // opaque parchment tan
-    borderDefault:'rgba(90,74,48,0.65)',   // dark sepia
+    borderDefault:'rgba(74,52,30,0.8)',    // dark brown, distinct from the blue water
   },
 };
 
@@ -3906,12 +3912,14 @@ function initGlobe(el) {
   mapLibreMap.on('style.load', () => {
     applyRenderMode();
     ensureCountryLayers();
+    ensureWaterLayers();
     reapplyHighlights();
   });
 
   // Pin Drop places its pin on a tap. MapLibre only fires 'click' for a
   // press that didn't turn into a drag, so panning the globe never drops one.
   mapLibreMap.on('click', (e) => pinPlace(e.lngLat));
+  mapLibreMap.on('moveend', maybeLoadWater);
   pinHoldWire(mapLibreMap.getCanvasContainer());
 
   mapLibreMap.on('load', async () => {
@@ -3922,6 +3930,8 @@ function initGlobe(el) {
       // (e.g. someone calls initGlobe ad-hoc from the console).
       if (!geoFeatures || !geoFeatures.length) await loadGeoJSON();
       ensureCountryLayers();
+      ensureWaterLayers();
+      maybeLoadWater();
       mapAdapter = createMapAdapter(mapLibreMap);
     } catch (e) {
       console.error('[Global Recall] Country layer init failed:', e);
@@ -4089,6 +4099,201 @@ function ensureCountryLayers() {
   if (!mapLibreMap || !geoFeatures || !geoFeatures.length) return;
   if (mapLibreMap.getSource('countries')) return;
   addCountryLayers();
+}
+
+// ─── Rivers, lakes, coasts and borders up close ──────────────────
+// Zoomed in, a capital is easiest to find by its river (Cairo on the Nile,
+// Baghdad on the Tigris) or its harbour. The detail comes in two stages from
+// water/ (built by scripts/build-water.mjs) so a Chromebook only ever holds
+// what it's looking at:
+//
+//   world   water/world.json, fetched the first time anyone zooms past
+//           WATER_FETCH_ZOOM: the major rivers and big lakes, drawn rough.
+//   detail  water/X_Y.json, one per 10-degree square, fetched only for the
+//           squares on screen once you're past DETAIL_ZOOM: every Natural
+//           Earth 1:10m river and lake, the 1:10m coast, and the land
+//           borders, which are drawn dashed so they never read as water.
+//   fine    water/fine/X_Y.json, 5-degree squares, from FINE_ZOOM (city
+//           level): Natural Earth's regional river sets, which only exist
+//           for North America and Europe (the Rideau, the Spree).
+//
+// The detail coast works by drawing 1:10m land under the country fills and
+// 1:10m sea over them, so the coast sits where 1:10m puts it whichever way
+// the 1:50m shapes miss. Taps aren't affected: Pin Drop hit-tests the 1:50m
+// country shapes in JS, not what's drawn.
+const WATER_FETCH_ZOOM = 2.2;
+const DETAIL_ZOOM = 5;          // detail squares load from here and fade in by DETAIL_FULL
+const DETAIL_FULL = 5.6;
+const FINE_ZOOM = 7;            // fine squares (regional rivers) load from here, in by FINE_FULL
+const FINE_FULL = 7.6;
+const DETAIL_BORDER = 'rgba(74,52,30,0.9)';
+const EMPTY_WATER = { type: 'FeatureCollection', features: [] };
+let waterWorld = null;          // { rivers, lakes, cell }
+let waterLoading = null;
+
+// A stage of squares: which files, from what zoom, into which sources. Each
+// keeps its loaded squares cached (least recently shown first) but only puts
+// the ones on screen into its sources, so the GPU only ever has the view's
+// worth.
+function waterStage(prefix, dir, cell, minZoom, kinds, maxSquares, cacheSize) {
+  return { prefix, dir, cell, minZoom, kinds, maxSquares, cacheSize,
+    index: null, indexLoading: null, squares: new Map(), fetching: new Set(), shown: '' };
+}
+const STAGES = [
+  // Every 1:10m river, lake, coast and land border; 10-degree squares.
+  waterStage('d', '/water/', 10, DETAIL_ZOOM, ['rivers', 'lakes', 'borders', 'land', 'sea'], 12, 30),
+  // Natural Earth's regional river sets (North America, Europe only); 5-degree squares.
+  waterStage('f', '/water/fine/', 5, FINE_ZOOM, ['rivers'], 12, 40),
+];
+
+const getJSON = (p) => fetch(p).then(r => { if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); });
+
+function maybeLoadWater() {
+  if (!mapLibreMap) return;
+  if (waterWorld) { STAGES.forEach(refreshStage); return; }
+  if (waterLoading || mapLibreMap.getZoom() < WATER_FETCH_ZOOM) return;
+  waterLoading = getJSON('/water/world.json')
+    .then(w => { waterWorld = w; ensureWaterLayers(); STAGES.forEach(refreshStage); })
+    // Not worth an error screen: the map still works, it just has no rivers.
+    // Let a later zoom try again.
+    .catch(e => { console.error('[Global Recall] water layer:', e); waterLoading = null; });
+}
+
+// The stage's squares on screen, or [] when zoomed out past it or looking at
+// more than its maxSquares (the globe's limb can make the bounds huge; a
+// coarser stage covers that view anyway).
+function visibleSquares(st) {
+  if (!st.index || mapLibreMap.getZoom() < st.minZoom) return [];
+  const b = mapLibreMap.getBounds();
+  const cell = st.cell, cols = 360 / cell;
+  const w = b.getWest(), e = b.getEast();
+  if (e - w >= 360) return [];
+  const s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth());
+  const keys = [];
+  const y0 = Math.floor((s + 90) / cell), y1 = Math.min(180 / cell - 1, Math.floor((n + 90) / cell));
+  for (let x = Math.floor((w + 180) / cell); x <= Math.floor((e + 180) / cell); x++) {
+    const X = ((x % cols) + cols) % cols;   // wrap across the antimeridian
+    for (let Y = y0; Y <= y1; Y++) {
+      const k = `${X}_${Y}`;
+      if (st.index.has(k)) keys.push(k);
+    }
+  }
+  return keys.length <= st.maxSquares ? keys : [];
+}
+
+function refreshStage(st) {
+  if (!waterWorld || !mapLibreMap.getSource(`${st.prefix}-rivers`)) return;
+  if (mapLibreMap.getZoom() < st.minZoom) { showStage(st); return; }
+  // The list of squares that exist, so the map never asks for an empty one.
+  if (!st.index) {
+    if (!st.indexLoading) {
+      st.indexLoading = getJSON(`${st.dir}index.json`)
+        .then(idx => { st.index = new Set(idx); refreshStage(st); })
+        .catch(e => { console.error('[Global Recall] water index:', e); st.indexLoading = null; });
+    }
+    return;
+  }
+  for (const k of visibleSquares(st)) {
+    if (st.squares.has(k) || st.fetching.has(k)) continue;
+    st.fetching.add(k);
+    getJSON(`${st.dir}${k}.json`)
+      .then(d => {
+        st.squares.set(k, d);
+        while (st.squares.size > st.cacheSize) st.squares.delete(st.squares.keys().next().value);
+      })
+      .catch(e => console.error('[Global Recall] water square:', e))
+      .finally(() => { st.fetching.delete(k); showStage(st); });
+  }
+  showStage(st);
+}
+
+function showStage(st) {
+  if (!mapLibreMap.getSource(`${st.prefix}-rivers`)) return;
+  const keys = visibleSquares(st).filter(k => st.squares.has(k));
+  const sig = keys.join(' ');
+  if (sig === st.shown) return;
+  st.shown = sig;
+  const parts = keys.map(k => {
+    const d = st.squares.get(k);
+    st.squares.delete(k); st.squares.set(k, d);   // most recently shown last
+    return d;
+  });
+  for (const kind of st.kinds) {
+    mapLibreMap.getSource(`${st.prefix}-${kind}`).setData({ type: 'FeatureCollection', features: parts.flatMap(d => d[kind].features) });
+  }
+}
+
+// Zoom ladders. The world stage fades in from WATER_FETCH_ZOOM and hands
+// over to the detail stage between DETAIL_ZOOM and DETAIL_FULL.
+const zoomFade = (pairs) => ['interpolate', ['linear'], ['zoom'], ...pairs.flat()];
+const byRank = (...pairs) => ['case', ...pairs.slice(0, -1).flatMap(([rank, v]) => [['<=', ['get', 'r'], rank], v]), pairs[pairs.length - 1]];
+function worldRiverOpacity() {
+  return zoomFade([[2.5, 0], [3.5, byRank([3, 1], 0)], [4.5, 1], [DETAIL_ZOOM, 1], [DETAIL_FULL, 0]]);
+}
+function detailRiverOpacity() {
+  return zoomFade([[DETAIL_ZOOM, 0], [DETAIL_FULL, byRank([7, 1], 0)], [6.5, byRank([8, 1], 0.6)], [7.5, 1]]);
+}
+function fineRiverOpacity() {
+  return zoomFade([[FINE_ZOOM, 0], [FINE_FULL, 1]]);
+}
+// Drawn wide: a light blue line has to carry by thickness, not darkness.
+function riverWidth() {
+  return zoomFade([
+    [3, byRank([2, 2], 1.4)],
+    [5, byRank([2, 3.2], [5, 2.3], 1.6)],
+    [7, byRank([2, 4.2], [5, 3.2], [7, 2.4], [9, 1.6], 1.1)],
+    [10, byRank([2, 6], [5, 4.5], [7, 3.4], [9, 2.2], 1.6)],
+  ]);
+}
+
+// Country outlines: below DETAIL_ZOOM they're the borders and the coast. In
+// the detail stage the squares draw both better, so the plain outlines fade
+// and only the game's highlight outlines stay.
+function countryBorderOpacityExpr() {
+  const lit = ['any',
+    ['!=', ['feature-state', 'blink'], null],
+    ['boolean', ['feature-state', 'kidsTarget'], false],
+    ['boolean', ['feature-state', 'dailyTarget'], false],
+    ['boolean', ['feature-state', 'named'], false],
+  ];
+  return zoomFade([[DETAIL_ZOOM, 1], [DETAIL_FULL, ['case', lit, 1, 0]]]);
+}
+
+function ensureWaterLayers() {
+  if (!waterWorld || !mapLibreMap || !mapLibreMap.getSource('countries')) return;
+  if (mapLibreMap.getSource('w-rivers')) return;
+  const spec = STYLE_SPECS[currentStyle] || STYLE_SPECS.atlas;
+  const layerIds = mapLibreMap.getStyle().layers.map(l => l.id);
+  const underBorders = 'country-borders';
+  const overBorders = layerIds[layerIds.indexOf('country-borders') + 1];   // undefined: top
+  const detailFade = zoomFade([[DETAIL_ZOOM, 0], [DETAIL_FULL, 1]]);
+
+  mapLibreMap.addSource('w-rivers', { type: 'geojson', data: waterWorld.rivers });
+  mapLibreMap.addSource('w-lakes', { type: 'geojson', data: waterWorld.lakes });
+  for (const st of STAGES) {
+    for (const kind of st.kinds) mapLibreMap.addSource(`${st.prefix}-${kind}`, { type: 'geojson', data: EMPTY_WATER });
+    st.shown = null;   // a style swap wipes sources; showStage puts the squares back
+  }
+
+  mapLibreMap.addLayer({ id: 'd-land', type: 'fill', source: 'd-land',
+    paint: { 'fill-color': spec.fillDefault, 'fill-opacity': detailFade } }, 'country-fills');
+  mapLibreMap.addLayer({ id: 'd-sea', type: 'fill', source: 'd-sea',
+    paint: { 'fill-color': spec.ocean, 'fill-opacity': detailFade } }, underBorders);
+  mapLibreMap.addLayer({ id: 'w-lakes', type: 'fill', source: 'w-lakes',
+    paint: { 'fill-color': spec.ocean,
+      'fill-opacity': zoomFade([[2, 0], [3, 1], [DETAIL_ZOOM, 1], [DETAIL_FULL, 0]]) } }, underBorders);
+  mapLibreMap.addLayer({ id: 'd-lakes', type: 'fill', source: 'd-lakes',
+    paint: { 'fill-color': spec.ocean, 'fill-opacity': detailFade } }, underBorders);
+  for (const [id, opacity] of [['w-rivers', worldRiverOpacity()], ['d-rivers', detailRiverOpacity()], ['f-rivers', fineRiverOpacity()]]) {
+    mapLibreMap.addLayer({ id, type: 'line', source: id,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': spec.ocean, 'line-opacity': opacity, 'line-width': riverWidth() } }, underBorders);
+  }
+  mapLibreMap.addLayer({ id: 'd-borders', type: 'line', source: 'd-borders',
+    paint: { 'line-color': DETAIL_BORDER, 'line-opacity': detailFade,
+      'line-width': zoomFade([[DETAIL_ZOOM, 1], [8, 1.6]]), 'line-dasharray': [4, 2] } }, overBorders);
+  mapLibreMap.setPaintProperty('country-borders', 'line-opacity', countryBorderOpacityExpr());
+  STAGES.forEach(showStage);
 }
 
 // After a style swap MapLibre wipes the source (along with all its

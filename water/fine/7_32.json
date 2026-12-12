@@ -1,0 +1,1 @@
+{"rivers":{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"r":10},"geometry":{"type":"MultiLineString","coordinates":[[[-143.287,70],[-143.281,70.004],[-143.265,70.021],[-143.26,70.034],[-143.267,70.046],[-143.277,70.051]]]}}]}}
