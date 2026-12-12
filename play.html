@@ -466,6 +466,9 @@ body { font-family: var(--font-body); color: var(--text); }
 #share-daily-btn.share { order: -1; }
 #end-share-slot { display: flex; justify-content: center; }
 #end-share-slot:empty { display: none; }
+/* Counts the Daily on the Evenprime dailies, where it lands in every group the
+   player is in there. Quiet on purpose: most players aren't in one. */
+#end-groups-link { display: block; text-align: center; margin: 0 0 8px; font-size: 13px; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
 #end-share-slot .end-btn { width: 100%; max-width: 420px; margin: 4px 0 6px; font-size: 16px; padding: 16px 12px; }
 .fs-label { font-family: var(--font-head); font-weight: 900; font-size: 11px; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 10px; text-align: left; }
 
@@ -1189,6 +1192,7 @@ body.home-done #install-banner.show {
   </div>
   <div id="pb-banner" style="display:none">NEW PERSONAL BEST!</div>
   <div id="end-share-slot"></div>
+  <a id="end-groups-link" target="_blank" rel="noopener" style="display:none"></a>
   <div id="daily-recap"></div>
   <div id="daily-rating" style="display:none">
     <div id="rating-q" data-i18n="end.rate">HOW WAS TODAY'S DAILY?</div>
@@ -2269,6 +2273,7 @@ const STRINGS = {
     'end.streak': { one: '🔥 {n} DAY STREAK!', other: '🔥 {n} DAY STREAK!' },
     'end.firstDaily': 'FIRST DAILY DONE!',
     'end.shareFootsteps': '📷 SHARE YOUR FOOTSTEPS',
+    'end.countInGroups': 'Count it in my groups ↗',
     'end.replayNoCount': "↻ REPLAY · WON'T COUNT",
     'end.worldClass': 'WORLD-CLASS!',
     'end.sharpEye': 'SHARP EYE!',
@@ -2539,6 +2544,7 @@ const STRINGS = {
     'end.streak': { one: '🔥 {n} JOUR DE SUITE!', other: '🔥 {n} JOURS DE SUITE!' },
     'end.firstDaily': 'PREMIER DÉFI TERMINÉ!',
     'end.shareFootsteps': '📷 PARTAGE TES TRACES',
+    'end.countInGroups': 'Compter dans mes groupes ↗',
     'end.replayNoCount': '↻ REJOUER · NE COMPTE PAS',
     'end.worldClass': 'CALIBRE MONDIAL!',
     'end.sharpEye': 'BON ŒIL!',
@@ -2756,6 +2762,9 @@ const BUILD_VERSION = 'v83';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
+// The Evenprime dailies, where a Daily's pins can count for the player's groups
+// there. The dailies score the pins themselves; the name stays out of the link.
+const DAILIES_URL = 'https://cairn.evenprime.ca/';
 // True inside the Capacitor store builds. They're already installed, so the
 // PWA install prompts must never show there.
 const IS_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function'
@@ -4376,6 +4385,7 @@ function endGame() {
   document.getElementById('daily-rating').style.display = 'none';
   document.getElementById('review-misses-btn').style.display = 'none';
   document.getElementById('end-postcard-btn').style.display = 'none';
+  document.getElementById('end-groups-link').style.display = 'none';
   document.getElementById('share-card-btn').style.display = '';
   shareDailyBtn.textContent = T('end.shareResult');
   shareDailyBtn.className = 'end-btn secondary';
@@ -4440,6 +4450,12 @@ function endGame() {
     // Sharing is the Daily's next step, so it sits right under the score.
     // Replaying is allowed but doesn't touch the boards, so it says so.
     document.getElementById('end-share-slot').appendChild(shareDailyBtn);
+    const groupsLink = document.getElementById('end-groups-link');
+    const groupsPayload = encodeFootsteps({ day: num, name: '', pins: pinOutcomes.map(o => o.g) });
+    groupsLink.href = `${DAILIES_URL}#recall=${groupsPayload}`;
+    groupsLink.textContent = T('end.countInGroups');
+    groupsLink.onclick = () => track('share', { mode: 'daily', tag: 'dailies' });
+    groupsLink.style.display = '';
     againBtn.textContent = T('end.replayNoCount');
     againBtn.className = 'end-btn secondary';
     document.getElementById('share-card-btn').style.display = 'none';
