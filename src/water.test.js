@@ -1,15 +1,19 @@
-// water.json is generated (scripts/build-water.mjs). These guard the two
-// things that would quietly make it useless: a build that drops the lakes or
-// the capital rivers, and simplification loose enough to move a river off
-// the city it runs through.
+// water/ is generated (scripts/build-water.mjs). These guard the things that
+// would quietly make it useless or heavy: a build that drops the lakes or the
+// capital rivers, simplification loose enough to move a river off the city
+// it runs through, and files that grow past what a Chromebook should load.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 
-const water = JSON.parse(readFileSync(new URL('../water.json', import.meta.url), 'utf8'));
+const dir = new URL('../water/', import.meta.url);
+const read = (name) => JSON.parse(readFileSync(new URL(name, dir), 'utf8'));
+const world = read('world.json');
+const index = read('index.json');
+const squareAt = (lng, lat) => read(`${Math.floor((lng + 180) / world.cell)}_${Math.floor((lat + 90) / world.cell)}.json`);
 
 // Nearest distance in km from a point to any river segment, flat-earth
 // approximation, fine at city scale.
-function kmToRiver(lng, lat, maxRank = 99) {
+function kmToRiver(water, lng, lat, maxRank = 99) {
   const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.57;
   let best = Infinity;
   for (const f of water.rivers.features) {
@@ -27,19 +31,35 @@ function kmToRiver(lng, lat, maxRank = 99) {
   return best;
 }
 
-describe('water.json', () => {
-  it('has rivers and lakes, each tagged with a scalerank', () => {
-    expect(water.rivers.features.length).toBeGreaterThan(500);
-    expect(water.lakes.features.length).toBeGreaterThan(300);
-    for (const f of [...water.rivers.features, ...water.lakes.features]) expect(typeof f.properties.r).toBe('number');
+describe('water/', () => {
+  it('has a light world stage with rivers and lakes, each tagged with a scalerank', () => {
+    expect(statSync(new URL('world.json', dir)).size).toBeLessThan(250 * 1024);
+    expect(world.rivers.features.length).toBeGreaterThan(150);
+    expect(world.lakes.features.length).toBeGreaterThan(100);
+    for (const f of [...world.rivers.features, ...world.lakes.features]) expect(typeof f.properties.r).toBe('number');
   });
 
-  it('runs the big rivers through the cities they define', () => {
-    expect(kmToRiver(31.236, 30.044, 2)).toBeLessThan(3);   // Cairo, Nile
-    expect(kmToRiver(44.366, 33.315, 4)).toBeLessThan(3);   // Baghdad, Tigris
-    expect(kmToRiver(19.04, 47.498, 2)).toBeLessThan(3);    // Budapest, Danube
-    expect(kmToRiver(2.352, 48.857, 4)).toBeLessThan(3);    // Paris, Seine
-    expect(kmToRiver(12.482, 41.893)).toBeLessThan(3);      // Rome, Tiber
-    expect(kmToRiver(100.501, 13.756)).toBeLessThan(3);     // Bangkok, Chao Phraya
+  it('lists exactly the squares it ships, none of them heavy', () => {
+    const files = readdirSync(dir).filter(f => /^\d+_\d+\.json$/.test(f)).map(f => f.replace('.json', ''));
+    expect(files.sort()).toEqual([...index].sort());
+    for (const k of index) expect(statSync(new URL(`${k}.json`, dir)).size).toBeLessThan(400 * 1024);
+  });
+
+  it('runs the big rivers through the cities they define, in both stages', () => {
+    expect(kmToRiver(world, 31.236, 30.044, 2)).toBeLessThan(5);   // Cairo, Nile
+    for (const [lng, lat, max] of [
+      [31.236, 30.044, 2],    // Cairo, Nile
+      [44.366, 33.315, 4],    // Baghdad, Tigris
+      [19.04, 47.498, 2],     // Budapest, Danube
+      [2.352, 48.857, 4],     // Paris, Seine
+      [12.482, 41.893, 99],   // Rome, Tiber
+      [100.501, 13.756, 99],  // Bangkok, Chao Phraya
+    ]) expect(kmToRiver(squareAt(lng, lat), lng, lat, max)).toBeLessThan(2);
+  });
+
+  it('gives a coastal square both its land and its sea', () => {
+    const malta = squareAt(14.51, 35.9);
+    expect(malta.land.features.length).toBe(1);
+    expect(malta.sea.features.length).toBe(1);
   });
 });
