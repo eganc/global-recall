@@ -119,3 +119,49 @@ export function altitudeToZoom(alt) {
   const z = 5.0 - alt * 1.5;
   return Math.max(1.0, Math.min(5.0, z));
 }
+
+// Natural Earth 1:50m draws Vatican City about 1 km west of where it is
+// (over the Janiculum, not St Peter's), and cuts the matching hole out of
+// Italy. The reveal then put the Vatican star outside the lit shape. This
+// swaps in the real outline, traced from the city walls and St Peter's
+// Square, as Vatican's shape and as Italy's hole. Runs once on load; any
+// feature that doesn't look as expected is left alone.
+const NE_VATICAN_FIRST = [12.43916, 41.898389];
+const VATICAN_RING = [
+  [12.4583, 41.9022], [12.4579, 41.9033], [12.4566, 41.9043], [12.4560, 41.9068],
+  [12.4530, 41.9074], [12.4500, 41.9072], [12.4475, 41.9066], [12.4460, 41.9055],
+  [12.4457, 41.9030], [12.4470, 41.9013], [12.4490, 41.9004], [12.4530, 41.9002],
+  [12.4560, 41.9010], [12.4583, 41.9022],
+];
+// Twice the signed area; the sign gives the winding.
+function ringArea(r) {
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
+  return a;
+}
+// The new outline, wound the same way as the ring it replaces, so a shell
+// stays a shell and Italy's hole stays a hole.
+function vaticanLike(old) {
+  const ring = VATICAN_RING.map(c => c.slice());
+  return Math.sign(ringArea(ring)) === Math.sign(ringArea(old)) ? ring : ring.reverse();
+}
+function isNeVaticanRing(r) {
+  return Array.isArray(r) && r[0] && r[0][0] === NE_VATICAN_FIRST[0] && r[0][1] === NE_VATICAN_FIRST[1];
+}
+export function patchShapes(features) {
+  for (const f of features || []) {
+    const p = f && f.properties, g = f && f.geometry;
+    if (!p || !g) continue;
+    if (p.ADMIN === 'Vatican' && g.type === 'Polygon' && isNeVaticanRing(g.coordinates[0])) {
+      g.coordinates = [vaticanLike(g.coordinates[0])];
+    }
+    if (p.ADMIN === 'Italy' && g.type === 'MultiPolygon') {
+      for (const poly of g.coordinates) {
+        for (let i = 1; i < poly.length; i++) {
+          if (isNeVaticanRing(poly[i])) poly[i] = vaticanLike(poly[i]);
+        }
+      }
+    }
+  }
+  return features;
+}

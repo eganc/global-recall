@@ -27,10 +27,11 @@ say so with the concrete reason and ask before doing it.
   `admin_0_countries`.
 - Persistence: `localStorage` under a `gr_` prefix, always through the `Storage` module
   (`src/storage.js`, mirrored inline in `play.html`). The key list and schema live there.
-- Leaderboard: local board per mode in `gr_leaderboard`, plus a best-effort
-  `POST /api/leaderboard` (`worker/leaderboard.js`, on Cloudflare D1; schema in
-  `migrations/`). The server stores only `{initials, score, mode, ts}`. The local board
-  must keep working when the global one is unreachable.
+- Boards: the Daily ranks on friend boards and the World board (`/api/boards`,
+  `worker/boards.js`, on Cloudflare D1; schema in `migrations/`). The old Sprint/Strict
+  high-score screen was cut in Dec 2026; `/api/leaderboard` (`worker/leaderboard.js`)
+  stays up because installed native builds still post to it, and `gr_leaderboard`,
+  `gr_my_scores` and `gr_ghost` stay in the storage schema untouched.
 - Hosting: a Cloudflare Worker (`wrangler.jsonc`, `worker/`), deployed from `main` by
   Workers Builds, with a preview per PR on its own D1 database. Builds don't migrate
   D1: run `npm run db:migrate` before merging a PR that adds a migration. The hostnames
@@ -71,9 +72,13 @@ say so with the concrete reason and ask before doing it.
 - **Footsteps links are forever.** The Daily share puts the sharer's pins in the link
   (`?fs=1.<day>.<name>.<pins>`, `src/footsteps.js`, mirrored in `play.html`). Old links sit
   in group chats indefinitely, so never change how version 1 decodes; add a version.
-- **Identify modes share one engine.** Sprint and Strict (and the old identify Daily
-  code path, no longer reachable from the UI) all highlight a country and ask for its
-  name. A change to how that feels should land in both.
+- **Sprint runs on the identify engine.** The `strict*` functions and `#strict-panel`
+  are named after the Strict mode that was cut in Dec 2026; Sprint is their only user
+  now. Old `?ghost=` share links still arrive and are ignored.
+- **Two languages.** UI copy lives in `STRINGS` in `src/i18n.js` (mirrored in `play.html`,
+  and a test fails if the copy drifts). New text goes through `T('key')` with both `en` and
+  `fr` filled in. Show country and capital names with `cn(c)` / `capOf(c)`, but store, post,
+  seed and link with `c.canonical`, which stays English. `about.html` has its own `FR` table.
 - **Bundle ID and publisher** are fixed at first store submission.
 
 ## Ask before doing

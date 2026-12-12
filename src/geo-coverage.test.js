@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { norm } from './core.js';
 import { pointInFeature, distanceToFeature } from './pin.js';
+import { patchShapes } from './geo.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = join(__dirname, '..');
@@ -17,10 +18,13 @@ if (!m) throw new Error('Could not extract RAW array from play.html');
 // eslint-disable-next-line no-eval
 const RAW = eval(m[1]);
 
+// Patched the way loadGeoJSON patches it, so these tests see the map the
+// player sees.
 const GEOJSON = JSON.parse(readFileSync(
   join(REPO, 'test-fixtures', 'ne_50m_admin_0_countries.geojson'),
   'utf8',
 ));
+patchShapes(GEOJSON.features);
 
 const featureByKey = {};
 for (const feat of GEOJSON.features) {
@@ -96,10 +100,9 @@ describe('capitals sit on their own country', () => {
   const COAST_KM = 5;
   // Known, open. Natural Earth 5.1.2 draws Morocco over the western two-thirds
   // of Western Sahara and leaves Western Sahara only the strip east of the
-  // berm, so El Aaiún is 170 km off its shape and inside Morocco's. Vatican's
-  // 1:50m polygon sits about 1 km west of the real one, inside Italy; the
-  // microstate target ring covers it. Drop each once its shape is settled.
-  const KNOWN = new Set(['Western Sahara', 'Vatican City']);
+  // berm, so El Aaiún is 170 km off its shape and inside Morocco's. Drop it
+  // once that shape is settled.
+  const KNOWN = new Set(['Western Sahara']);
 
   it('every capital is inside, or within a few km of, its own shape', () => {
     const off = [];

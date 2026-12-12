@@ -33,6 +33,7 @@ export const STORAGE_KEYS = Object.freeze({
   myScores:         'gr_my_scores',
   nameAllSave:      'gr_nameall_save',
   boards:           'gr_boards',
+  lang:             'gr_lang',
 });
 
 // Per-mode leaderboard: { sprint: Entry[], strict: Entry[] }
@@ -261,6 +262,16 @@ export function createStorage(store) {
     },
     saveLiteMode(on) {
       store.setItem(STORAGE_KEYS.liteMode, on ? 'true' : 'false');
+    },
+
+    // ── Language ('en' | 'fr') ─────────────────────────────────────────
+    // Only an explicit pick from the menu is saved; until then the game
+    // follows the browser's language. A plain string, no schema change.
+    getLang() {
+      return store.getItem(STORAGE_KEYS.lang);
+    },
+    saveLang(lang) {
+      store.setItem(STORAGE_KEYS.lang, lang);
     },
 
     // ── Leaderboard (arcade-cabinet style, per-device) ─────────────────
