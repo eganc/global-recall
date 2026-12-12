@@ -43,8 +43,8 @@ describe('feedback worker', () => {
     expect(await post('not json')).toBe(400);
     expect(await post({ day: today, rating: 4, score: 1, total: 10 })).toBe(400);
     expect(await post({ day: today, rating: 0, score: 1, total: 10 })).toBe(400);
-    expect(await post({ day: today - 2, rating: 3, score: 1, total: 10 })).toBe(400);
-    expect(await post({ day: today + 1, rating: 3, score: 1, total: 10 })).toBe(400);
+    expect(await post({ day: today - 3, rating: 3, score: 1, total: 10 })).toBe(400);
+    expect(await post({ day: today + 2, rating: 3, score: 1, total: 10 })).toBe(400);
     expect(await post({ day: today, rating: 3, score: 11, total: 10 })).toBe(400);
     expect((await summary()).days).toEqual([]);
   });

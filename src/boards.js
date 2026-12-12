@@ -130,13 +130,20 @@ export function ordinal(n) {
   return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
 }
 
+// Is a Daily number one a player somewhere could be submitting right now?
+// Shared with /api/feedback.
+export function dayInWindow(day, todayNum) {
+  return day >= todayNum - 2 && day <= todayNum + 1;
+}
+
 // Validate a score submission body. Returns { ok, error?, value? }.
 export function validateSubmit(body, todayNum) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'invalid-body' };
   const day = Number(body.day);
-  // The Daily number is UTC-based. Accept yesterday too: someone finishing
-  // just after midnight UTC, or an offline result being retried.
-  if (!Number.isInteger(day) || day < todayNum - 1 || day > todayNum) {
+  // todayNum is the server's UTC Daily; players run on their own date, which
+  // is UTC-1..UTC+1. One more day back covers a run that crosses the player's
+  // midnight or an offline result retried the next day.
+  if (!Number.isInteger(day) || !dayInWindow(day, todayNum)) {
     return { ok: false, error: 'invalid-day' };
   }
   const kind = cleanKind(body.kind);
