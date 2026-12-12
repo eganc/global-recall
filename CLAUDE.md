@@ -60,6 +60,9 @@ say so with the concrete reason and ask before doing it.
   migration; add a new one.
 - **Daily seeding.** The daily set depends on country order and the launch constant
   `Date.UTC(2026, 4, 12)` in `getDailyNumber`. Changing either breaks existing streaks.
+  The Daily follows the player's local date (`getLocalDailyNumber`; the inline
+  `getDailyNumber` in `play.html` is that), so at any moment players span the server's
+  UTC Daily ±1. The server takes UTC−2..UTC+1 (`dayInWindow` in `src/boards.js`).
 - **Country count.** 200, decided by the Natural Earth rule in `docs/country-list.md`.
   `TOTAL` and `MAX_SCORE` in `worker/leaderboard.js` track it; a hardcoded `195` in the UI
   is a stale label.

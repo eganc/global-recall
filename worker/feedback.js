@@ -12,6 +12,7 @@
 // limit. If someone floods it, `DELETE FROM ratings WHERE day = N`.
 
 import { getDailyNumber } from '../src/core.js';
+import { dayInWindow } from '../src/boards.js';
 
 const SUMMARY_DAYS = 14;
 
@@ -27,11 +28,12 @@ function json(status, body) {
   });
 }
 
-// Today or yesterday only, so a run that crosses midnight UTC still counts.
+// Any Daily a player somewhere could be on (they run on their own date), plus
+// the day before, so a run that crosses midnight still counts.
 export function validateRating(body, today) {
   if (!body || typeof body !== 'object') return { ok: false, error: 'invalid-body' };
   const { day, rating, score, total } = body;
-  if (!Number.isInteger(day) || day < today - 1 || day > today) return { ok: false, error: 'invalid-day' };
+  if (!Number.isInteger(day) || !dayInWindow(day, today)) return { ok: false, error: 'invalid-day' };
   if (![1, 2, 3].includes(rating)) return { ok: false, error: 'invalid-rating' };
   if (!Number.isInteger(total) || total < 1 || total > 50) return { ok: false, error: 'invalid-total' };
   if (!Number.isInteger(score) || score < 0 || score > total) return { ok: false, error: 'invalid-score' };

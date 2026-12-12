@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { norm, lev, fmt, buildCountries, findMatch, seededShuffle,
-         DAILY_LAUNCH, getDailySeed, getDailyNumber, getDailyCountries } from './core.js';
+         DAILY_LAUNCH, getDailySeed, getDailyNumber, getDailyCountries,
+         getLocalDailyNumber, getLocalDailySeed } from './core.js';
 
 describe('norm', () => {
   it('lowercases and trims', () => {
@@ -191,3 +195,63 @@ describe('daily seeding (load-bearing — streaks depend on these)', () => {
     for (const c of d1) expect(list).toContain(c);
   });
 });
+
+// The Daily turns over at the player's own midnight (Dec 2026). Node reads
+// process.env.TZ on each Date call, so each case pins a zone.
+describe('local Daily', () => {
+  const saved = process.env.TZ;
+  const inZone = (tz, fn) => { process.env.TZ = tz; try { fn(); } finally { process.env.TZ = saved; } };
+  // 2026-12-12 00:30 UTC is still Dec 11 in Toronto and already Dec 12 in Auckland.
+  const t = Date.UTC(2026, 11, 12, 0, 30);
+
+  it('follows the local calendar date', () => {
+    expect(getDailyNumber(t)).toBe(215);
+    inZone('America/Toronto', () => {
+      expect(getLocalDailyNumber(t)).toBe(214);
+      expect(getLocalDailySeed(t)).toBe(20261211);
+    });
+    inZone('Pacific/Auckland', () => {
+      expect(getLocalDailyNumber(t)).toBe(215);
+      expect(getLocalDailySeed(t)).toBe(20261212);
+    });
+  });
+
+  it('keeps the old date -> number -> seed mapping', () => {
+    // Same date, same Daily, same ten, wherever and whenever it's played.
+    inZone('America/Vancouver', () => {
+      const morning = new Date(2026, 11, 11, 7, 0).getTime();
+      expect(getLocalDailyNumber(morning)).toBe(getDailyNumber(Date.UTC(2026, 11, 11, 12)));
+      expect(getLocalDailySeed(morning)).toBe(getDailySeed(new Date(Date.UTC(2026, 11, 11, 12))));
+    });
+  });
+
+  it('stays the same Daily all local day, and spans at most UTC-1..UTC+1', () => {
+    inZone('America/Toronto', () => {
+      const a = getLocalDailyNumber(new Date(2026, 11, 11, 0, 1).getTime());
+      const b = getLocalDailyNumber(new Date(2026, 11, 11, 23, 59).getTime());
+      expect(a).toBe(b);
+    });
+    for (const tz of ['Pacific/Kiritimati', 'Etc/GMT+12', 'UTC', 'Asia/Kolkata']) {
+      inZone(tz, () => {
+        for (let h = 0; h < 48; h++) {
+          const ms = Date.UTC(2026, 11, 11) + h * 3600000;
+          expect(Math.abs(getLocalDailyNumber(ms) - getDailyNumber(ms))).toBeLessThanOrEqual(1);
+        }
+      });
+    }
+  });
+
+  it('play.html mirrors it', () => {
+    const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'play.html'), 'utf8');
+    const src = html.match(/function getDailySeed\(\) \{[\s\S]*?\n\}\n\nfunction getDailyNumber\(\) \{[\s\S]*?\n\}/)[0];
+    const make = new Function(`${src}; return { getDailySeed, getDailyNumber };`);
+    for (const tz of ['America/Toronto', 'Pacific/Auckland', 'UTC']) {
+      inZone(tz, () => {
+        const m = make();
+        expect(m.getDailyNumber()).toBe(getLocalDailyNumber());
+        expect(m.getDailySeed()).toBe(getLocalDailySeed());
+      });
+    }
+  });
+});
+
