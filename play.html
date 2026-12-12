@@ -2348,6 +2348,7 @@ const STRINGS = {
     'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
 
     'toast.resumed': 'RESUMED · {a}/{n} · ☰ RESTART FOR A FRESH RUN',
+    'toast.dailyResumed': 'PICKED UP WHERE YOU LEFT OFF · {a}/{n} PINS IN',
     'toast.saved': 'PROGRESS SAVED · {a}/{n} · PICK UP ANY TIME',
 
     'card.of': 'OF {n} {unit}',
@@ -2618,6 +2619,7 @@ const STRINGS = {
     'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
 
     'toast.resumed': 'REPRISE · {a}/{n} · ☰ RECOMMENCER POUR REPARTIR À ZÉRO',
+    'toast.dailyResumed': 'ON REPREND OÙ TU T’ES ARRÊTÉ · {a}/{n} ÉPINGLES',
     'toast.saved': 'PROGRESSION ENREGISTRÉE · {a}/{n} · REPRENDS QUAND TU VEUX',
 
     'card.of': 'SUR {n} {unit}',
@@ -2834,6 +2836,7 @@ const Storage = (function() {
     leaderboard:      'gr_leaderboard',
     myScores:         'gr_my_scores',
     nameAllSave:      'gr_nameall_save',
+    dailyRun:         'gr_daily_run',
     boards:           'gr_boards',
     lang:             'gr_lang',
   };
@@ -2925,6 +2928,16 @@ const Storage = (function() {
       });
     },
     clearNameAllSave: () => localStorage.removeItem(K.nameAllSave),
+    getDailyRun(day) {
+      const r = readJSON(K.dailyRun, null);
+      if (!r || r.day !== day || !Array.isArray(r.pins) || !r.pins.length) return null;
+      if (!r.pins.every(p => p && Number.isFinite(p.lng) && Number.isFinite(p.lat))) return null;
+      return { day: r.day, pins: r.pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed: Number(r.elapsed) || 0 };
+    },
+    saveDailyRun(day, pins, elapsed) {
+      writeJSON(K.dailyRun, { day, pins: pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed });
+    },
+    clearDailyRun: () => localStorage.removeItem(K.dailyRun),
     getSprintBest: () => readInt(K.sprintBest),
     saveSprintResult(count) {
       const prev = readInt(K.sprintBest);
@@ -4585,8 +4598,9 @@ function startGame() {
 
   // Name All saves as you go, so a big run can be done in sittings. Coming
   // back in picks up where you left off; ☰ RESTART is the way to start over.
-  let resumed = 0;
+  let resumed = 0, dailyResumed = 0;
   if (currentMode === 'name-all') resumed = resumeNameAll();
+  if (currentMode === 'pin' && pinDaily) dailyResumed = resumeDailyRun();
 
   // Mode-specific kickoff. Independent of which render layer is active so
   // the MapLibre port doesn't silently skip them.
@@ -4596,6 +4610,8 @@ function startGame() {
     strictAdvance();
   } else if (currentMode === 'pin') {
     flyIntro(null);
+    // All ten were in when the page went away: straight to the results.
+    if (dailyResumed >= pinQueue.length) { endGame(); return; }
     pinStartRound();
   } else {
     // Name All has no first target — just open on the whole planet for context.
@@ -4604,6 +4620,7 @@ function startGame() {
 
   updateHUD();
   if (resumed) toast(T('toast.resumed', { a: resumed, n: TOTAL }));
+  if (dailyResumed) toast(T('toast.dailyResumed', { a: dailyResumed, n: pinQueue.length }));
   if (currentMode !== 'kids' && currentMode !== 'pin') document.getElementById('cinput').focus();
 
   cancelAnimationFrame(animRaf);
@@ -4684,6 +4701,7 @@ function endGame() {
     const max = pinQueue.length * PIN_MAX;
     const num = dailyStartNum;
     const dailyData = Storage.saveDailyResult(pinTotal, max);
+    Storage.clearDailyRun();
     headline = T('end.dailyDone', { n: num });
     countText = `${pinTotal}/${max}`;
     timeText = fmt(elapsed);
@@ -5764,22 +5782,56 @@ function fmtKm(km) {
     : `${fmtN(Math.round(km))} KM`;
 }
 
+// Scores one guess against one country. Pure apart from reading the shapes,
+// so a resumed Daily can score its saved pins again the same way.
+function pinMeasure(c, g) {
+  const feat = c.feat;
+  const { km, nearest } = distanceToFeature(feat, g.lng, g.lat);
+  // Every pin is measured to the capital, found or not; that's the km score.
+  const capEn = CAPITALS[c.canonical];
+  const cap = capEn ? Object.assign({}, capEn, { name: capOf(c) })
+    : Object.assign({ name: cn(c) }, featureCentroid(feat));
+  const capKm = isFinite(cap.lat) ? haversineKm(g.lat, g.lng, cap.lat, cap.lng) : Infinity;
+  const score = pinScore(km, capKm);
+  const result = pinBand(km, capKm);
+  const found = pinFound(result);
+  const hit = found ? cn(c) : pinWhatsHere(g.lng, g.lat);
+  return { score, result, km, capKm, hit, found, cap, nearest };
+}
+
+// A Daily started earlier today on this device: score its saved pins again
+// and carry on from the next question, with the clock where it stopped.
+// A replay after the Daily is done neither saves nor resumes.
+function dailyDoneToday() {
+  return Storage.getDaily().lastDay === Storage.localToday();
+}
+function resumeDailyRun() {
+  if (dailyDoneToday()) return 0;
+  const run = Storage.getDailyRun(dailyStartNum);
+  if (!run || run.pins.length > pinQueue.length) return 0;
+  document.getElementById('pin-log').textContent = '';
+  run.pins.forEach((g, i) => {
+    const c = pinQueue[i];
+    const { score, result, km, capKm, hit, found, cap } = pinMeasure(c, g);
+    pinTotal += score;
+    pinOutcomes.push({ c, score, result, km, capKm, cap: cap.name, hit, g });
+    pinLogAdd(i + 1, cn(c), found ? capKm : km, score, result);
+  });
+  pinIdx = run.pins.length;
+  sessionStart = Date.now() - run.elapsed * 1000;
+  return pinIdx;
+}
+
 function pinReveal() {
   if (!pinGuess || pinRevealed) return;
   pinRevealed = true;
   const feat = pinTarget.feat;
-  const { km, nearest } = distanceToFeature(feat, pinGuess.lng, pinGuess.lat);
-  // Every pin is measured to the capital, found or not; that's the km score.
-  const capEn = CAPITALS[pinTarget.canonical];
-  const cap = capEn ? Object.assign({}, capEn, { name: capOf(pinTarget) })
-    : Object.assign({ name: cn(pinTarget) }, featureCentroid(feat));
-  const capKm = isFinite(cap.lat) ? haversineKm(pinGuess.lat, pinGuess.lng, cap.lat, cap.lng) : Infinity;
-  const score = pinScore(km, capKm);
-  const result = pinBand(km, capKm);
-  const found = pinFound(result);
-  const hit = found ? cn(pinTarget) : pinWhatsHere(pinGuess.lng, pinGuess.lat);
+  const { score, result, km, capKm, hit, found, cap, nearest } = pinMeasure(pinTarget, pinGuess);
   pinTotal += score;
   pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
+  // The Daily keeps its pins as it goes, so a reload resumes at the next
+  // question rather than replaying ten whose answers have been seen.
+  if (pinDaily && !dailyDoneToday()) Storage.saveDailyRun(dailyStartNum, pinOutcomes.map(o => o.g), (Date.now() - sessionStart) / 1000);
 
   const admin = feat.properties && feat.properties.ADMIN;
   if (admin) {
@@ -7169,9 +7221,15 @@ function showStartMenu() {
     hideStartMenu();
     applyMode('pin');
     pinDaily = true;
-    setHomeLive(true);
+    // A Daily already under way picks up as a run, not as the live home.
+    const underway = !!Storage.getDailyRun(getDailyNumber());
+    setHomeLive(!underway);
+    if (underway) {
+      const badge = document.getElementById('mode-badge');
+      badge.textContent = T('badge.daily'); badge.style.display = '';
+    }
     startGame();
-    renderHomeBoard();
+    if (!underway) renderHomeBoard();
     return;
   }
   isRunning = false;

@@ -445,6 +445,25 @@ describe('pin drop records', () => {
   });
 });
 
+describe('daily run in progress', () => {
+  it('round-trips the pins for that day only, and clears', () => {
+    const store = makeStore();
+    const s = createStorage(store);
+    s.saveDailyRun(215, [{ lng: -75.7, lat: 45.4, extra: 1 }, { lng: 2.35, lat: 48.86 }], 31.5);
+    expect(s.getDailyRun(215)).toEqual({ day: 215, pins: [{ lng: -75.7, lat: 45.4 }, { lng: 2.35, lat: 48.86 }], elapsed: 31.5 });
+    expect(s.getDailyRun(216)).toBe(null);
+    s.clearDailyRun();
+    expect(s.getDailyRun(215)).toBe(null);
+    expect(store._mem.has(STORAGE_KEYS.dailyRun)).toBe(false);
+  });
+  it('treats an empty, corrupt or malformed run as nothing to resume', () => {
+    const get = raw => createStorage(makeStore({ gr_daily_run: raw })).getDailyRun(215);
+    expect(get('{"day":215,"pins":[]}')).toBe(null);
+    expect(get('nope')).toBe(null);
+    expect(get('{"day":215,"pins":[{"lng":"x","lat":1}]}')).toBe(null);
+  });
+});
+
 describe('name all save (play in chunks)', () => {
   it('has nothing to resume on a fresh store', () => {
     expect(createStorage(makeStore()).getNameAllSave()).toBe(null);

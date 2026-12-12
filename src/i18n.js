@@ -547,6 +547,7 @@ export const STRINGS = {
     'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
 
     'toast.resumed': 'RESUMED · {a}/{n} · ☰ RESTART FOR A FRESH RUN',
+    'toast.dailyResumed': 'PICKED UP WHERE YOU LEFT OFF · {a}/{n} PINS IN',
     'toast.saved': 'PROGRESS SAVED · {a}/{n} · PICK UP ANY TIME',
 
     'card.of': 'OF {n} {unit}',
@@ -817,6 +818,7 @@ export const STRINGS = {
     'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
 
     'toast.resumed': 'REPRISE · {a}/{n} · ☰ RECOMMENCER POUR REPARTIR À ZÉRO',
+    'toast.dailyResumed': 'ON REPREND OÙ TU T’ES ARRÊTÉ · {a}/{n} ÉPINGLES',
     'toast.saved': 'PROGRESSION ENREGISTRÉE · {a}/{n} · REPRENDS QUAND TU VEUX',
 
     'card.of': 'SUR {n} {unit}',
