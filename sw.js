@@ -20,6 +20,7 @@ const PRECACHE = [
   // 10-degree detail squares are cached as they're viewed, not up front.
   '/water/world.json',
   '/water/index.json',
+  '/water/fine/index.json',
 ];
 
 self.addEventListener('install', e => {

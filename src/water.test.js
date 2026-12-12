@@ -62,4 +62,13 @@ describe('water/', () => {
     expect(malta.land.features.length).toBe(1);
     expect(malta.sea.features.length).toBe(1);
   });
+
+  it('has the regional rivers in the fine stage, light enough for a Chromebook', () => {
+    const fineDir = new URL('fine/', dir);
+    const fineIndex = JSON.parse(readFileSync(new URL('index.json', fineDir), 'utf8'));
+    for (const k of fineIndex) expect(statSync(new URL(`${k}.json`, fineDir)).size).toBeLessThan(80 * 1024);
+    const fineAt = (lng, lat) => JSON.parse(readFileSync(new URL(`${Math.floor((lng + 180) / 5)}_${Math.floor((lat + 90) / 5)}.json`, fineDir), 'utf8'));
+    expect(kmToRiver(fineAt(-75.70, 45.40), -75.70, 45.40)).toBeLessThan(2);   // Ottawa, the Rideau
+    expect(kmToRiver(fineAt(13.40, 52.52), 13.40, 52.52)).toBeLessThan(2);     // Berlin, the Spree
+  });
 });

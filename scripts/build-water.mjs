@@ -13,6 +13,10 @@
 //                     sea around it (to redraw the coast at full detail) and
 //                     the 1:10m land borders, clipped to the square.
 //   water/index.json  Which squares exist, so the map never asks for an empty one.
+//   water/fine/X_Y.json  5-degree squares, loaded only at city-level zoom: the
+//                     regional river sets Natural Earth has for North America
+//                     and Europe (the Rideau, the Spree), which go well past
+//                     what the global set carries. fine/index.json lists them.
 //
 // Each feature carries only what the map styles by: `r` (scalerank) on
 // rivers and lakes.
@@ -139,6 +143,47 @@ const world = {
     .filter(f => f.geometry.coordinates.length)),
 };
 
+// ── fine stage ─────────────────────────────────────────────────────
+
+const FINE = { cell: 5, tol: 0.002, digits: 3 };
+async function buildFine() {
+  const regional = (await Promise.all(['ne_10m_rivers_north_america', 'ne_10m_rivers_europe'].map(load)))
+    .flatMap(d => d.features).filter(f => f.geometry);
+  const sq = new Map();
+  const C = FINE.cell;
+  const fbox = (X, Y) => [X * C - 180, Y * C - 90, (X + 1) * C - 180, (Y + 1) * C - 90];
+  for (const f of regional) {
+    for (const raw of lines(f.geometry)) {
+      const l = line(raw, FINE.tol, FINE.digits);
+      if (l.length < 2) continue;
+      const bb = bboxOf(l);
+      for (let X = Math.floor((bb[0] + 180) / C); X <= Math.floor((bb[2] + 180) / C); X++) {
+        for (let Y = Math.floor((bb[1] + 90) / C); Y <= Math.floor((bb[3] + 90) / C); Y++) {
+          const parts = clipLine(l, fbox(X, Y)).map(p => dedupe(rounder(FINE.digits)(p))).filter(p => p.length >= 2);
+          if (!parts.length) continue;
+          const k = `${X}_${Y}`;
+          if (!sq.has(k)) sq.set(k, []);
+          sq.get(k).push(feat({ r: f.properties.scalerank }, { type: 'MultiLineString', coordinates: parts }));
+        }
+      }
+    }
+  }
+  const dir = join(OUT, 'fine');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const sizes = [];
+  for (const [k, feats] of [...sq].sort()) {
+    const json = JSON.stringify({ rivers: fc(feats) });
+    writeFileSync(join(dir, `${k}.json`), json);
+    sizes.push([k, json.length]);
+  }
+  writeFileSync(join(dir, 'index.json'), JSON.stringify(sizes.map(x => x[0])));
+  sizes.sort((a, b) => b[1] - a[1]);
+  const total = sizes.reduce((a, x) => a + x[1], 0);
+  console.error(`water/fine: ${sizes.length} squares, ${(total / 1024).toFixed(0)} KB total; biggest ${sizes.slice(0, 3).map(([k, n]) => `${k} ${(n / 1024).toFixed(0)} KB`).join(', ')}; median ${(sizes[sizes.length >> 1][1] / 1024).toFixed(0)} KB`);
+}
+if (process.env.FINE_ONLY) { await buildFine(); process.exit(0); }
+
 // ── square stage ───────────────────────────────────────────────────
 
 if (process.env.WORLD_ONLY) {
@@ -228,3 +273,4 @@ for (const [key, c] of [...cells].sort()) {
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(sizes.map(s => s[0])));
 sizes.sort((a, b) => b[1] - a[1]);
 console.error(`water/world.json ${(worldJson.length / 1024).toFixed(0)} KB; ${sizes.length} squares, ${(total / 1024).toFixed(0)} KB total; biggest ${sizes.slice(0, 5).map(([k, n]) => `${k} ${(n / 1024).toFixed(0)} KB`).join(', ')}; median ${(sizes[sizes.length >> 1][1] / 1024).toFixed(0)} KB`);
+await buildFine();
