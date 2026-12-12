@@ -14,6 +14,7 @@
 import { getDailyNumber } from '../src/core.js';
 
 const SUMMARY_DAYS = 14;
+const MAX_TOTAL = 1000;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -33,7 +34,9 @@ export function validateRating(body, today) {
   const { day, rating, score, total } = body;
   if (!Number.isInteger(day) || day < today - 1 || day > today) return { ok: false, error: 'invalid-day' };
   if (![1, 2, 3].includes(rating)) return { ok: false, error: 'invalid-rating' };
-  if (!Number.isInteger(total) || total < 1 || total > 50) return { ok: false, error: 'invalid-total' };
+  // The Pin Drop Daily is out of 1,000 (100 a pin); the old identify Daily was
+  // out of 10. A 50 cap here rejected every Pin Drop rating from Dec 4 on.
+  if (!Number.isInteger(total) || total < 1 || total > MAX_TOTAL) return { ok: false, error: 'invalid-total' };
   if (!Number.isInteger(score) || score < 0 || score > total) return { ok: false, error: 'invalid-score' };
   return { ok: true, row: { day, rating, score, total } };
 }
