@@ -98,16 +98,10 @@ describe('capitals sit on their own country', () => {
   // eslint-disable-next-line no-eval
   const CAPITALS = eval('(' + cm[1] + ')');
   const COAST_KM = 5;
-  // Known, open. Natural Earth 5.1.2 draws Morocco over the western two-thirds
-  // of Western Sahara and leaves Western Sahara only the strip east of the
-  // berm, so El Aaiún is 170 km off its shape and inside Morocco's. Drop it
-  // once that shape is settled.
-  const KNOWN = new Set(['Western Sahara']);
 
   it('every capital is inside, or within a few km of, its own shape', () => {
     const off = [];
     for (const [canonical, aliases] of RAW) {
-      if (KNOWN.has(canonical)) continue;
       const feat = resolve(canonical, aliases);
       const cap = CAPITALS[canonical];
       if (!feat || !cap) { off.push({ canonical, missing: !feat ? 'feature' : 'capital' }); continue; }
@@ -120,7 +114,6 @@ describe('capitals sit on their own country', () => {
   it('no capital falls inside a different country', () => {
     const wrong = [];
     for (const [canonical, aliases] of RAW) {
-      if (KNOWN.has(canonical)) continue;
       const feat = resolve(canonical, aliases);
       const cap = CAPITALS[canonical];
       if (!feat || !cap) continue;
