@@ -3742,9 +3742,11 @@ let mapLibreMap = null;
 // Atlas style spec — parchment ocean, opaque tan country fills, sepia
 // borders. No external tile source: the entire world is just background
 // color + the GeoJSON country layer we add separately.
-// The sea: parchment with a faint blue wash, so water never reads as land.
-// Lakes and the detail-stage sea (see ensureWaterLayers) use it too.
-const ATLAS_OCEAN = '#dce6e2';
+// Every kind of water is this one atlas blue: the sea, lakes and rivers
+// (see ensureWaterLayers). Natural Earth gives a river as an area where it's
+// wide and as a centre line where it's narrow; in one colour the two join up,
+// so the St Lawrence reads as one river and the Rhone vanishes into Lake Geneva.
+const ATLAS_OCEAN = '#9cc0d6';
 const ATLAS_STYLE = {
   version: 8,
   projection: { type: 'globe' },
@@ -4009,8 +4011,6 @@ const DETAIL_ZOOM = 5;          // squares load from here and fade in by DETAIL_
 const DETAIL_FULL = 5.6;
 const DETAIL_MAX_SQUARES = 12;  // a wide desktop at DETAIL_ZOOM needs about 8
 const DETAIL_CACHE = 30;
-const WATER_RIVER = '#4d84ad';
-const WATER_SHORE = 'rgba(77,132,173,0.55)';
 const DETAIL_BORDER = 'rgba(74,52,30,0.9)';
 const EMPTY_WATER = { type: 'FeatureCollection', features: [] };
 let waterWorld = null;          // { rivers, lakes, cell }
@@ -4097,17 +4097,18 @@ function showDetail() {
 const zoomFade = (pairs) => ['interpolate', ['linear'], ['zoom'], ...pairs.flat()];
 const byRank = (...pairs) => ['case', ...pairs.slice(0, -1).flatMap(([rank, v]) => [['<=', ['get', 'r'], rank], v]), pairs[pairs.length - 1]];
 function worldRiverOpacity() {
-  return zoomFade([[2.5, 0], [3.5, byRank([3, 0.9], 0)], [4.5, 0.9], [DETAIL_ZOOM, 0.9], [DETAIL_FULL, 0]]);
+  return zoomFade([[2.5, 0], [3.5, byRank([3, 1], 0)], [4.5, 1], [DETAIL_ZOOM, 1], [DETAIL_FULL, 0]]);
 }
 function detailRiverOpacity() {
-  return zoomFade([[DETAIL_ZOOM, 0], [DETAIL_FULL, byRank([7, 0.9], 0)], [6.5, byRank([8, 0.9], 0.4)], [7.5, 0.9]]);
+  return zoomFade([[DETAIL_ZOOM, 0], [DETAIL_FULL, byRank([7, 1], 0)], [6.5, byRank([8, 1], 0.6)], [7.5, 1]]);
 }
+// Drawn wide: a light blue line has to carry by thickness, not darkness.
 function riverWidth() {
   return zoomFade([
-    [3, byRank([2, 1.4], 1)],
-    [5, byRank([2, 2.2], [5, 1.6], 1.1)],
-    [7, byRank([2, 3], [5, 2.2], [7, 1.6], 1.1)],
-    [10, byRank([2, 4.5], [5, 3.2], [7, 2.4], 1.6)],
+    [3, byRank([2, 2], 1.4)],
+    [5, byRank([2, 3.2], [5, 2.3], 1.6)],
+    [7, byRank([2, 4.2], [5, 3.2], [7, 2.4], 1.6)],
+    [10, byRank([2, 6], [5, 4.5], [7, 3.4], 2.2)],
   ]);
 }
 
@@ -4146,14 +4147,14 @@ function ensureWaterLayers() {
   mapLibreMap.addLayer({ id: 'd-sea', type: 'fill', source: 'd-sea',
     paint: { 'fill-color': spec.ocean, 'fill-opacity': detailFade } }, underBorders);
   mapLibreMap.addLayer({ id: 'w-lakes', type: 'fill', source: 'w-lakes',
-    paint: { 'fill-color': spec.ocean, 'fill-outline-color': WATER_SHORE,
+    paint: { 'fill-color': spec.ocean,
       'fill-opacity': zoomFade([[2, 0], [3, 1], [DETAIL_ZOOM, 1], [DETAIL_FULL, 0]]) } }, underBorders);
   mapLibreMap.addLayer({ id: 'd-lakes', type: 'fill', source: 'd-lakes',
-    paint: { 'fill-color': spec.ocean, 'fill-outline-color': WATER_SHORE, 'fill-opacity': detailFade } }, underBorders);
+    paint: { 'fill-color': spec.ocean, 'fill-opacity': detailFade } }, underBorders);
   for (const [id, opacity] of [['w-rivers', worldRiverOpacity()], ['d-rivers', detailRiverOpacity()]]) {
     mapLibreMap.addLayer({ id, type: 'line', source: id,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': WATER_RIVER, 'line-opacity': opacity, 'line-width': riverWidth() } }, underBorders);
+      paint: { 'line-color': spec.ocean, 'line-opacity': opacity, 'line-width': riverWidth() } }, underBorders);
   }
   mapLibreMap.addLayer({ id: 'd-borders', type: 'line', source: 'd-borders',
     paint: { 'line-color': DETAIL_BORDER, 'line-opacity': detailFade,

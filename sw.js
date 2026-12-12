@@ -16,6 +16,10 @@ const PRECACHE = [
   'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css',
   'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&display=swap',
   'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
+  // The major rivers and lakes (~50 KB), so they're there offline. The
+  // 10-degree detail squares are cached as they're viewed, not up front.
+  '/water/world.json',
+  '/water/index.json',
 ];
 
 self.addEventListener('install', e => {
