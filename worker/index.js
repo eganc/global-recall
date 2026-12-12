@@ -6,6 +6,7 @@
 //   - /api/boards is the daily friend boards (worker/boards.js)
 //   - /api/feedback is the one-tap Daily rating (worker/feedback.js)
 //   - /api/event is the web beta's event log (worker/events.js)
+//   - /api/auth/* is the optional Google sign-in (worker/signin.js)
 //   - /, /play and /index.html all serve play.html (the game). /index.html
 //     is where the native shells keep it, so the service worker's precache
 //     list works the same on the web. /about serves about.html, the page
@@ -23,6 +24,7 @@
 import { handleLeaderboard } from './leaderboard.js';
 import { handleBoards } from './boards.js';
 import { handleFeedback } from './feedback.js';
+import { handleAuth } from './signin.js';
 import { handleEvent } from './events.js';
 
 const NO_STORE = 'no-cache, no-store, must-revalidate';
@@ -55,6 +57,7 @@ export default {
     if (url.pathname === '/api/boards') return handleBoards(request, env);
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
     if (url.pathname === '/api/event') return handleEvent(request, env);
+    if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) return handleAuth(request, env);
 
     const assetUrl = new URL(url);
     if (REWRITES[url.pathname]) assetUrl.pathname = REWRITES[url.pathname];
