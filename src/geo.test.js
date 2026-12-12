@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { featureCentroid, featureAltitude, altitudeToZoom, featureSpan, spanToZoom } from './geo.js';
+import { featureCentroid, featureAltitude, altitudeToZoom, featureSpan, spanToZoom, patchShapes } from './geo.js';
+import { pointInFeature } from './pin.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const GEOJSON = JSON.parse(readFileSync(
@@ -146,5 +147,74 @@ describe('altitudeToZoom', () => {
   it('clamps inside [1.0, 5.0]', () => {
     expect(altitudeToZoom(0)).toBeLessThanOrEqual(5.0);
     expect(altitudeToZoom(10)).toBeGreaterThanOrEqual(1.0);
+  });
+});
+
+describe('patchShapes', () => {
+  const fixture = () => JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', 'test-fixtures', 'ne_50m_admin_0_countries.geojson'), 'utf8'));
+  const stPeters = [12.4534, 41.9029];
+
+  it('moves Vatican onto St Peter\'s and moves Italy\'s hole with it', () => {
+    const feats = patchShapes(fixture().features);
+    const vat = feats.find(f => f.properties.ADMIN === 'Vatican');
+    const ita = feats.find(f => f.properties.ADMIN === 'Italy');
+    expect(pointInFeature(vat, ...stPeters)).toBe(true);
+    expect(pointInFeature(ita, ...stPeters)).toBe(false);
+    // The old spot on the Janiculum is Italy again, not a gap.
+    expect(pointInFeature(ita, 12.4335, 41.9015)).toBe(true);
+    expect(pointInFeature(vat, 12.4335, 41.9015)).toBe(false);
+  });
+
+  it('keeps each ring\'s winding, so the hole stays a hole', () => {
+    const before = fixture().features;
+    const oldVat = before.find(f => f.properties.ADMIN === 'Vatican').geometry.coordinates[0];
+    const area = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return a; };
+    const feats = patchShapes(before.map(f => JSON.parse(JSON.stringify(f))));
+    const newVat = feats.find(f => f.properties.ADMIN === 'Vatican').geometry.coordinates[0];
+    expect(Math.sign(area(newVat))).toBe(Math.sign(area(oldVat)));
+  });
+
+  it('is a no-op on a second run and on unexpected data', () => {
+    const feats = patchShapes(fixture().features);
+    const once = JSON.stringify(feats);
+    expect(JSON.stringify(patchShapes(feats))).toBe(once);
+    expect(patchShapes([{ properties: { ADMIN: 'Vatican' }, geometry: null }])).toHaveLength(1);
+    expect(patchShapes(undefined)).toBeUndefined();
+  });
+});
+
+describe('patchShapes: Western Sahara', () => {
+  const load = () => patchShapes(JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', 'test-fixtures', 'ne_50m_admin_0_countries.geojson'), 'utf8')).features);
+  const feats = load();
+  const ws = feats.find(f => f.properties.ADMIN === 'Western Sahara');
+  const ma = feats.find(f => f.properties.ADMIN === 'Morocco');
+
+  it('gives Western Sahara the whole territory, coast included', () => {
+    for (const [lng, lat] of [[-13.2033, 27.1536], [-11.67, 26.74], [-10.57, 26.16], [-15.0, 23.0]]) {
+      expect(pointInFeature(ws, lng, lat)).toBe(true);
+      expect(pointInFeature(ma, lng, lat)).toBe(false);
+    }
+  });
+
+  it('leaves Morocco north of the 27°40\' line', () => {
+    for (const [lng, lat] of [[-6.85, 34.02], [-9.6, 30.42], [-11.1, 28.44]]) {
+      expect(pointInFeature(ma, lng, lat)).toBe(true);
+      expect(pointInFeature(ws, lng, lat)).toBe(false);
+    }
+    const minLat = Math.min(...ma.geometry.coordinates[0].map(c => c[1]));
+    expect(minLat).toBeGreaterThan(27.5);
+  });
+
+  it('produces one closed ring each and is a no-op on a second run', () => {
+    for (const f of [ws, ma]) {
+      const r = f.geometry.coordinates[0];
+      expect(f.geometry.coordinates).toHaveLength(1);
+      expect(r[0]).toEqual(r[r.length - 1]);
+    }
+    const once = JSON.stringify([ws, ma]);
+    patchShapes(feats);
+    expect(JSON.stringify([ws, ma])).toBe(once);
   });
 });

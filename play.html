@@ -1531,6 +1531,14 @@ const RAW = [
 // Palestine = Ramallah (administrative seat).
 // Coordinates are approximate (well-known city centers); they're for
 // pin placement on a globe, not navigation.
+//
+// Two are deliberately not the city center, because the 1:50m shapes the
+// map paints are too coarse at a divided city and the center lands in the
+// neighbour's shape, so the capital star sat off the lit country:
+// Nicosia is placed in the southern (Republic) half of the city, about
+// 3.5 km south of the Green Line center, and Jerusalem about 2 km west of
+// the Old City, in West Jerusalem. src/geo-coverage.test.js checks every capital lands
+// in or right beside its own shape and never inside another country's.
 const CAPITALS = {
   "Afghanistan":               { name: "Kabul",               local: "کابل",                              lat: 34.5253, lng: 69.1783 },
   "Albania":                   { name: "Tirana",              local: "",                                  lat: 41.3275, lng: 19.8189 },
@@ -1575,7 +1583,7 @@ const CAPITALS = {
   "Costa Rica":                { name: "San José",            local: "",                                  lat: 9.9281,  lng: -84.0907 },
   "Croatia":                   { name: "Zagreb",              local: "",                                  lat: 45.8150, lng: 15.9819 },
   "Cuba":                      { name: "Havana",              local: "La Habana",                         lat: 23.1136, lng: -82.3666 },
-  "Cyprus":                    { name: "Nicosia",             local: "Λευκωσία",                          lat: 35.1856, lng: 33.3823 },
+  "Cyprus":                    { name: "Nicosia",             local: "Λευκωσία",                          lat: 35.1550, lng: 33.3700 },
   "Czech Republic":            { name: "Prague",              local: "Praha",                             lat: 50.0755, lng: 14.4378 },
   "Denmark":                   { name: "Copenhagen",          local: "København",                         lat: 55.6761, lng: 12.5683 },
   "Djibouti":                  { name: "Djibouti",            local: "جيبوتي",                             lat: 11.5721, lng: 43.1456 },
@@ -1612,7 +1620,7 @@ const CAPITALS = {
   "Iran":                      { name: "Tehran",              local: "تهران",                              lat: 35.6892, lng: 51.3890 },
   "Iraq":                      { name: "Baghdad",             local: "بغداد",                              lat: 33.3152, lng: 44.3661 },
   "Ireland":                   { name: "Dublin",              local: "Baile Átha Cliath",                 lat: 53.3498, lng: -6.2603 },
-  "Israel":                    { name: "Jerusalem",           local: "ירושלים",                            lat: 31.7683, lng: 35.2137 },
+  "Israel":                    { name: "Jerusalem",           local: "ירושלים",                            lat: 31.7760, lng: 35.1920 },
   "Italy":                     { name: "Rome",                local: "Roma",                              lat: 41.9028, lng: 12.4964 },
   "Jamaica":                   { name: "Kingston",            local: "",                                  lat: 17.9714, lng: -76.7929 },
   "Japan":                     { name: "Tokyo",               local: "東京",                              lat: 35.6762, lng: 139.6503 },
@@ -2744,7 +2752,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v83';
+const BUILD_VERSION = 'v85';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -3557,6 +3565,110 @@ function spanToZoom(span) {
   return 1.6;                   // Russia (largest poly), Antarctica
 }
 
+// Natural Earth 5.1.2 draws Morocco over the western two-thirds of Western
+// Sahara: Morocco runs down the coast to Mauritania and Western Sahara keeps
+// only the strip east of the berm, so El Aaiún sat 170 km outside its own
+// country. Egan decided (Dec 2026) to draw it the way most atlases do: Morocco
+// stops at the 27°40' line and Western Sahara is the whole territory. Morocco's
+// ring leaves that line at one vertex and comes back to it at another; the
+// stretch between is the coastal two-thirds, which moves to Western Sahara.
+// docs/country-list.md has the why.
+const MA_CUT_EAST = '-8.68335,27.656445';
+const MA_CUT_WEST = '-13.177393,27.651855';
+const vkey = c => c[0] + ',' + c[1];
+
+// Join two rings that share one unbroken run of vertices into one ring
+// around both. Returns null if they don't look like that.
+function mergeRings(a, b) {
+  const open = r => (vkey(r[0]) === vkey(r[r.length - 1]) ? r.slice(0, -1) : r.slice());
+  a = open(a); b = open(b);
+  const inB = new Set(b.map(vkey)), inA = new Set(a.map(vkey));
+  const n = a.length, m = b.length;
+  const s = a.findIndex((c, i) => inB.has(vkey(c)) && !inB.has(vkey(a[(i + 1) % n])));
+  if (s < 0) return null;
+  const pathA = [a[s]];
+  let i = (s + 1) % n;
+  while (!inB.has(vkey(a[i]))) { pathA.push(a[i]); i = (i + 1) % n; if (i === s) return null; }
+  pathA.push(a[i]);
+  const bStart = b.findIndex(c => vkey(c) === vkey(a[i]));
+  const bEnd = b.findIndex(c => vkey(c) === vkey(a[s]));
+  if (bStart < 0 || bEnd < 0) return null;
+  const step = inA.has(vkey(b[(bStart + 1) % m])) ? m - 1 : 1;
+  const pathB = [];
+  for (let j = (bStart + step) % m; j !== bEnd; j = (j + step) % m) {
+    if (inA.has(vkey(b[j]))) return null;
+    pathB.push(b[j]);
+    if (pathB.length > m) return null;
+  }
+  const ring = pathA.concat(pathB);
+  ring.push(ring[0].slice());
+  return ring;
+}
+
+function patchWesternSahara(features) {
+  const ma = features.find(f => f && f.properties && f.properties.ADMIN === 'Morocco');
+  const ws = features.find(f => f && f.properties && f.properties.ADMIN === 'Western Sahara');
+  if (!ma || !ws || !ma.geometry || !ws.geometry) return;
+  if (ma.geometry.type !== 'Polygon' || ws.geometry.type !== 'Polygon') return;
+  const r = ma.geometry.coordinates[0];
+  const east = r.findIndex(c => vkey(c) === MA_CUT_EAST);
+  const west = r.findIndex(c => vkey(c) === MA_CUT_WEST);
+  if (east < 0 || west <= east) return;
+  const south = r.slice(east, west + 1);
+  south.push(south[0].slice());
+  const merged = mergeRings(ws.geometry.coordinates[0], south);
+  if (!merged) return;
+  ma.geometry.coordinates = [r.slice(0, east + 1).concat(r.slice(west))];
+  ws.geometry.coordinates = [merged];
+}
+
+// Natural Earth 1:50m draws Vatican City about 1 km west of where it is
+// (over the Janiculum, not St Peter's), and cuts the matching hole out of
+// Italy. The reveal then put the Vatican star outside the lit shape. This
+// swaps in the real outline, traced from the city walls and St Peter's
+// Square, as Vatican's shape and as Italy's hole. Runs once on load; any
+// feature that doesn't look as expected is left alone.
+const NE_VATICAN_FIRST = [12.43916, 41.898389];
+const VATICAN_RING = [
+  [12.4583, 41.9022], [12.4579, 41.9033], [12.4566, 41.9043], [12.4560, 41.9068],
+  [12.4530, 41.9074], [12.4500, 41.9072], [12.4475, 41.9066], [12.4460, 41.9055],
+  [12.4457, 41.9030], [12.4470, 41.9013], [12.4490, 41.9004], [12.4530, 41.9002],
+  [12.4560, 41.9010], [12.4583, 41.9022],
+];
+// Twice the signed area; the sign gives the winding.
+function ringArea(r) {
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]);
+  return a;
+}
+// The new outline, wound the same way as the ring it replaces, so a shell
+// stays a shell and Italy's hole stays a hole.
+function vaticanLike(old) {
+  const ring = VATICAN_RING.map(c => c.slice());
+  return Math.sign(ringArea(ring)) === Math.sign(ringArea(old)) ? ring : ring.reverse();
+}
+function isNeVaticanRing(r) {
+  return Array.isArray(r) && r[0] && r[0][0] === NE_VATICAN_FIRST[0] && r[0][1] === NE_VATICAN_FIRST[1];
+}
+function patchShapes(features) {
+  for (const f of features || []) {
+    const p = f && f.properties, g = f && f.geometry;
+    if (!p || !g) continue;
+    if (p.ADMIN === 'Vatican' && g.type === 'Polygon' && isNeVaticanRing(g.coordinates[0])) {
+      g.coordinates = [vaticanLike(g.coordinates[0])];
+    }
+    if (p.ADMIN === 'Italy' && g.type === 'MultiPolygon') {
+      for (const poly of g.coordinates) {
+        for (let i = 1; i < poly.length; i++) {
+          if (isNeVaticanRing(poly[i])) poly[i] = vaticanLike(poly[i]);
+        }
+      }
+    }
+  }
+  if (features) patchWesternSahara(features);
+  return features;
+}
+
 // Back-compat wrapper for the few call sites that still want altitude
 // (some callers use it for the 3D Three.js globe path). Returns the
 // inverse of the zoom mapping, in the same approximate range as before.
@@ -4335,7 +4447,7 @@ async function loadGeoJSON() {
     } catch (e) { lastErr = e; }
   }
   if (!data) throw lastErr || new Error('No GeoJSON source available');
-  geoFeatures = data.features;
+  geoFeatures = patchShapes(data.features);
 
   // Build name → feature index (normalized)
   const featureByKey = {};
