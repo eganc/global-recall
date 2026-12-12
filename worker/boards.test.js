@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { handleBoards } from './boards.js';
 import { fakeD1 } from './test-d1.js';
 import { makeMember, cleanCode } from '../src/boards.js';
+import { packIdentity, formatTransferCode } from '../src/devices.js';
 import { getDailyNumber } from '../src/core.js';
 
 const day = getDailyNumber();
@@ -106,5 +107,36 @@ describe('boards worker', () => {
     expect((await call('POST', { op: 'submit', day: day + 2, kind: 'id10', points: 1, score: 0, total: 10, ms: 1, boards: [{ id: 'world', member: makeMember() }] }))[1].error).toBe('invalid-day');
     expect((await call('GET', { op: 'board', id: 'world', day: 'x', kind: 'id10' }))[0]).toBe(400);
     expect((await call('PUT', {}))[0]).toBe(405);
+  });
+
+  it('tells a World token which Dailies it posted', async () => {
+    const me = makeMember();
+    await submit(700, { boards: [{ id: 'world', member: me }] });
+    await submit(800, { d: day - 1, boards: [{ id: 'world', member: me }] });
+    await submit(900);
+    expect(await call('GET', { op: 'mine', me, kind: 'id10' })).toEqual([200, { days: [
+      { day: day - 1, points: 800, score: 8, total: 10, ms: 60000 }, { day, points: 700, score: 7, total: 10, ms: 60000 },
+    ] }]);
+    expect((await call('GET', { op: 'mine', me: 'nope', kind: 'id10' }))[0]).toBe(400);
+  });
+
+  it('hands an identity over once, by code', async () => {
+    const world = makeMember();
+    const bundle = packIdentity({ name: 'Egger', world, list: [] }, {}, day, 20000);
+    const [s, made] = await call('POST', { op: 'transfer', bundle });
+    expect(s).toBe(200);
+    expect(made.code).toHaveLength(8);
+    expect(env.DB.sqlite.prepare('SELECT code_hash FROM transfer_codes').get().code_hash).not.toContain(made.code);
+    const [s2, got] = await call('POST', { op: 'claim', code: formatTransferCode(made.code).toLowerCase() });
+    expect(s2).toBe(200);
+    expect(got.bundle.world).toBe(world);
+    expect((await call('POST', { op: 'claim', code: made.code }))[0]).toBe(404);
+    expect((await call('POST', { op: 'transfer', bundle: { ...bundle, world: 'x' } }))[0]).toBe(400);
+  });
+
+  it('refuses an expired code', async () => {
+    const [, made] = await call('POST', { op: 'transfer', bundle: packIdentity({ world: makeMember(), list: [] }, {}, day, 20000) });
+    env.DB.sqlite.prepare('UPDATE transfer_codes SET expires_at = 1').run();
+    expect((await call('POST', { op: 'claim', code: made.code }))[0]).toBe(404);
   });
 });

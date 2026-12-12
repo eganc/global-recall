@@ -393,6 +393,16 @@ export function createStorage(store) {
       this._saveBoards(b);
       return true;
     },
+    // Another device's identity arriving (src/devices.js adoptIdentity), or
+    // Dailies it played (mergeServerDays). Same shapes as gr_boards and
+    // gr_daily, so no schema change.
+    setIdentity(boards, daily) {
+      this._saveBoards({ ...this.getBoards(), name: boards.name, world: boards.world, list: boards.list });
+      writeJSON(store, STORAGE_KEYS.daily, daily);
+    },
+    setDaily(daily) {
+      writeJSON(store, STORAGE_KEYS.daily, daily);
+    },
     removeBoard(id) {
       const b = this.getBoards();
       b.list = b.list.filter(x => x.id !== id);
