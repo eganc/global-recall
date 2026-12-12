@@ -120,6 +120,63 @@ export function altitudeToZoom(alt) {
   return Math.max(1.0, Math.min(5.0, z));
 }
 
+// Natural Earth 5.1.2 draws Morocco over the western two-thirds of Western
+// Sahara: Morocco runs down the coast to Mauritania and Western Sahara keeps
+// only the strip east of the berm, so El Aaiún sat 170 km outside its own
+// country. Egan decided (Dec 2026) to draw it the way most atlases do: Morocco
+// stops at the 27°40' line and Western Sahara is the whole territory. Morocco's
+// ring leaves that line at one vertex and comes back to it at another; the
+// stretch between is the coastal two-thirds, which moves to Western Sahara.
+// docs/country-list.md has the why.
+const MA_CUT_EAST = '-8.68335,27.656445';
+const MA_CUT_WEST = '-13.177393,27.651855';
+const vkey = c => c[0] + ',' + c[1];
+
+// Join two rings that share one unbroken run of vertices into one ring
+// around both. Returns null if they don't look like that.
+function mergeRings(a, b) {
+  const open = r => (vkey(r[0]) === vkey(r[r.length - 1]) ? r.slice(0, -1) : r.slice());
+  a = open(a); b = open(b);
+  const inB = new Set(b.map(vkey)), inA = new Set(a.map(vkey));
+  const n = a.length, m = b.length;
+  const s = a.findIndex((c, i) => inB.has(vkey(c)) && !inB.has(vkey(a[(i + 1) % n])));
+  if (s < 0) return null;
+  const pathA = [a[s]];
+  let i = (s + 1) % n;
+  while (!inB.has(vkey(a[i]))) { pathA.push(a[i]); i = (i + 1) % n; if (i === s) return null; }
+  pathA.push(a[i]);
+  const bStart = b.findIndex(c => vkey(c) === vkey(a[i]));
+  const bEnd = b.findIndex(c => vkey(c) === vkey(a[s]));
+  if (bStart < 0 || bEnd < 0) return null;
+  const step = inA.has(vkey(b[(bStart + 1) % m])) ? m - 1 : 1;
+  const pathB = [];
+  for (let j = (bStart + step) % m; j !== bEnd; j = (j + step) % m) {
+    if (inA.has(vkey(b[j]))) return null;
+    pathB.push(b[j]);
+    if (pathB.length > m) return null;
+  }
+  const ring = pathA.concat(pathB);
+  ring.push(ring[0].slice());
+  return ring;
+}
+
+function patchWesternSahara(features) {
+  const ma = features.find(f => f && f.properties && f.properties.ADMIN === 'Morocco');
+  const ws = features.find(f => f && f.properties && f.properties.ADMIN === 'Western Sahara');
+  if (!ma || !ws || !ma.geometry || !ws.geometry) return;
+  if (ma.geometry.type !== 'Polygon' || ws.geometry.type !== 'Polygon') return;
+  const r = ma.geometry.coordinates[0];
+  const east = r.findIndex(c => vkey(c) === MA_CUT_EAST);
+  const west = r.findIndex(c => vkey(c) === MA_CUT_WEST);
+  if (east < 0 || west <= east) return;
+  const south = r.slice(east, west + 1);
+  south.push(south[0].slice());
+  const merged = mergeRings(ws.geometry.coordinates[0], south);
+  if (!merged) return;
+  ma.geometry.coordinates = [r.slice(0, east + 1).concat(r.slice(west))];
+  ws.geometry.coordinates = [merged];
+}
+
 // Natural Earth 1:50m draws Vatican City about 1 km west of where it is
 // (over the Janiculum, not St Peter's), and cuts the matching hole out of
 // Italy. The reveal then put the Vatican star outside the lit shape. This
@@ -163,5 +220,6 @@ export function patchShapes(features) {
       }
     }
   }
+  if (features) patchWesternSahara(features);
   return features;
 }
