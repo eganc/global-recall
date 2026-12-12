@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { featureCentroid, featureAltitude, altitudeToZoom, featureSpan, spanToZoom } from './geo.js';
+import { featureCentroid, featureAltitude, altitudeToZoom, featureSpan, spanToZoom, patchShapes } from './geo.js';
+import { pointInFeature } from './pin.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const GEOJSON = JSON.parse(readFileSync(
@@ -146,5 +147,39 @@ describe('altitudeToZoom', () => {
   it('clamps inside [1.0, 5.0]', () => {
     expect(altitudeToZoom(0)).toBeLessThanOrEqual(5.0);
     expect(altitudeToZoom(10)).toBeGreaterThanOrEqual(1.0);
+  });
+});
+
+describe('patchShapes', () => {
+  const fixture = () => JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', 'test-fixtures', 'ne_50m_admin_0_countries.geojson'), 'utf8'));
+  const stPeters = [12.4534, 41.9029];
+
+  it('moves Vatican onto St Peter\'s and moves Italy\'s hole with it', () => {
+    const feats = patchShapes(fixture().features);
+    const vat = feats.find(f => f.properties.ADMIN === 'Vatican');
+    const ita = feats.find(f => f.properties.ADMIN === 'Italy');
+    expect(pointInFeature(vat, ...stPeters)).toBe(true);
+    expect(pointInFeature(ita, ...stPeters)).toBe(false);
+    // The old spot on the Janiculum is Italy again, not a gap.
+    expect(pointInFeature(ita, 12.4335, 41.9015)).toBe(true);
+    expect(pointInFeature(vat, 12.4335, 41.9015)).toBe(false);
+  });
+
+  it('keeps each ring\'s winding, so the hole stays a hole', () => {
+    const before = fixture().features;
+    const oldVat = before.find(f => f.properties.ADMIN === 'Vatican').geometry.coordinates[0];
+    const area = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return a; };
+    const feats = patchShapes(before.map(f => JSON.parse(JSON.stringify(f))));
+    const newVat = feats.find(f => f.properties.ADMIN === 'Vatican').geometry.coordinates[0];
+    expect(Math.sign(area(newVat))).toBe(Math.sign(area(oldVat)));
+  });
+
+  it('is a no-op on a second run and on unexpected data', () => {
+    const feats = patchShapes(fixture().features);
+    const once = JSON.stringify(feats);
+    expect(JSON.stringify(patchShapes(feats))).toBe(once);
+    expect(patchShapes([{ properties: { ADMIN: 'Vatican' }, geometry: null }])).toHaveLength(1);
+    expect(patchShapes(undefined)).toBeUndefined();
   });
 });
