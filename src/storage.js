@@ -32,6 +32,7 @@ export const STORAGE_KEYS = Object.freeze({
   leaderboard:      'gr_leaderboard',
   myScores:         'gr_my_scores',
   nameAllSave:      'gr_nameall_save',
+  dailyRun:         'gr_daily_run',
   boards:           'gr_boards',
   lang:             'gr_lang',
 });
@@ -202,6 +203,27 @@ export function createStorage(store) {
       store.removeItem(STORAGE_KEYS.nameAllSave);
     },
 
+    // ── Daily in progress ───────────────────────────────────────────────
+    // The Daily's pins so far, saved at each reveal, so a reload picks the run
+    // up at the next question instead of starting the ten over with the
+    // answers already seen. Only the guesses are kept; the game scores them
+    // again on resume. A new key, so no migration: absent means no run.
+    // Shape: { day: number, pins: [{ lng, lat }], elapsed: number } | null
+    getDailyRun(day) {
+      const r = readJSON(store, STORAGE_KEYS.dailyRun, null);
+      if (!r || r.day !== day || !Array.isArray(r.pins) || !r.pins.length) return null;
+      if (!r.pins.every(p => p && Number.isFinite(p.lng) && Number.isFinite(p.lat))) return null;
+      return { day: r.day, pins: r.pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed: Number(r.elapsed) || 0 };
+    },
+    saveDailyRun(day, pins, elapsed) {
+      writeJSON(store, STORAGE_KEYS.dailyRun, {
+        day, pins: pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed,
+      });
+    },
+    clearDailyRun() {
+      store.removeItem(STORAGE_KEYS.dailyRun);
+    },
+
     // ── Sprint best ─────────────────────────────────────────────────────
     getSprintBest() {
       return parseInt(store.getItem(STORAGE_KEYS.sprintBest) || '0', 10) || 0;
@@ -370,6 +392,16 @@ export function createStorage(store) {
       b.list.push({ id, name: String(name || ''), member });
       this._saveBoards(b);
       return true;
+    },
+    // Another device's identity arriving (src/devices.js adoptIdentity), or
+    // Dailies it played (mergeServerDays). Same shapes as gr_boards and
+    // gr_daily, so no schema change.
+    setIdentity(boards, daily) {
+      this._saveBoards({ ...this.getBoards(), name: boards.name, world: boards.world, list: boards.list });
+      writeJSON(store, STORAGE_KEYS.daily, daily);
+    },
+    setDaily(daily) {
+      writeJSON(store, STORAGE_KEYS.daily, daily);
     },
     removeBoard(id) {
       const b = this.getBoards();

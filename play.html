@@ -764,6 +764,15 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   background: #000; color: var(--amber);
   border: 3px solid var(--amber); padding: 8px 10px; outline: none; width: 100%;
 }
+#boards-device { display: none; flex-direction: column; gap: 8px; border-color: var(--amber); }
+#boards-device input {
+  font-family: var(--font-head); font-weight: 700; font-size: 22px; letter-spacing: 3px; text-align: center;
+  background: #000; color: var(--amber); text-transform: uppercase;
+  border: 3px solid var(--amber); padding: 8px 10px; outline: none; width: 100%;
+}
+#dev-title { font-family: var(--font-head); font-weight: 900; font-size: 13px; letter-spacing: 2px; color: var(--amber); text-align: center; }
+#dev-code { font-family: var(--font-head); font-weight: 900; font-size: 34px; letter-spacing: 5px; color: var(--text); text-align: center; }
+#boards-device-note a { color: var(--amber); }
 #boards-form-title {
   font-family: var(--font-head); font-weight: 900; font-size: 15px;
   letter-spacing: 2px; color: var(--amber);
@@ -1252,6 +1261,21 @@ body.home-done #install-banner.show {
       <button class="end-btn secondary" onclick="boardsFormOpen('join')" data-i18n="boards.joinCode">JOIN WITH CODE</button>
     </div>
     <div class="boards-note" id="boards-name-note"></div>
+    <div class="boards-note" id="boards-device-note">
+      <a href="#" onclick="devicesOpen('give');return false" data-i18n="dev.another">📱 PLAY ON ANOTHER DEVICE</a>
+      · <a href="#" onclick="devicesOpen('take');return false" data-i18n="dev.haveCode">HAVE A CODE?</a>
+    </div>
+    <div id="boards-device" class="board-card">
+      <div id="dev-title"></div>
+      <div id="dev-code"></div>
+      <input id="dev-input" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" />
+      <div class="boards-note" id="dev-note"></div>
+      <div class="boards-actions">
+        <button class="end-btn share" id="dev-send" onclick="devicesSend()"></button>
+        <button class="end-btn share" id="dev-use" onclick="devicesUseInput()" data-i18n="dev.use">USE CODE</button>
+        <button class="end-btn secondary" onclick="devicesClose()" data-i18n="dev.done">DONE</button>
+      </div>
+    </div>
     <div class="end-btns">
       <button class="end-btn primary" onclick="closeBoards()" data-i18n="boards.back">↩ BACK</button>
     </div>
@@ -2349,10 +2373,30 @@ const STRINGS = {
     'boards.inviteText': 'Join my Global Recall board “{name}”. Same 10 countries for everyone each day, see who wins.',
     'boards.inviteCopied': 'INVITE LINK COPIED!',
     'boards.codeToast': 'CODE: {id}',
+    'dev.another': '📱 PLAY ON ANOTHER DEVICE',
+    'dev.haveCode': 'HAVE A CODE?',
+    'dev.getting': 'GETTING A CODE…',
+    'dev.codeTitle': 'ON YOUR OTHER PHONE OR COMPUTER, OPEN THE LINK OR ENTER THIS CODE',
+    'dev.codeNote': 'WORKS ONCE, FOR 15 MINUTES. YOUR NAME, BOARDS AND STREAK COME WITH IT.',
+    'dev.send': 'SEND LINK',
+    'dev.copy': 'COPY LINK',
+    'dev.copied': 'LINK COPIED',
+    'dev.enterTitle': 'ENTER THE CODE FROM YOUR OTHER DEVICE',
+    'dev.enterNote': 'THIS DEVICE THEN PLAYS AS YOU: SAME NAME, BOARDS AND STREAK.',
+    'dev.use': 'USE CODE',
+    'dev.done': 'DONE',
+    'dev.bad': 'THAT CODE DOESN’T LOOK RIGHT',
+    'dev.noCode': 'THAT CODE IS USED UP OR EXPIRED. GET A NEW ONE.',
+    'dev.failed': 'COULDN’T DO THAT. TRY AGAIN IN A MOMENT.',
+    'dev.linked': 'LINKED · PLAYING AS {name}',
+    'dev.linkedNoName': 'LINKED · THIS DEVICE PLAYS AS YOU',
+    'dev.playedElsewhere': 'YOU PLAYED TODAY’S DAILY ON ANOTHER DEVICE',
+    'dev.shareText': 'Open this to play Global Recall as me on this device:',
     'boards.expired': 'THAT INVITE LINK HAS EXPIRED',
     'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
 
     'toast.resumed': 'RESUMED · {a}/{n} · ☰ RESTART FOR A FRESH RUN',
+    'toast.dailyResumed': 'PICKED UP WHERE YOU LEFT OFF · {a}/{n} PINS IN',
     'toast.saved': 'PROGRESS SAVED · {a}/{n} · PICK UP ANY TIME',
 
     'card.of': 'OF {n} {unit}',
@@ -2620,10 +2664,30 @@ const STRINGS = {
     'boards.inviteText': 'Rejoins mon classement Global Recall « {name} ». Les mêmes 10 pays pour tout le monde chaque jour : on verra qui gagne.',
     'boards.inviteCopied': 'LIEN D\'INVITATION COPIÉ!',
     'boards.codeToast': 'CODE : {id}',
+    'dev.another': '📱 JOUER SUR UN AUTRE APPAREIL',
+    'dev.haveCode': 'TU AS UN CODE?',
+    'dev.getting': 'CRÉATION DU CODE…',
+    'dev.codeTitle': 'SUR TON AUTRE TÉLÉPHONE OU ORDINATEUR, OUVRE LE LIEN OU ENTRE CE CODE',
+    'dev.codeNote': 'UNE SEULE FOIS, PENDANT 15 MINUTES. TON NOM, TES CLASSEMENTS ET TA SÉRIE SUIVENT.',
+    'dev.send': 'ENVOYER LE LIEN',
+    'dev.copy': 'COPIER LE LIEN',
+    'dev.copied': 'LIEN COPIÉ',
+    'dev.enterTitle': 'ENTRE LE CODE DE TON AUTRE APPAREIL',
+    'dev.enterNote': 'CET APPAREIL JOUE ENSUITE EN TON NOM : MÊME NOM, MÊMES CLASSEMENTS, MÊME SÉRIE.',
+    'dev.use': 'UTILISER LE CODE',
+    'dev.done': 'OK',
+    'dev.bad': 'CE CODE NE SEMBLE PAS BON',
+    'dev.noCode': 'CE CODE EST DÉJÀ UTILISÉ OU EXPIRÉ. DEMANDES-EN UN NOUVEAU.',
+    'dev.failed': 'ÇA N’A PAS MARCHÉ. RÉESSAIE DANS UN MOMENT.',
+    'dev.linked': 'C’EST LIÉ · TU JOUES SOUS LE NOM {name}',
+    'dev.linkedNoName': 'C’EST LIÉ · CET APPAREIL JOUE EN TON NOM',
+    'dev.playedElsewhere': 'TU AS JOUÉ LE DÉFI DU JOUR SUR UN AUTRE APPAREIL',
+    'dev.shareText': 'Ouvre ce lien pour jouer à Global Recall en mon nom sur cet appareil :',
     'boards.expired': 'CE LIEN D\'INVITATION A EXPIRÉ',
     'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
 
     'toast.resumed': 'REPRISE · {a}/{n} · ☰ RECOMMENCER POUR REPARTIR À ZÉRO',
+    'toast.dailyResumed': 'ON REPREND OÙ TU T’ES ARRÊTÉ · {a}/{n} ÉPINGLES',
     'toast.saved': 'PROGRESSION ENREGISTRÉE · {a}/{n} · REPRENDS QUAND TU VEUX',
 
     'card.of': 'SUR {n} {unit}',
@@ -2758,7 +2822,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v83';
+const BUILD_VERSION = 'v85';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -2843,6 +2907,7 @@ const Storage = (function() {
     leaderboard:      'gr_leaderboard',
     myScores:         'gr_my_scores',
     nameAllSave:      'gr_nameall_save',
+    dailyRun:         'gr_daily_run',
     boards:           'gr_boards',
     lang:             'gr_lang',
   };
@@ -2934,6 +2999,16 @@ const Storage = (function() {
       });
     },
     clearNameAllSave: () => localStorage.removeItem(K.nameAllSave),
+    getDailyRun(day) {
+      const r = readJSON(K.dailyRun, null);
+      if (!r || r.day !== day || !Array.isArray(r.pins) || !r.pins.length) return null;
+      if (!r.pins.every(p => p && Number.isFinite(p.lng) && Number.isFinite(p.lat))) return null;
+      return { day: r.day, pins: r.pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed: Number(r.elapsed) || 0 };
+    },
+    saveDailyRun(day, pins, elapsed) {
+      writeJSON(K.dailyRun, { day, pins: pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed });
+    },
+    clearDailyRun: () => localStorage.removeItem(K.dailyRun),
     getSprintBest: () => readInt(K.sprintBest),
     saveSprintResult(count) {
       const prev = readInt(K.sprintBest);
@@ -3054,6 +3129,11 @@ const Storage = (function() {
       this._saveBoards(b);
       return true;
     },
+    setIdentity(boards, daily) {
+      this._saveBoards({ ...this.getBoards(), name: boards.name, world: boards.world, list: boards.list });
+      writeJSON(K.daily, daily);
+    },
+    setDaily(daily) { writeJSON(K.daily, daily); },
     removeBoard(id) {
       const b = this.getBoards();
       b.list = b.list.filter(x => x.id !== id);
@@ -3157,13 +3237,17 @@ function seededShuffle(arr, seed) {
 // ── Mirror of src/core.js daily seeding (tests live there) ───────────────
 // LOAD-BEARING: streaks depend on these being stable forever. The launch
 // constant Date.UTC(2026, 4, 12) and the seed math must never change.
+// These are getLocalDailySeed / getLocalDailyNumber: the Daily turns over at
+// the player's own midnight, and the date -> number -> seed mapping is the
+// same as the old UTC one.
 function getDailySeed() {
   const d = new Date();
-  return (d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate()) >>> 0;
+  return (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()) >>> 0;
 }
 
 function getDailyNumber() {
-  return Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 4, 12)) / 86400000) + 1);
+  const d = new Date();
+  return Math.max(1, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 4, 12)) / 86400000) + 1);
 }
 
 function getDailyCountries() {
@@ -3260,7 +3344,7 @@ function applyMapStyle(key) {
     mapLibreMap.addLayer({
       id: 'ocean',
       type: 'background',
-      paint: { 'background-color': '#f5ecd9' },
+      paint: { 'background-color': ATLAS_OCEAN },
     }, insertBefore);
   }
 
@@ -3574,6 +3658,63 @@ function spanToZoom(span) {
   return 1.6;                   // Russia (largest poly), Antarctica
 }
 
+// Natural Earth 5.1.2 draws Morocco over the western two-thirds of Western
+// Sahara: Morocco runs down the coast to Mauritania and Western Sahara keeps
+// only the strip east of the berm, so El Aaiún sat 170 km outside its own
+// country. Egan decided (Dec 2026) to draw it the way most atlases do: Morocco
+// stops at the 27°40' line and Western Sahara is the whole territory. Morocco's
+// ring leaves that line at one vertex and comes back to it at another; the
+// stretch between is the coastal two-thirds, which moves to Western Sahara.
+// docs/country-list.md has the why.
+const MA_CUT_EAST = '-8.68335,27.656445';
+const MA_CUT_WEST = '-13.177393,27.651855';
+const vkey = c => c[0] + ',' + c[1];
+
+// Join two rings that share one unbroken run of vertices into one ring
+// around both. Returns null if they don't look like that.
+function mergeRings(a, b) {
+  const open = r => (vkey(r[0]) === vkey(r[r.length - 1]) ? r.slice(0, -1) : r.slice());
+  a = open(a); b = open(b);
+  const inB = new Set(b.map(vkey)), inA = new Set(a.map(vkey));
+  const n = a.length, m = b.length;
+  const s = a.findIndex((c, i) => inB.has(vkey(c)) && !inB.has(vkey(a[(i + 1) % n])));
+  if (s < 0) return null;
+  const pathA = [a[s]];
+  let i = (s + 1) % n;
+  while (!inB.has(vkey(a[i]))) { pathA.push(a[i]); i = (i + 1) % n; if (i === s) return null; }
+  pathA.push(a[i]);
+  const bStart = b.findIndex(c => vkey(c) === vkey(a[i]));
+  const bEnd = b.findIndex(c => vkey(c) === vkey(a[s]));
+  if (bStart < 0 || bEnd < 0) return null;
+  const step = inA.has(vkey(b[(bStart + 1) % m])) ? m - 1 : 1;
+  const pathB = [];
+  for (let j = (bStart + step) % m; j !== bEnd; j = (j + step) % m) {
+    if (inA.has(vkey(b[j]))) return null;
+    pathB.push(b[j]);
+    if (pathB.length > m) return null;
+  }
+  const ring = pathA.concat(pathB);
+  ring.push(ring[0].slice());
+  return ring;
+}
+
+function patchWesternSahara(features) {
+  const ma = features.find(f => f && f.properties && f.properties.ADMIN === 'Morocco');
+  const ws = features.find(f => f && f.properties && f.properties.ADMIN === 'Western Sahara');
+  if (!ma || !ws || !ma.geometry || !ws.geometry) return;
+  if (ma.geometry.type !== 'Polygon' || ws.geometry.type !== 'Polygon') return;
+  const r = ma.geometry.coordinates[0];
+  const east = r.findIndex(c => vkey(c) === MA_CUT_EAST);
+  const west = r.findIndex(c => vkey(c) === MA_CUT_WEST);
+  if (east < 0 || west <= east) return;
+  const south = r.slice(east, west + 1);
+  south.push(south[0].slice());
+  const merged = mergeRings(ws.geometry.coordinates[0], south);
+  if (!merged) return;
+  ma.geometry.coordinates = [r.slice(0, east + 1).concat(r.slice(west))];
+  ws.geometry.coordinates = [merged];
+}
+
 // Natural Earth 1:50m draws Vatican City about 1 km west of where it is
 // (over the Janiculum, not St Peter's), and cuts the matching hole out of
 // Italy. The reveal then put the Vatican star outside the lit shape. This
@@ -3617,6 +3758,7 @@ function patchShapes(features) {
       }
     }
   }
+  if (features) patchWesternSahara(features);
   return features;
 }
 
@@ -3805,12 +3947,17 @@ let mapLibreMap = null;
 // Atlas style spec — parchment ocean, opaque tan country fills, sepia
 // borders. No external tile source: the entire world is just background
 // color + the GeoJSON country layer we add separately.
+// Every kind of water is this one atlas blue: the sea, lakes and rivers
+// (see ensureWaterLayers). Natural Earth gives a river as an area where it's
+// wide and as a centre line where it's narrow; in one colour the two join up,
+// so the St Lawrence reads as one river and the Rhone vanishes into Lake Geneva.
+const ATLAS_OCEAN = '#9cc0d6';
 const ATLAS_STYLE = {
   version: 8,
   projection: { type: 'globe' },
   sources: {},
   layers: [
-    { id: 'ocean', type: 'background', paint: { 'background-color': '#f5ecd9' } },
+    { id: 'ocean', type: 'background', paint: { 'background-color': ATLAS_OCEAN } },
   ],
   sky: {
     'sky-color':         '#e6d8b8',
@@ -3830,8 +3977,9 @@ const STYLE_SPECS = {
   atlas: {
     mapStyle:     ATLAS_STYLE,
     backdrop:     '#2a1f14',
+    ocean:        ATLAS_OCEAN,
     fillDefault:  'rgba(230,216,184,1)',   // opaque parchment tan
-    borderDefault:'rgba(90,74,48,0.65)',   // dark sepia
+    borderDefault:'rgba(74,52,30,0.8)',    // dark brown, distinct from the blue water
   },
 };
 
@@ -3857,12 +4005,14 @@ function initGlobe(el) {
   mapLibreMap.on('style.load', () => {
     applyRenderMode();
     ensureCountryLayers();
+    ensureWaterLayers();
     reapplyHighlights();
   });
 
   // Pin Drop places its pin on a tap. MapLibre only fires 'click' for a
   // press that didn't turn into a drag, so panning the globe never drops one.
   mapLibreMap.on('click', (e) => pinPlace(e.lngLat));
+  mapLibreMap.on('moveend', maybeLoadWater);
   pinHoldWire(mapLibreMap.getCanvasContainer());
 
   mapLibreMap.on('load', async () => {
@@ -3873,6 +4023,8 @@ function initGlobe(el) {
       // (e.g. someone calls initGlobe ad-hoc from the console).
       if (!geoFeatures || !geoFeatures.length) await loadGeoJSON();
       ensureCountryLayers();
+      ensureWaterLayers();
+      maybeLoadWater();
       mapAdapter = createMapAdapter(mapLibreMap);
     } catch (e) {
       console.error('[Global Recall] Country layer init failed:', e);
@@ -4040,6 +4192,201 @@ function ensureCountryLayers() {
   if (!mapLibreMap || !geoFeatures || !geoFeatures.length) return;
   if (mapLibreMap.getSource('countries')) return;
   addCountryLayers();
+}
+
+// ─── Rivers, lakes, coasts and borders up close ──────────────────
+// Zoomed in, a capital is easiest to find by its river (Cairo on the Nile,
+// Baghdad on the Tigris) or its harbour. The detail comes in two stages from
+// water/ (built by scripts/build-water.mjs) so a Chromebook only ever holds
+// what it's looking at:
+//
+//   world   water/world.json, fetched the first time anyone zooms past
+//           WATER_FETCH_ZOOM: the major rivers and big lakes, drawn rough.
+//   detail  water/X_Y.json, one per 10-degree square, fetched only for the
+//           squares on screen once you're past DETAIL_ZOOM: every Natural
+//           Earth 1:10m river and lake, the 1:10m coast, and the land
+//           borders, which are drawn dashed so they never read as water.
+//   fine    water/fine/X_Y.json, 5-degree squares, from FINE_ZOOM (city
+//           level): Natural Earth's regional river sets, which only exist
+//           for North America and Europe (the Rideau, the Spree).
+//
+// The detail coast works by drawing 1:10m land under the country fills and
+// 1:10m sea over them, so the coast sits where 1:10m puts it whichever way
+// the 1:50m shapes miss. Taps aren't affected: Pin Drop hit-tests the 1:50m
+// country shapes in JS, not what's drawn.
+const WATER_FETCH_ZOOM = 2.2;
+const DETAIL_ZOOM = 5;          // detail squares load from here and fade in by DETAIL_FULL
+const DETAIL_FULL = 5.6;
+const FINE_ZOOM = 7;            // fine squares (regional rivers) load from here, in by FINE_FULL
+const FINE_FULL = 7.6;
+const DETAIL_BORDER = 'rgba(74,52,30,0.9)';
+const EMPTY_WATER = { type: 'FeatureCollection', features: [] };
+let waterWorld = null;          // { rivers, lakes, cell }
+let waterLoading = null;
+
+// A stage of squares: which files, from what zoom, into which sources. Each
+// keeps its loaded squares cached (least recently shown first) but only puts
+// the ones on screen into its sources, so the GPU only ever has the view's
+// worth.
+function waterStage(prefix, dir, cell, minZoom, kinds, maxSquares, cacheSize) {
+  return { prefix, dir, cell, minZoom, kinds, maxSquares, cacheSize,
+    index: null, indexLoading: null, squares: new Map(), fetching: new Set(), shown: '' };
+}
+const STAGES = [
+  // Every 1:10m river, lake, coast and land border; 10-degree squares.
+  waterStage('d', '/water/', 10, DETAIL_ZOOM, ['rivers', 'lakes', 'borders', 'land', 'sea'], 12, 30),
+  // Natural Earth's regional river sets (North America, Europe only); 5-degree squares.
+  waterStage('f', '/water/fine/', 5, FINE_ZOOM, ['rivers'], 12, 40),
+];
+
+const getJSON = (p) => fetch(p).then(r => { if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json(); });
+
+function maybeLoadWater() {
+  if (!mapLibreMap) return;
+  if (waterWorld) { STAGES.forEach(refreshStage); return; }
+  if (waterLoading || mapLibreMap.getZoom() < WATER_FETCH_ZOOM) return;
+  waterLoading = getJSON('/water/world.json')
+    .then(w => { waterWorld = w; ensureWaterLayers(); STAGES.forEach(refreshStage); })
+    // Not worth an error screen: the map still works, it just has no rivers.
+    // Let a later zoom try again.
+    .catch(e => { console.error('[Global Recall] water layer:', e); waterLoading = null; });
+}
+
+// The stage's squares on screen, or [] when zoomed out past it or looking at
+// more than its maxSquares (the globe's limb can make the bounds huge; a
+// coarser stage covers that view anyway).
+function visibleSquares(st) {
+  if (!st.index || mapLibreMap.getZoom() < st.minZoom) return [];
+  const b = mapLibreMap.getBounds();
+  const cell = st.cell, cols = 360 / cell;
+  const w = b.getWest(), e = b.getEast();
+  if (e - w >= 360) return [];
+  const s = Math.max(-90, b.getSouth()), n = Math.min(90, b.getNorth());
+  const keys = [];
+  const y0 = Math.floor((s + 90) / cell), y1 = Math.min(180 / cell - 1, Math.floor((n + 90) / cell));
+  for (let x = Math.floor((w + 180) / cell); x <= Math.floor((e + 180) / cell); x++) {
+    const X = ((x % cols) + cols) % cols;   // wrap across the antimeridian
+    for (let Y = y0; Y <= y1; Y++) {
+      const k = `${X}_${Y}`;
+      if (st.index.has(k)) keys.push(k);
+    }
+  }
+  return keys.length <= st.maxSquares ? keys : [];
+}
+
+function refreshStage(st) {
+  if (!waterWorld || !mapLibreMap.getSource(`${st.prefix}-rivers`)) return;
+  if (mapLibreMap.getZoom() < st.minZoom) { showStage(st); return; }
+  // The list of squares that exist, so the map never asks for an empty one.
+  if (!st.index) {
+    if (!st.indexLoading) {
+      st.indexLoading = getJSON(`${st.dir}index.json`)
+        .then(idx => { st.index = new Set(idx); refreshStage(st); })
+        .catch(e => { console.error('[Global Recall] water index:', e); st.indexLoading = null; });
+    }
+    return;
+  }
+  for (const k of visibleSquares(st)) {
+    if (st.squares.has(k) || st.fetching.has(k)) continue;
+    st.fetching.add(k);
+    getJSON(`${st.dir}${k}.json`)
+      .then(d => {
+        st.squares.set(k, d);
+        while (st.squares.size > st.cacheSize) st.squares.delete(st.squares.keys().next().value);
+      })
+      .catch(e => console.error('[Global Recall] water square:', e))
+      .finally(() => { st.fetching.delete(k); showStage(st); });
+  }
+  showStage(st);
+}
+
+function showStage(st) {
+  if (!mapLibreMap.getSource(`${st.prefix}-rivers`)) return;
+  const keys = visibleSquares(st).filter(k => st.squares.has(k));
+  const sig = keys.join(' ');
+  if (sig === st.shown) return;
+  st.shown = sig;
+  const parts = keys.map(k => {
+    const d = st.squares.get(k);
+    st.squares.delete(k); st.squares.set(k, d);   // most recently shown last
+    return d;
+  });
+  for (const kind of st.kinds) {
+    mapLibreMap.getSource(`${st.prefix}-${kind}`).setData({ type: 'FeatureCollection', features: parts.flatMap(d => d[kind].features) });
+  }
+}
+
+// Zoom ladders. The world stage fades in from WATER_FETCH_ZOOM and hands
+// over to the detail stage between DETAIL_ZOOM and DETAIL_FULL.
+const zoomFade = (pairs) => ['interpolate', ['linear'], ['zoom'], ...pairs.flat()];
+const byRank = (...pairs) => ['case', ...pairs.slice(0, -1).flatMap(([rank, v]) => [['<=', ['get', 'r'], rank], v]), pairs[pairs.length - 1]];
+function worldRiverOpacity() {
+  return zoomFade([[2.5, 0], [3.5, byRank([3, 1], 0)], [4.5, 1], [DETAIL_ZOOM, 1], [DETAIL_FULL, 0]]);
+}
+function detailRiverOpacity() {
+  return zoomFade([[DETAIL_ZOOM, 0], [DETAIL_FULL, byRank([7, 1], 0)], [6.5, byRank([8, 1], 0.6)], [7.5, 1]]);
+}
+function fineRiverOpacity() {
+  return zoomFade([[FINE_ZOOM, 0], [FINE_FULL, 1]]);
+}
+// Drawn wide: a light blue line has to carry by thickness, not darkness.
+function riverWidth() {
+  return zoomFade([
+    [3, byRank([2, 2], 1.4)],
+    [5, byRank([2, 3.2], [5, 2.3], 1.6)],
+    [7, byRank([2, 4.2], [5, 3.2], [7, 2.4], [9, 1.6], 1.1)],
+    [10, byRank([2, 6], [5, 4.5], [7, 3.4], [9, 2.2], 1.6)],
+  ]);
+}
+
+// Country outlines: below DETAIL_ZOOM they're the borders and the coast. In
+// the detail stage the squares draw both better, so the plain outlines fade
+// and only the game's highlight outlines stay.
+function countryBorderOpacityExpr() {
+  const lit = ['any',
+    ['!=', ['feature-state', 'blink'], null],
+    ['boolean', ['feature-state', 'kidsTarget'], false],
+    ['boolean', ['feature-state', 'dailyTarget'], false],
+    ['boolean', ['feature-state', 'named'], false],
+  ];
+  return zoomFade([[DETAIL_ZOOM, 1], [DETAIL_FULL, ['case', lit, 1, 0]]]);
+}
+
+function ensureWaterLayers() {
+  if (!waterWorld || !mapLibreMap || !mapLibreMap.getSource('countries')) return;
+  if (mapLibreMap.getSource('w-rivers')) return;
+  const spec = STYLE_SPECS[currentStyle] || STYLE_SPECS.atlas;
+  const layerIds = mapLibreMap.getStyle().layers.map(l => l.id);
+  const underBorders = 'country-borders';
+  const overBorders = layerIds[layerIds.indexOf('country-borders') + 1];   // undefined: top
+  const detailFade = zoomFade([[DETAIL_ZOOM, 0], [DETAIL_FULL, 1]]);
+
+  mapLibreMap.addSource('w-rivers', { type: 'geojson', data: waterWorld.rivers });
+  mapLibreMap.addSource('w-lakes', { type: 'geojson', data: waterWorld.lakes });
+  for (const st of STAGES) {
+    for (const kind of st.kinds) mapLibreMap.addSource(`${st.prefix}-${kind}`, { type: 'geojson', data: EMPTY_WATER });
+    st.shown = null;   // a style swap wipes sources; showStage puts the squares back
+  }
+
+  mapLibreMap.addLayer({ id: 'd-land', type: 'fill', source: 'd-land',
+    paint: { 'fill-color': spec.fillDefault, 'fill-opacity': detailFade } }, 'country-fills');
+  mapLibreMap.addLayer({ id: 'd-sea', type: 'fill', source: 'd-sea',
+    paint: { 'fill-color': spec.ocean, 'fill-opacity': detailFade } }, underBorders);
+  mapLibreMap.addLayer({ id: 'w-lakes', type: 'fill', source: 'w-lakes',
+    paint: { 'fill-color': spec.ocean,
+      'fill-opacity': zoomFade([[2, 0], [3, 1], [DETAIL_ZOOM, 1], [DETAIL_FULL, 0]]) } }, underBorders);
+  mapLibreMap.addLayer({ id: 'd-lakes', type: 'fill', source: 'd-lakes',
+    paint: { 'fill-color': spec.ocean, 'fill-opacity': detailFade } }, underBorders);
+  for (const [id, opacity] of [['w-rivers', worldRiverOpacity()], ['d-rivers', detailRiverOpacity()], ['f-rivers', fineRiverOpacity()]]) {
+    mapLibreMap.addLayer({ id, type: 'line', source: id,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': spec.ocean, 'line-opacity': opacity, 'line-width': riverWidth() } }, underBorders);
+  }
+  mapLibreMap.addLayer({ id: 'd-borders', type: 'line', source: 'd-borders',
+    paint: { 'line-color': DETAIL_BORDER, 'line-opacity': detailFade,
+      'line-width': zoomFade([[DETAIL_ZOOM, 1], [8, 1.6]]), 'line-dasharray': [4, 2] } }, overBorders);
+  mapLibreMap.setPaintProperty('country-borders', 'line-opacity', countryBorderOpacityExpr());
+  STAGES.forEach(showStage);
 }
 
 // After a style swap MapLibre wipes the source (along with all its
@@ -4314,7 +4661,7 @@ function startGame() {
     pinQueue = pinDaily
       ? getDailyCountries().filter(c => c.feat)
       : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
-    if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight UTC
+    if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight
     modeTotal = pinQueue.length;
     pinIdx = 0;
     pinTotal = 0;
@@ -4327,8 +4674,9 @@ function startGame() {
 
   // Name All saves as you go, so a big run can be done in sittings. Coming
   // back in picks up where you left off; ☰ RESTART is the way to start over.
-  let resumed = 0;
+  let resumed = 0, dailyResumed = 0;
   if (currentMode === 'name-all') resumed = resumeNameAll();
+  if (currentMode === 'pin' && pinDaily) dailyResumed = resumeDailyRun();
 
   // Mode-specific kickoff. Independent of which render layer is active so
   // the MapLibre port doesn't silently skip them.
@@ -4338,6 +4686,8 @@ function startGame() {
     strictAdvance();
   } else if (currentMode === 'pin') {
     flyIntro(null);
+    // All ten were in when the page went away: straight to the results.
+    if (dailyResumed >= pinQueue.length) { endGame(); return; }
     pinStartRound();
   } else {
     // Name All has no first target — just open on the whole planet for context.
@@ -4346,6 +4696,7 @@ function startGame() {
 
   updateHUD();
   if (resumed) toast(T('toast.resumed', { a: resumed, n: TOTAL }));
+  if (dailyResumed) toast(T('toast.dailyResumed', { a: dailyResumed, n: pinQueue.length }));
   if (currentMode !== 'kids' && currentMode !== 'pin') document.getElementById('cinput').focus();
 
   cancelAnimationFrame(animRaf);
@@ -4427,6 +4778,7 @@ function endGame() {
     const max = pinQueue.length * PIN_MAX;
     const num = dailyStartNum;
     const dailyData = Storage.saveDailyResult(pinTotal, max);
+    Storage.clearDailyRun();
     headline = T('end.dailyDone', { n: num });
     countText = `${pinTotal}/${max}`;
     timeText = fmt(elapsed);
@@ -4692,6 +5044,139 @@ function ordinal(n) {
 // Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' was the
 // Pin Drop Daily out of 5,000; 'pin100' is the same ten at 100 a pin, half
 // of it for the capital. Old posts stay put.
+// ── Mirror of src/devices.js (tests live there) ─────────────────────
+// Playing on another device: transfer codes, the identity bundle, Dailies
+// from other devices. See the header in src/devices.js.
+const boardIsMember = (raw) => typeof raw === 'string' && /^[a-z][a-z0-9]{15}$/.test(raw);
+const TRANSFER_CODE_LEN = 8;
+const TRANSFER_MINUTES = 15;
+const BUNDLE_MAX = 4000;      // bytes of JSON the server will hold
+const BUNDLE_BOARDS_MAX = 12;
+
+function makeTransferCode(rand = Math.random) {
+  let s = '';
+  for (let i = 0; i < TRANSFER_CODE_LEN; i++) s += BOARD_CODE_ALPHABET[Math.floor(rand() * BOARD_CODE_ALPHABET.length)];
+  return s;
+}
+
+// "ABCD-2345", a pasted link (#claim= or ?claim=), lower case, spaces: all fine.
+function cleanTransferCode(raw) {
+  let s = String(raw || '').trim();
+  const m = s.match(/[#?&]claim=([^&#\s]+)/i);
+  if (m) s = m[1];
+  s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (s.length !== TRANSFER_CODE_LEN) return null;
+  for (const ch of s) if (!BOARD_CODE_ALPHABET.includes(ch)) return null;
+  return s;
+}
+
+function formatTransferCode(code) {
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
+
+// localDayNumber and the Daily number both count whole local days, so they
+// differ by a constant on any one device. Bundles and the server speak Daily
+// numbers; gr_daily speaks local days.
+function toDailyNum(localDay, todayNum, localToday) { return localDay - localToday + todayNum; }
+function toLocalDay(dailyNum, todayNum, localToday) { return dailyNum - todayNum + localToday; }
+
+// What a device hands over. `boards` is gr_boards, `daily` is gr_daily.
+function packIdentity(boards, daily, todayNum, localToday) {
+  const d = daily || {};
+  return {
+    v: 1,
+    name: boards.name || '',
+    world: boards.world,
+    boards: (boards.list || []).slice(0, BUNDLE_BOARDS_MAX).map(b => ({ id: b.id, name: b.name, member: b.member })),
+    daily: Number.isInteger(d.lastDay) ? {
+      day: toDailyNum(d.lastDay, todayNum, localToday),
+      streak: d.streak || 0, longest: d.longestStreak || 0,
+      score: d.lastScore || 0, total: d.lastTotal || 0,
+    } : null,
+  };
+}
+
+const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+
+// Server and client both run this; anything off returns null.
+function cleanBundle(raw) {
+  const b = raw && typeof raw === 'object' ? raw : null;
+  if (!b || b.v !== 1 || !boardIsMember(b.world)) return null;
+  if (!Array.isArray(b.boards) || b.boards.length > BUNDLE_BOARDS_MAX) return null;
+  const boards = [];
+  for (const x of b.boards) {
+    const id = x && boardCleanCode(x.id);
+    if (!id || id === BOARD_WORLD || !boardIsMember(x.member) || boards.some(y => y.id === id)) return null;
+    boards.push({ id, name: boardCleanBoardName(x.name) || id, member: x.member });
+  }
+  let daily = null;
+  if (b.daily != null) {
+    const d = b.daily;
+    if (!d || !int(d.day, 1, 1e6) || !int(d.streak, 0, 1e5) || !int(d.longest, 0, 1e5)
+        || !int(d.score, 0, 1e6) || !int(d.total, 0, 1e6)) return null;
+    daily = { day: d.day, streak: d.streak, longest: Math.max(d.longest, d.streak), score: d.score, total: d.total };
+  }
+  return { v: 1, name: boardCleanName(b.name), world: b.world, boards, daily };
+}
+
+// The arriving identity takes over this device's World token and name. Its
+// boards come first; a board only this device was on stays, with its own
+// member. The newer Daily state wins, and the longest streak is the larger.
+function adoptIdentity(boards, daily, bundle, todayNum, localToday) {
+  const list = bundle.boards.slice();
+  for (const b of boards.list || []) if (!list.some(x => x.id === b.id) && list.length < BUNDLE_BOARDS_MAX) list.push(b);
+  const nextBoards = { ...boards, name: bundle.name || boards.name || '', world: bundle.world, list };
+  const d = daily || {};
+  let nextDaily = { ...d };
+  if (bundle.daily) {
+    const theirs = toLocalDay(bundle.daily.day, todayNum, localToday);
+    if (!Number.isInteger(d.lastDay) || theirs > d.lastDay) {
+      nextDaily = { lastDay: theirs, streak: bundle.daily.streak, longestStreak: 0,
+                    lastScore: bundle.daily.score, lastTotal: bundle.daily.total };
+    }
+    nextDaily.longestStreak = Math.max(d.longestStreak || 0, bundle.daily.longest, nextDaily.streak || 0);
+  }
+  return { boards: nextBoards, daily: nextDaily };
+}
+
+// Dailies this World token posted, from the server, oldest first or not:
+// [{ day, score, total }]. Any newer than the device's last Daily are taken
+// in as if played here, so the streak carries on across devices.
+function mergeServerDays(daily, days, todayNum, localToday) {
+  const d = { ...(daily || {}) };
+  const later = (days || [])
+    .filter(x => x && int(x.day, 1, 1e6) && x.day <= todayNum)
+    .map(x => ({ ...x, local: toLocalDay(x.day, todayNum, localToday) }))
+    .filter(x => !Number.isInteger(d.lastDay) || x.local > d.lastDay)
+    .sort((a, b) => a.local - b.local);
+  if (!later.length) return { daily: d, changed: false };
+  for (const x of later) {
+    d.streak = Number.isInteger(d.lastDay) && d.lastDay === x.local - 1 ? (d.streak || 0) + 1 : 1;
+    d.lastDay = x.local;
+    d.lastScore = x.score;
+    d.lastTotal = x.total;
+    d.longestStreak = Math.max(d.longestStreak || 0, d.streak);
+  }
+  return { daily: d, changed: true };
+}
+
+// The member token a player uses on a board they join from now on: derived
+// from the World token, so every linked device joins as the same member and
+// the board keeps one row. Same shape as a random member (boardIsMember).
+async function deriveMember(world, boardId, subtle = globalThis.crypto.subtle) {
+  const buf = await subtle.digest('SHA-256', new TextEncoder().encode(`gr-member:${world}:${boardId}`));
+  const bytes = new Uint8Array(buf);
+  let s = String.fromCharCode(97 + (bytes[0] % 26));
+  for (let i = 1; s.length < 16; i++) s += (bytes[i] % 36).toString(36);
+  return s;
+}
+
+async function sha256Hex(text, subtle = globalThis.crypto.subtle) {
+  const buf = await subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// ── end mirror of src/devices.js ──
+
 const DAILY_KIND = 'pin100';
 const BOARDS_URL = `${API_ORIGIN}/api/boards`;
 let boardsReturnTo = 'start';
@@ -4881,6 +5366,7 @@ function openBoards(from) {
 
 function closeBoards() {
   boardsFormClose();
+  devicesClose();
   document.getElementById('boards-screen').style.display = 'none';
   if (boardsReturnTo === 'end') document.getElementById('end-screen').style.display = 'flex';
   else showStartMenu();
@@ -4896,10 +5382,12 @@ function boardsSetDay(offset) {
 async function fetchBoard(id, member, day) {
   const ck = `${id}:${day}:${DAILY_KIND}`;
   const c = boardCache[ck];
-  if (c && Date.now() - c.at < BOARD_CACHE_MS) return c.data;
+  // A cached read for another member (before a device link) isn't ours.
+  if (c && c.member !== (member || '')) delete boardCache[ck];
+  if (boardCache[ck] && Date.now() - c.at < BOARD_CACHE_MS) return c.data;
   const r = await boardsApi('GET', { op: 'board', id, day, kind: DAILY_KIND, me: member || '' });
   const data = r.ok ? r.data : { error: r.status === 404 ? 'gone' : 'offline' };
-  if (r.ok) boardCache[ck] = { data, at: Date.now() };
+  if (r.ok) boardCache[ck] = { data, at: Date.now(), member: member || '' };
   return data;
 }
 
@@ -4994,6 +5482,7 @@ async function renderBoards() {
 
 // ── Create / join / rename ─────────────────────────────────────────
 function boardsFormOpen(mode, prefill) {
+  devicesClose();
   boardsFormMode = mode;
   boardsJoinPending = mode === 'join' && prefill && prefill.id ? prefill : null;
   const st = Storage.getBoards();
@@ -5047,7 +5536,7 @@ async function boardsFormSubmit() {
       if (!name) { toast(T('boards.needBoardName')); return; }
       const r = await boardsApi('POST', { op: 'create', name });
       if (!r.ok) { toast(T(r.status ? 'boards.createFailed' : 'boards.offlineRetry')); return; }
-      Storage.addBoard(r.data.id, r.data.name, boardMakeMember());
+      Storage.addBoard(r.data.id, r.data.name, await boardJoinMember(r.data.id));
       boardsFormClose();
       await retryDailyPosts();
       renderBoards();
@@ -5060,13 +5549,21 @@ async function boardsFormSubmit() {
   } finally { ok.disabled = false; }
 }
 
+// The member a player joins a board as: derived from the World token, so every
+// device this player is linked on joins as the same member (one row, not two).
+async function boardJoinMember(id) {
+  if (!Storage.getBoards().world) Storage.setWorldMember(boardMakeMember());
+  try { return await deriveMember(Storage.getBoards().world, id); }
+  catch { return boardMakeMember(); }   // no crypto.subtle (plain http): a random member still works
+}
+
 async function boardsJoin(id) {
   const st = Storage.getBoards();
   if (st.list.some(b => b.id === id)) { boardsFormClose(); toast(T('boards.already')); return; }
   if (st.list.length >= 12) { toast(T('boards.max')); return; }
   const r = await boardsApi('GET', { op: 'meta', id });
   if (!r.ok) { toast(T(r.status === 404 ? 'boards.noSuch' : 'boards.offlineRetry')); return; }
-  Storage.addBoard(id, r.data.name, boardMakeMember());
+  Storage.addBoard(id, r.data.name, await boardJoinMember(id));
   boardsFormClose();
   toast(T('boards.joined', { name: r.data.name.toUpperCase() }));
   await retryDailyPosts();   // already played today? post it to the new board
@@ -5101,6 +5598,118 @@ async function boardsInvite(id) {
   catch { toast(T('boards.codeToast', { id })); }
 }
 
+// ── Another device ─────────────────────────────────────────────────
+// 'give' gets a transfer code for this device's player; 'take' trades one
+// for it. See src/devices.js for how the identity travels.
+let devCode = null;
+function devicesOpen(mode) {
+  boardsFormClose();
+  const box = document.getElementById('boards-device');
+  const give = mode === 'give';
+  document.getElementById('dev-title').textContent = T(give ? 'dev.codeTitle' : 'dev.enterTitle');
+  document.getElementById('dev-code').style.display = give ? '' : 'none';
+  document.getElementById('dev-send').style.display = give ? '' : 'none';
+  document.getElementById('dev-input').style.display = give ? 'none' : '';
+  document.getElementById('dev-use').style.display = give ? 'none' : '';
+  document.getElementById('dev-note').textContent = T(give ? 'dev.codeNote' : 'dev.enterNote');
+  box.style.display = 'flex';
+  document.getElementById('boards-actions').style.display = 'none';
+  if (give) devicesMakeCode();
+  else { const i = document.getElementById('dev-input'); i.value = ''; setTimeout(() => i.focus(), 50); }
+}
+function devicesClose() {
+  devCode = null;
+  document.getElementById('boards-device').style.display = 'none';
+  document.getElementById('boards-actions').style.display = '';
+}
+function devicesLink(code) { return `${SHARE_URL}#claim=${formatTransferCode(code)}`; }
+
+async function devicesMakeCode() {
+  const codeEl = document.getElementById('dev-code');
+  const send = document.getElementById('dev-send');
+  codeEl.textContent = T('dev.getting');
+  send.disabled = true;
+  devCode = null;
+  // The other device should see today's result, so send anything waiting first.
+  if (!Storage.getBoards().world) Storage.setWorldMember(boardMakeMember());
+  await retryDailyPosts();
+  const bundle = packIdentity(Storage.getBoards(), Storage.getDaily(), getDailyNumber(), Storage.localToday());
+  const r = await boardsApi('POST', { op: 'transfer', bundle });
+  if (!r.ok || !r.data.code) { codeEl.textContent = '—'; toast(T(r.status ? 'dev.failed' : 'boards.offlineRetry')); return; }
+  devCode = r.data.code;
+  codeEl.textContent = formatTransferCode(devCode);
+  send.textContent = T(navigator.share ? 'dev.send' : 'dev.copy');
+  send.disabled = false;
+}
+
+async function devicesSend() {
+  if (!devCode) return;
+  const url = devicesLink(devCode);
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Global Recall', text: T('dev.shareText'), url }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast(T('dev.copied')); }
+  catch { toast(formatTransferCode(devCode)); }
+}
+
+function devicesUseInput() {
+  const code = cleanTransferCode(document.getElementById('dev-input').value);
+  if (!code) { toast(T('dev.bad')); return; }
+  devicesClaim(code);
+}
+
+async function devicesClaim(code) {
+  const btn = document.getElementById('dev-use');
+  btn.disabled = true;
+  try {
+    const r = await boardsApi('POST', { op: 'claim', code });
+    if (!r.ok) { toast(T(r.status === 404 ? 'dev.noCode' : r.status ? 'dev.failed' : 'boards.offlineRetry')); return; }
+    const bundle = cleanBundle(r.data.bundle);
+    if (!bundle) { toast(T('dev.failed')); return; }
+    const next = adoptIdentity(Storage.getBoards(), Storage.getDaily(), bundle, getDailyNumber(), Storage.localToday());
+    Storage.setIdentity(next.boards, next.daily);
+    for (const k of Object.keys(boardCache)) delete boardCache[k];
+    await devicesSync();
+    devicesClose();
+    toast(next.boards.name ? T('dev.linked', { name: next.boards.name.toUpperCase() }) : T('dev.linkedNoName'));
+    renderBoards();
+  } finally { btn.disabled = false; }
+}
+
+// Dailies this player posted from another device: take them in, so the home
+// knows today is done and the streak carries on. Quiet on any failure.
+async function devicesSync() {
+  const st = Storage.getBoards();
+  if (!st.world) return;
+  const r = await boardsApi('GET', { op: 'mine', me: st.world, kind: DAILY_KIND });
+  if (!r.ok || !Array.isArray(r.data.days)) return;
+  // Today's and yesterday's results from the other device become this
+  // device's posts too, so the boards and end screen show them; sending them
+  // again is harmless, since the first score for a member stands.
+  const today = getDailyNumber();
+  let posted = false;
+  for (const x of r.data.days) {
+    if (x.day < today - 1 || x.day > today) continue;
+    const key = boardPostKey(x.day, DAILY_KIND);
+    if (Storage.getDailyPost(key)) continue;
+    Storage.recordDailyPost(key, { points: x.points, score: x.score, total: x.total, ms: x.ms });
+    posted = true;
+  }
+  if (posted) await retryDailyPosts();
+  const { daily, changed } = mergeServerDays(Storage.getDaily(), r.data.days, today, Storage.localToday());
+  if (!changed) return;
+  Storage.setDaily(daily);
+  if (daily.lastDay === Storage.localToday()) {
+    Storage.clearDailyRun();
+    // Still on the live home with nothing placed: show the done sheet instead.
+    if (homeLive && isRunning && !pinGuess) {
+      toast(T('dev.playedElsewhere'));
+      showStartMenu();
+    }
+  }
+}
+
 // Boot: an invite link (?join=CODE) opens the join form; then retry any
 // result that didn't post last time.
 async function boardsOnBoot() {
@@ -5121,10 +5730,23 @@ async function boardsOnBoot() {
       }
     }
   }
-  retryDailyPosts();
+  // A device link (#claim=CODE): the code rides in the fragment, so it never
+  // reaches a server log. Take it off the address so a reload doesn't reuse it.
+  const claim = cleanTransferCode(location.hash);
+  if (claim) {
+    history.replaceState(null, '', location.pathname + location.search);
+    openBoards('start');
+    devicesOpen('take');
+    document.getElementById('dev-input').value = formatTransferCode(claim);
+    await devicesClaim(claim);
+  }
+  await retryDailyPosts();
+  devicesSync();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  { const di = document.getElementById('dev-input');
+    if (di) di.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); devicesUseInput(); } }); }
   ['boards-form-a', 'boards-form-b'].forEach(idx => {
     const el = document.getElementById(idx);
     if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); boardsFormSubmit(); } });
@@ -5513,22 +6135,56 @@ function fmtKm(km) {
     : `${fmtN(Math.round(km))} KM`;
 }
 
+// Scores one guess against one country. Pure apart from reading the shapes,
+// so a resumed Daily can score its saved pins again the same way.
+function pinMeasure(c, g) {
+  const feat = c.feat;
+  const { km, nearest } = distanceToFeature(feat, g.lng, g.lat);
+  // Every pin is measured to the capital, found or not; that's the km score.
+  const capEn = CAPITALS[c.canonical];
+  const cap = capEn ? Object.assign({}, capEn, { name: capOf(c) })
+    : Object.assign({ name: cn(c) }, featureCentroid(feat));
+  const capKm = isFinite(cap.lat) ? haversineKm(g.lat, g.lng, cap.lat, cap.lng) : Infinity;
+  const score = pinScore(km, capKm);
+  const result = pinBand(km, capKm);
+  const found = pinFound(result);
+  const hit = found ? cn(c) : pinWhatsHere(g.lng, g.lat);
+  return { score, result, km, capKm, hit, found, cap, nearest };
+}
+
+// A Daily started earlier today on this device: score its saved pins again
+// and carry on from the next question, with the clock where it stopped.
+// A replay after the Daily is done neither saves nor resumes.
+function dailyDoneToday() {
+  return Storage.getDaily().lastDay === Storage.localToday();
+}
+function resumeDailyRun() {
+  if (dailyDoneToday()) return 0;
+  const run = Storage.getDailyRun(dailyStartNum);
+  if (!run || run.pins.length > pinQueue.length) return 0;
+  document.getElementById('pin-log').textContent = '';
+  run.pins.forEach((g, i) => {
+    const c = pinQueue[i];
+    const { score, result, km, capKm, hit, found, cap } = pinMeasure(c, g);
+    pinTotal += score;
+    pinOutcomes.push({ c, score, result, km, capKm, cap: cap.name, hit, g });
+    pinLogAdd(i + 1, cn(c), found ? capKm : km, score, result);
+  });
+  pinIdx = run.pins.length;
+  sessionStart = Date.now() - run.elapsed * 1000;
+  return pinIdx;
+}
+
 function pinReveal() {
   if (!pinGuess || pinRevealed) return;
   pinRevealed = true;
   const feat = pinTarget.feat;
-  const { km, nearest } = distanceToFeature(feat, pinGuess.lng, pinGuess.lat);
-  // Every pin is measured to the capital, found or not; that's the km score.
-  const capEn = CAPITALS[pinTarget.canonical];
-  const cap = capEn ? Object.assign({}, capEn, { name: capOf(pinTarget) })
-    : Object.assign({ name: cn(pinTarget) }, featureCentroid(feat));
-  const capKm = isFinite(cap.lat) ? haversineKm(pinGuess.lat, pinGuess.lng, cap.lat, cap.lng) : Infinity;
-  const score = pinScore(km, capKm);
-  const result = pinBand(km, capKm);
-  const found = pinFound(result);
-  const hit = found ? cn(pinTarget) : pinWhatsHere(pinGuess.lng, pinGuess.lat);
+  const { score, result, km, capKm, hit, found, cap, nearest } = pinMeasure(pinTarget, pinGuess);
   pinTotal += score;
   pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
+  // The Daily keeps its pins as it goes, so a reload resumes at the next
+  // question rather than replaying ten whose answers have been seen.
+  if (pinDaily && !dailyDoneToday()) Storage.saveDailyRun(dailyStartNum, pinOutcomes.map(o => o.g), (Date.now() - sessionStart) / 1000);
 
   const admin = feat.properties && feat.properties.ADMIN;
   if (admin) {
@@ -5698,7 +6354,7 @@ function decodeFootsteps(raw) {
     return null;
   }
 }
-// The UTC date Daily #num ran on. Same seed formula as getDailySeed, which
+// The calendar date Daily #num ran on (as a UTC Date). Same seed formula as getDailySeed, which
 // stays untouched (it only knows "today").
 function dailyDateFor(num) {
   return new Date(Date.UTC(2026, 4, 12) + (Math.max(1, num | 0) - 1) * 86400000);
@@ -6918,9 +7574,15 @@ function showStartMenu() {
     hideStartMenu();
     applyMode('pin');
     pinDaily = true;
-    setHomeLive(true);
+    // A Daily already under way picks up as a run, not as the live home.
+    const underway = !!Storage.getDailyRun(getDailyNumber());
+    setHomeLive(!underway);
+    if (underway) {
+      const badge = document.getElementById('mode-badge');
+      badge.textContent = T('badge.daily'); badge.style.display = '';
+    }
     startGame();
-    renderHomeBoard();
+    if (!underway) renderHomeBoard();
     return;
   }
   isRunning = false;

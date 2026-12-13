@@ -9,6 +9,9 @@
 //   POST { op: 'create', name }                 -> { id, name }
 //   POST { op: 'submit', day, kind, points, score, total, ms, name, boards: [{ id, member }] }
 //                                               -> { day, kind, results: [{ id, name, rank, of } | { id, error }] }
+//   GET  ?op=mine&me=TOK&kind=K                 -> { days: [{ day, points, score, total, ms }] }  this World token's recent Dailies
+//   POST { op: 'transfer', bundle }             -> { code, expires }   (src/devices.js)
+//   POST { op: 'claim', code }                  -> { bundle }          one use, 15 minutes
 //
 // The world board is the reserved id 'world' and has no row in `boards`.
 // Rows older than KEEP_DAYS are deleted on each submit.
@@ -28,6 +31,9 @@ import {
   WORLD, makeCode, cleanCode, cleanBoardName, cleanKind, isMember,
   validateSubmit, boardRowName,
 } from '../src/boards.js';
+import {
+  makeTransferCode, cleanTransferCode, cleanBundle, sha256Hex, BUNDLE_MAX, TRANSFER_MINUTES,
+} from '../src/devices.js';
 
 const KEEP_DAYS = 10;
 const MAX_PER_DAY = 500;          // rows on one private board for one Daily
@@ -147,6 +153,49 @@ async function readBoard(db, q) {
   });
 }
 
+// The Dailies a World token posted in the last KEEP_DAYS, so a second device
+// can tell its player already played. Only the token's owner has the token.
+async function readMine(db, q) {
+  const me = q.get('me');
+  const kind = cleanKind(q.get('kind'));
+  if (!isMember(me)) return json(400, { error: 'invalid-member' });
+  if (!kind) return json(400, { error: 'invalid-kind' });
+  const { results } = await db.prepare(`SELECT day, points, score, total, ms FROM board_scores
+      WHERE board = ?1 AND kind = ?2 AND member = ?3 AND day >= ?4 ORDER BY day`)
+    .bind(WORLD, kind, me, getDailyNumber() - KEEP_DAYS).all();
+  return json(200, { days: results });
+}
+
+async function makeTransfer(db, body) {
+  const bundle = cleanBundle(body && body.bundle);
+  if (!bundle) return json(400, { error: 'invalid-bundle' });
+  const text = JSON.stringify(bundle);
+  if (text.length > BUNDLE_MAX) return json(400, { error: 'invalid-bundle' });
+  const now = Date.now();
+  await db.prepare('DELETE FROM transfer_codes WHERE expires_at < ?1').bind(now).run();
+  const expires = now + TRANSFER_MINUTES * 60000;
+  const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  for (let i = 0; i < 5; i++) {
+    const code = makeTransferCode(rand);
+    const { meta } = await db.prepare('INSERT OR IGNORE INTO transfer_codes (code_hash, bundle, expires_at) VALUES (?1, ?2, ?3)')
+      .bind(await sha256Hex(code), text, expires).run();
+    if (meta.changes) return json(200, { code, expires });
+  }
+  return json(500, { error: 'code-collision' });
+}
+
+// One use: the row is deleted by the same statement that reads it, so two
+// devices can't both take a code. Unknown, used and expired all answer the
+// same not-found.
+async function claimTransfer(db, body) {
+  const code = cleanTransferCode(body && body.code);
+  if (!code) return json(400, { error: 'invalid-code' });
+  const row = await db.prepare('DELETE FROM transfer_codes WHERE code_hash = ?1 AND expires_at >= ?2 RETURNING bundle')
+    .bind(await sha256Hex(code), Date.now()).first();
+  if (!row) return json(404, { error: 'no-code' });
+  return json(200, { bundle: JSON.parse(row.bundle) });
+}
+
 async function readMeta(db, q) {
   const id = cleanCode(q.get('id'));
   if (!id) return json(400, { error: 'invalid-id' });
@@ -165,6 +214,7 @@ export async function handleBoards(request, env) {
       const op = q.get('op');
       if (op === 'board') return await readBoard(db, q);
       if (op === 'meta')  return await readMeta(db, q);
+      if (op === 'mine')  return await readMine(db, q);
       return json(400, { error: 'invalid-op' });
     }
     if (request.method === 'POST') {
@@ -174,6 +224,8 @@ export async function handleBoards(request, env) {
       const op = body && body.op;
       if (op === 'create') return await createBoard(db, body);
       if (op === 'submit') return await submit(db, body);
+      if (op === 'transfer') return await makeTransfer(db, body);
+      if (op === 'claim') return await claimTransfer(db, body);
       return json(400, { error: 'invalid-op' });
     }
     return json(405, { error: 'method-not-allowed' });

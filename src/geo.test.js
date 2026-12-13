@@ -183,3 +183,38 @@ describe('patchShapes', () => {
     expect(patchShapes(undefined)).toBeUndefined();
   });
 });
+
+describe('patchShapes: Western Sahara', () => {
+  const load = () => patchShapes(JSON.parse(readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', 'test-fixtures', 'ne_50m_admin_0_countries.geojson'), 'utf8')).features);
+  const feats = load();
+  const ws = feats.find(f => f.properties.ADMIN === 'Western Sahara');
+  const ma = feats.find(f => f.properties.ADMIN === 'Morocco');
+
+  it('gives Western Sahara the whole territory, coast included', () => {
+    for (const [lng, lat] of [[-13.2033, 27.1536], [-11.67, 26.74], [-10.57, 26.16], [-15.0, 23.0]]) {
+      expect(pointInFeature(ws, lng, lat)).toBe(true);
+      expect(pointInFeature(ma, lng, lat)).toBe(false);
+    }
+  });
+
+  it('leaves Morocco north of the 27°40\' line', () => {
+    for (const [lng, lat] of [[-6.85, 34.02], [-9.6, 30.42], [-11.1, 28.44]]) {
+      expect(pointInFeature(ma, lng, lat)).toBe(true);
+      expect(pointInFeature(ws, lng, lat)).toBe(false);
+    }
+    const minLat = Math.min(...ma.geometry.coordinates[0].map(c => c[1]));
+    expect(minLat).toBeGreaterThan(27.5);
+  });
+
+  it('produces one closed ring each and is a no-op on a second run', () => {
+    for (const f of [ws, ma]) {
+      const r = f.geometry.coordinates[0];
+      expect(f.geometry.coordinates).toHaveLength(1);
+      expect(r[0]).toEqual(r[r.length - 1]);
+    }
+    const once = JSON.stringify([ws, ma]);
+    patchShapes(feats);
+    expect(JSON.stringify([ws, ma])).toBe(once);
+  });
+});

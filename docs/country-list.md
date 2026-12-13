@@ -76,6 +76,15 @@ dispute is live and unresolved.
 It renders on the globe as a distinct shaded region. A player can see the shape. Refusing
 to name it teaches them less than naming it does.
 
+**The one place we redraw Natural Earth's line.** Natural Earth 5.1.2 draws Morocco over
+the western two-thirds of the territory, coast and El Aaiún included, and leaves Western
+Sahara only the strip east of the berm. As shipped, that made the question unanswerable:
+a pin exactly on El Aaiún scored 16 of 100, and the shape players learned for "Western
+Sahara" was the emptiest part of it. So the game draws it the way the UN and most atlases
+do: Western Sahara is the whole territory, and Morocco stops at the 27°40′ line
+(`patchShapes` in `src/geo.js`, Dec 2026). Like the rest of this page, that is a statement
+about where the place is, not about who should govern it.
+
 ---
 
 ## What the rule includes, and what it leaves out
