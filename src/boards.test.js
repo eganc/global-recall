@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   WORLD, makeCode, cleanCode, makeMember, isMember, cleanName, cleanBoardName,
-  worldInitials, handleFor, boardRowName, HANDLE_ADJ, HANDLE_NOUN, cleanKind, rankScore, dailyIdPoints, ordinal, validateSubmit,
+  worldInitials, handleFor, boardRowName, nameIsClean, worldNameOk, cleanCountry, flagEmoji, validateRename, HANDLE_ADJ, HANDLE_NOUN, cleanKind, rankScore, dailyIdPoints, ordinal, validateSubmit,
 } from './boards.js';
 
 describe('board codes', () => {
@@ -52,6 +52,30 @@ describe('names', () => {
     expect(worldInitials('🙂')).toBe('???');
     expect(worldInitials('')).toBe('???');
   });
+  it('blocks rude names for strangers without catching ordinary ones', () => {
+    for (const n of ['Fuck', 'f u c k', 'FUUUCK', 'sh1t', 'B!tch', 'Ass', 'big dick', 'Putain', 'enculé', 'pute', 'n1gga'])
+      expect(nameIsClean(n), n).toBe(false);
+    for (const n of ['Egger', 'MCA', 'Milo C', 'Dickens', 'Cassie', 'Titus', 'Peacock', 'Spicy', 'Constance',
+      'Hancock', 'Niger fan', 'Sussex', 'Anastasia', 'Zoë', 'Jade Quail', 'Pedro'])
+      expect(nameIsClean(n), n).toBe(true);
+    expect(worldNameOk('🙂')).toBe(false);
+    expect(worldNameOk('Zoë 🙂')).toBe(true);
+  });
+  it('turns a country code into a flag', () => {
+    expect(flagEmoji('CA')).toBe('🇨🇦');
+    expect(flagEmoji('fr')).toBe('🇫🇷');
+    expect(flagEmoji('XX')).toBe('');
+    expect(cleanCountry('T1')).toBe('');
+    expect(cleanCountry('CAN')).toBe('');
+  });
+  it('validates a rename', () => {
+    const m = makeMember();
+    expect(validateRename({ name: ' Egger ', boards: [{ id: 'world', member: m }] }))
+      .toEqual({ ok: true, value: { name: 'Egger', boards: [{ id: 'world', member: m }] } });
+    expect(validateRename({ name: '', boards: [{ id: 'world', member: m }] }).ok).toBe(false);
+    expect(validateRename({ name: 'x', boards: [] }).ok).toBe(false);
+    expect(validateRename({ name: 'x', boards: [{ id: 'world', member: m }, { id: 'world', member: m }] }).ok).toBe(false);
+  });
   it('gives unnamed players a stable two-word handle', () => {
     const m = makeMember();
     expect(handleFor(m)).toBe(handleFor(m));
@@ -64,7 +88,9 @@ describe('names', () => {
   });
   it('board rows never read ???', () => {
     const m = 'abcdefghij123456';
-    expect(boardRowName('Milo C', m, true)).toBe('MIL');
+    expect(boardRowName('Milo C', m, true)).toBe('Milo C');
+    expect(boardRowName('Shithead', m, true)).toBe(handleFor(m));
+    expect(boardRowName('Shithead', m, false)).toBe('Shithead');   // friends chose to see each other
     expect(boardRowName('', m, true)).toBe(handleFor(m));
     expect(boardRowName('🙂', m, true)).toBe(handleFor(m));
     expect(boardRowName('Milo C', m, false)).toBe('Milo C');
