@@ -16,7 +16,11 @@ export function fakeD1() {
   }
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
-    all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
+    all: async () => {
+      if (/^\s*(SELECT|WITH)\b/i.test(sql)) return { results: sqlite.prepare(sql).all(...args) };
+      const r = sqlite.prepare(sql).run(...args);   // a write in a batch, as D1 reports it
+      return { results: [], meta: { changes: Number(r.changes) } };
+    },
     first: async () => sqlite.prepare(sql).get(...args) ?? null,
     run: async () => { const r = sqlite.prepare(sql).run(...args); return { meta: { changes: Number(r.changes) } }; },
   });

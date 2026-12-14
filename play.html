@@ -16,7 +16,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Global Recall">
-<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&family=Caveat:wght@600&family=Alfa+Slab+One&display=swap" rel="stylesheet">
@@ -731,6 +732,17 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 .board-row .lb-initials { letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Flags on the World board. Windows has no flag emoji (it draws "CA"), so a
+   flag-only font fills in: Twemoji flags (CC-BY 4.0, Twitter) via
+   country-flag-emoji-polyfill (MIT, TalkJS). unicode-range means it's only
+   fetched when a flag is on screen, and only used for flags. */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  src: url('/icons/TwemojiCountryFlags.woff2') format('woff2');
+  unicode-range: U+1F1E6-1F1FF;
+  font-display: swap;
+}
+.board-flag { font-family: 'Twemoji Country Flags', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; letter-spacing: 0; margin-right: 6px; }
 .board-row.lb-row-mine { background: rgba(34,197,94,0.16); box-shadow: inset 3px 0 0 var(--mint); }
 .board-row.gap { grid-template-columns: 1fr; text-align: center; color: var(--text-muted); padding: 2px; }
 .board-empty { font-family: var(--font-head); font-size: 11px; font-style: italic; color: var(--text-muted); padding: 8px 4px; text-align: center; }
@@ -772,7 +784,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 }
 #dev-title { font-family: var(--font-head); font-weight: 900; font-size: 13px; letter-spacing: 2px; color: var(--amber); text-align: center; }
 #dev-code { font-family: var(--font-head); font-weight: 900; font-size: 34px; letter-spacing: 5px; color: var(--text); text-align: center; }
-#boards-device-note a { color: var(--amber); }
+#boards-device-note a, #boards-google-note a { color: var(--amber); }
 #boards-form-title {
   font-family: var(--font-head); font-weight: 900; font-size: 15px;
   letter-spacing: 2px; color: var(--amber);
@@ -1265,6 +1277,7 @@ body.home-done #install-banner.show {
       <a href="#" onclick="devicesOpen('give');return false" data-i18n="dev.another">📱 PLAY ON ANOTHER DEVICE</a>
       · <a href="#" onclick="devicesOpen('take');return false" data-i18n="dev.haveCode">HAVE A CODE?</a>
     </div>
+    <div class="boards-note" id="boards-google-note" style="display:none"></div>
     <div id="boards-device" class="board-card">
       <div id="dev-title"></div>
       <div id="dev-code"></div>
@@ -2361,6 +2374,7 @@ const STRINGS = {
     'boards.formName': 'YOUR NAME',
     'boards.formSave': 'SAVE',
     'boards.needName': 'PICK A NAME YOUR FRIENDS WILL KNOW',
+    'boards.nameNotWorld': "FRIEND BOARDS WILL SHOW THAT NAME. THE WORLD BOARD WON'T.",
     'boards.needBoardName': 'NAME THE BOARD',
     'boards.createFailed': 'COULD NOT CREATE BOARD',
     'boards.offlineRetry': 'OFFLINE · TRY AGAIN',
@@ -2392,6 +2406,14 @@ const STRINGS = {
     'dev.linkedNoName': 'LINKED · THIS DEVICE PLAYS AS YOU',
     'dev.playedElsewhere': 'YOU PLAYED TODAY’S DAILY ON ANOTHER DEVICE',
     'dev.shareText': 'Open this to play Global Recall as me on this device:',
+    'dev.google': 'SIGN IN WITH GOOGLE',
+    'dev.googleOn': 'SIGNED IN WITH GOOGLE',
+    'dev.unlink': 'UNLINK',
+    'dev.googleLinked': 'SIGNED IN · ANY DEVICE YOU SIGN IN ON PLAYS AS YOU',
+    'dev.googleCancelled': 'SIGN-IN CANCELLED',
+    'dev.googleFailed': 'SIGN-IN DIDN’T WORK. TRY AGAIN, OR USE A CODE.',
+    'dev.googleTaken': 'YOU’RE ALREADY SIGNED IN WITH ANOTHER GOOGLE ACCOUNT',
+    'dev.unlinked': 'GOOGLE UNLINKED. THIS DEVICE KEEPS PLAYING AS YOU.',
     'boards.expired': 'THAT INVITE LINK HAS EXPIRED',
     'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
 
@@ -2652,6 +2674,7 @@ const STRINGS = {
     'boards.formName': 'TON NOM',
     'boards.formSave': 'ENREGISTRER',
     'boards.needName': 'CHOISIS UN NOM QUE TES AMIS RECONNAÎTRONT',
+    'boards.nameNotWorld': 'TES AMIS VERRONT CE NOM. PAS LE CLASSEMENT MONDIAL.',
     'boards.needBoardName': 'DONNE UN NOM AU CLASSEMENT',
     'boards.createFailed': 'IMPOSSIBLE DE CRÉER LE CLASSEMENT',
     'boards.offlineRetry': 'HORS LIGNE · RÉESSAIE',
@@ -2683,6 +2706,14 @@ const STRINGS = {
     'dev.linkedNoName': 'C’EST LIÉ · CET APPAREIL JOUE EN TON NOM',
     'dev.playedElsewhere': 'TU AS JOUÉ LE DÉFI DU JOUR SUR UN AUTRE APPAREIL',
     'dev.shareText': 'Ouvre ce lien pour jouer à Global Recall en mon nom sur cet appareil :',
+    'dev.google': 'SE CONNECTER AVEC GOOGLE',
+    'dev.googleOn': 'CONNECTÉ AVEC GOOGLE',
+    'dev.unlink': 'DÉLIER',
+    'dev.googleLinked': 'CONNECTÉ · TOUT APPAREIL OÙ TU TE CONNECTES JOUE EN TON NOM',
+    'dev.googleCancelled': 'CONNEXION ANNULÉE',
+    'dev.googleFailed': 'LA CONNEXION N’A PAS MARCHÉ. RÉESSAIE, OU UTILISE UN CODE.',
+    'dev.googleTaken': 'TU ES DÉJÀ CONNECTÉ AVEC UN AUTRE COMPTE GOOGLE',
+    'dev.unlinked': 'GOOGLE DÉLIÉ. CET APPAREIL CONTINUE DE JOUER EN TON NOM.',
     'boards.expired': 'CE LIEN D\'INVITATION A EXPIRÉ',
     'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
 
@@ -5029,8 +5060,61 @@ function handleFor(member) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return `${HANDLE_ADJ[h % HANDLE_ADJ.length]} ${HANDLE_NOUN[(h >>> 8) % HANDLE_NOUN.length]}`;
 }
+// A short English and French blocklist for names shown to strangers. It will
+// miss creative spellings; a name that gets through can be hidden by hand
+// (world_hidden, see worker/boards.js). BAD_PARTS match anywhere in the
+// name, so only words that don't hide inside ordinary names go there; the
+// rest (BAD_WORDS) match a whole word or the whole name run together.
+const BAD_PARTS = [
+  'fuck', 'fuk', 'fck', 'shit', 'cunt', 'nigger', 'nigga', 'niga', 'faggot', 'fagot',
+  'bitch', 'whore', 'slut', 'rapist', 'nazi', 'hitler', 'porn', 'penis', 'vagina',
+  'pussy', 'dildo', 'wank', 'twat', 'retard', 'asshole', 'molest', 'pedo',
+  'merde', 'putain', 'salope', 'connard', 'conasse', 'connasse', 'encule', 'nique',
+  'batard', 'bougnoul', 'tapette', 'couille',
+];
+const BAD_WORDS = new Set([
+  'ass', 'arse', 'dick', 'cock', 'tit', 'tits', 'cum', 'sex', 'anal', 'anus', 'fag',
+  'jizz', 'spic', 'chink', 'kike', 'coon', 'kkk', 'pute', 'bite', 'con', 'cul', 'pd',
+]);
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
+function nameWords(name) {
+  return String(name || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[0-9@$!|]/g, (c) => LEET[c])
+    .split(/[^a-z]+/).filter(Boolean);
+}
+function nameIsClean(name) {
+  const words = nameWords(name);
+  const whole = words.join('');
+  const squeezed = whole.replace(/(.)\1+/g, '$1');   // fuuuck -> fuck
+  for (const w of [whole, squeezed]) {
+    if (BAD_PARTS.some(p => w.includes(p))) return false;
+  }
+  return !BAD_WORDS.has(whole) && !BAD_WORDS.has(squeezed) && !words.some(w => BAD_WORDS.has(w));
+}
+
+// Can this name go on the world board as typed? It needs a letter (a name of
+// only emoji or digits reads as broken) and has to pass the blocklist.
+function worldNameOk(name) {
+  return /\p{L}/u.test(String(name || '')) && nameIsClean(name);
+}
+
+// Where a score was posted from, as Cloudflare reports it: two letters, or
+// nothing for unknown (XX) and Tor (T1).
+function cleanCountry(raw) {
+  const s = String(raw || '').toUpperCase();
+  return /^[A-Z]{2}$/.test(s) && s !== 'XX' && s !== 'T1' ? s : '';
+}
+
+// "CA" -> the Canadian flag emoji. play.html loads a flag font, because
+// Windows draws these as two letters.
+function flagEmoji(cc) {
+  const s = cleanCountry(cc);
+  return s ? String.fromCodePoint(...[...s].map(ch => 0x1f1e6 + ch.charCodeAt(0) - 65)) : '';
+}
+
 function boardRowName(name, member, world) {
-  if (world) return String(name || '').replace(/[^A-Za-z]/g, '') ? worldInitialsOf(name) : handleFor(member);
+  if (world) return worldNameOk(name) ? name : handleFor(member);
   return name || handleFor(member);
 }
 function dailyIdPoints(named, perfect) { return named * 100 + perfect; }
@@ -5307,7 +5391,19 @@ async function sendDailyPost(key) {
   if (r.ok && Array.isArray(r.data.results)) {
     Storage.markDailyPostSent(key, r.data.results);
     for (const t of targets) delete boardCache[`${t.id}:${day}:${kind}`];
+    await syncBoardName();
   }
+}
+
+// Rows keep the name they were posted with. Put the current name on every
+// row this player owns, so a name picked (or changed) after posting doesn't
+// leave them as two people: a handle on World and a name on a friend board.
+async function syncBoardName() {
+  const st = Storage.getBoards();
+  if (!st.name || !st.world) return;
+  const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list.map(b => ({ id: b.id, member: b.member }))];
+  const r = await boardsApi('POST', { op: 'rename', name: st.name, boards });
+  if (r.ok && r.data.updated) for (const k of Object.keys(boardCache)) delete boardCache[k];
 }
 
 function renderEndBoards(key, fresh) {
@@ -5403,7 +5499,7 @@ function boardCardHtml(b, data, post, day) {
     const shown = isWorld ? data.entries.slice(0, 10) : data.entries;
     const row = (e) => `<div class="board-row${e.me ? ' lb-row-mine' : ''}">
         <div class="lb-rank">#${e.rank}</div>
-        <div class="lb-initials">${esc(e.name)}${e.me ? `<span class="lb-you">${T('boards.you')}</span>` : ''}</div>
+        <div class="lb-initials">${e.country ? `<span class="board-flag" title="${esc(e.country)}">${flagEmoji(e.country)}</span>` : ''}${esc(e.name)}${e.me ? `<span class="lb-you">${T('boards.you')}</span>` : ''}</div>
         <div class="lb-score">${boardScoreText(e.score, e.total)}</div>
         <div class="lb-date">${e.ms != null ? fmt(e.ms / 1000) : ''}</div>
       </div>`;
@@ -5444,10 +5540,6 @@ function pinBestText(best) {
   return `${fmtN(best)} / ${fmtN(PIN_ROUNDS * PIN_MAX)}`;
 }
 
-function worldInitialsOf(name) {
-  return String(name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || '???';
-}
-
 let boardsRenderSeq = 0;
 async function renderBoards() {
   const seq = ++boardsRenderSeq;
@@ -5464,6 +5556,7 @@ async function renderBoards() {
       ? `${T('boards.worldAs', { name: esc(handleFor(st.world).toUpperCase()) })}<a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">${T('boards.pickName')}</a>`
       : '';
 
+  renderGoogleNote();
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
   if (!list.children.length) list.innerHTML = `<div class="board-empty">${T('boards.loading')}</div>`;
   const datas = await Promise.all(boards.map(b => fetchBoard(b.id, b.member, day)));
@@ -5524,7 +5617,10 @@ async function boardsFormSubmit() {
   if (bEl.style.display !== 'none') {
     const name = boardCleanName(bEl.value);
     if (!name) { toast(T('boards.needName')); bEl.focus(); return; }
+    const changed = name !== Storage.getBoards().name;
     Storage.setBoardName(name);
+    if (!worldNameOk(name)) toast(T('boards.nameNotWorld'));
+    if (changed) syncBoardName().then(renderBoards);
   }
   if (mode === 'name') { boardsFormClose(); renderBoards(); return; }
 
@@ -5710,6 +5806,74 @@ async function devicesSync() {
   }
 }
 
+// ── Sign in with Google (web only; worker/signin.js) ─────────────────
+// Like a transfer code that doesn't expire: any device signed in to the same
+// Google account plays as the same player. Off in the store apps (Google
+// refuses sign-in inside a webview) and wherever the server says no.
+const AUTH_URL = `${API_ORIGIN}/api/auth`;
+let googleOn = false, googleLinked = false;
+async function authApi(path, body) {
+  try {
+    const res = body === undefined ? await fetch(`${AUTH_URL}${path}`)
+      : await fetch(`${AUTH_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } catch { return { ok: false, status: 0, data: {} }; }
+}
+function myBundle() {
+  if (!Storage.getBoards().world) Storage.setWorldMember(boardMakeMember());
+  return packIdentity(Storage.getBoards(), Storage.getDaily(), getDailyNumber(), Storage.localToday());
+}
+function renderGoogleNote() {
+  const el = document.getElementById('boards-google-note');
+  if (!el) return;
+  el.style.display = googleOn ? '' : 'none';
+  el.innerHTML = googleLinked
+    ? `${T('dev.googleOn')} · <a href="#" onclick="googleUnlink();return false">${T('dev.unlink')}</a>`
+    : `<a href="#" onclick="googleSignIn();return false">${T('dev.google')}</a>`;
+}
+async function googleCheck() {
+  if (IS_NATIVE) return;
+  const r = await authApi('');
+  googleOn = !!(r.ok && r.data.google);
+  // A linked player keeps the server's copy of their identity fresh, so a new
+  // device that signs in gets today's boards and Daily.
+  if (googleOn && Storage.getBoards().world) {
+    const s = await authApi('/identity', { bundle: myBundle() });
+    googleLinked = !!(s.ok && s.data.linked);
+  }
+  renderGoogleNote();
+}
+async function googleSignIn() {
+  await retryDailyPosts();
+  const r = await authApi('/google', { bundle: myBundle() });
+  if (!r.ok || !r.data.url) { toast(T(r.status ? 'dev.googleFailed' : 'boards.offlineRetry')); return; }
+  location.href = r.data.url;
+}
+async function googleUnlink() {
+  const r = await authApi('/unlink', { world: Storage.getBoards().world });
+  if (!r.ok) { toast(T(r.status ? 'dev.failed' : 'boards.offlineRetry')); return; }
+  googleLinked = false;
+  renderGoogleNote();
+  toast(T('dev.unlinked'));
+}
+// Back from Google: /play#signin=<outcome>.
+async function googleOnBoot() {
+  const m = location.hash.match(/^#signin=([A-Za-z0-9-]+)$/);
+  if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  const out = m[1];
+  const code = cleanTransferCode(out);
+  if (code) {
+    openBoards('start');
+    devicesOpen('take');
+    await devicesClaim(code);
+    googleLinked = true;
+  } else if (out === 'linked') { googleLinked = true; toast(T('dev.googleLinked')); }
+  else toast(T(out === 'cancelled' ? 'dev.googleCancelled' : out === 'taken' ? 'dev.googleTaken' : 'dev.googleFailed'));
+  return true;
+}
+
 // Boot: an invite link (?join=CODE) opens the join form; then retry any
 // result that didn't post last time.
 async function boardsOnBoot() {
@@ -5740,8 +5904,10 @@ async function boardsOnBoot() {
     document.getElementById('dev-input').value = formatTransferCode(claim);
     await devicesClaim(claim);
   }
+  await googleOnBoot();
   await retryDailyPosts();
-  devicesSync();
+  await devicesSync();
+  googleCheck();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

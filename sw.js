@@ -1,4 +1,4 @@
-const CACHE = 'global-recall-v89';
+const CACHE = 'global-recall-v91';
 
 // CACHE CHECKLIST: when adding new JS module files, add their paths here AND
 // bump the CACHE version string above. Silent stale-cache failures on deploy
@@ -10,8 +10,9 @@ const PRECACHE = [
   '/play.html',   // the game, by filename
   '/index.html',  // the game: native shells copy play.html here (cap:copy), the Worker rewrites it on the web
   '/manifest.json',
-  '/icons/icon-192.svg',
-  '/icons/icon-512.svg',
+  '/icons/icon-192.png',
+  '/icons/favicon-32.png',
+  '/icons/apple-touch-icon.png',
   'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js',
   'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css',
   'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&display=swap',
