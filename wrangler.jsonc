@@ -45,5 +45,11 @@
       }
     ]
   },
+  // Sign in with Google (worker/signin.js) uses the Evenprime OAuth client
+  // shared with Cairn. The ID isn't a secret; GOOGLE_CLIENT_SECRET is a Worker
+  // secret (npx wrangler secret put GOOGLE_CLIENT_SECRET), never in the repo.
+  "vars": {
+    "GOOGLE_CLIENT_ID": "850927995603-dajl3q9872r248f8a33hauqcc1k1df20.apps.googleusercontent.com"
+  },
   "observability": { "enabled": true }
 }

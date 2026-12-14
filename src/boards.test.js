@@ -104,10 +104,12 @@ describe('validateSubmit', () => {
     expect(v.ok).toBe(true);
     expect(v.value.boards[0].id).toBe(WORLD);
   });
-  it('accepts yesterday, rejects tomorrow and older', () => {
-    expect(validateSubmit({ ...base(), day: 199 }, 200).ok).toBe(true);
-    expect(validateSubmit({ ...base(), day: 201 }, 200).error).toBe('invalid-day');
-    expect(validateSubmit({ ...base(), day: 198 }, 200).error).toBe('invalid-day');
+  it('accepts any Daily a local date can be on, plus a day of slack', () => {
+    // Server UTC Daily 200: players are on 199..201 by time zone; 198 is a
+    // late retry from someone already on 199.
+    for (const day of [198, 199, 200, 201]) expect(validateSubmit({ ...base(), day }, 200).ok).toBe(true);
+    expect(validateSubmit({ ...base(), day: 202 }, 200).error).toBe('invalid-day');
+    expect(validateSubmit({ ...base(), day: 197 }, 200).error).toBe('invalid-day');
   });
   it('rejects bad numbers', () => {
     expect(validateSubmit({ ...base(), points: -1 }, 200).ok).toBe(false);
