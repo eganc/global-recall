@@ -769,7 +769,7 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 }
 #dev-title { font-family: var(--font-head); font-weight: 900; font-size: 13px; letter-spacing: 2px; color: var(--amber); text-align: center; }
 #dev-code { font-family: var(--font-head); font-weight: 900; font-size: 34px; letter-spacing: 5px; color: var(--text); text-align: center; }
-#boards-device-note a { color: var(--amber); }
+#boards-device-note a, #boards-google-note a { color: var(--amber); }
 #boards-form-title {
   font-family: var(--font-head); font-weight: 900; font-size: 15px;
   letter-spacing: 2px; color: var(--amber);
@@ -1261,6 +1261,7 @@ body.home-done #install-banner.show {
       <a href="#" onclick="devicesOpen('give');return false" data-i18n="dev.another">📱 PLAY ON ANOTHER DEVICE</a>
       · <a href="#" onclick="devicesOpen('take');return false" data-i18n="dev.haveCode">HAVE A CODE?</a>
     </div>
+    <div class="boards-note" id="boards-google-note" style="display:none"></div>
     <div id="boards-device" class="board-card">
       <div id="dev-title"></div>
       <div id="dev-code"></div>
@@ -2387,6 +2388,14 @@ const STRINGS = {
     'dev.linkedNoName': 'LINKED · THIS DEVICE PLAYS AS YOU',
     'dev.playedElsewhere': 'YOU PLAYED TODAY’S DAILY ON ANOTHER DEVICE',
     'dev.shareText': 'Open this to play Global Recall as me on this device:',
+    'dev.google': 'SIGN IN WITH GOOGLE',
+    'dev.googleOn': 'SIGNED IN WITH GOOGLE',
+    'dev.unlink': 'UNLINK',
+    'dev.googleLinked': 'SIGNED IN · ANY DEVICE YOU SIGN IN ON PLAYS AS YOU',
+    'dev.googleCancelled': 'SIGN-IN CANCELLED',
+    'dev.googleFailed': 'SIGN-IN DIDN’T WORK. TRY AGAIN, OR USE A CODE.',
+    'dev.googleTaken': 'YOU’RE ALREADY SIGNED IN WITH ANOTHER GOOGLE ACCOUNT',
+    'dev.unlinked': 'GOOGLE UNLINKED. THIS DEVICE KEEPS PLAYING AS YOU.',
     'boards.expired': 'THAT INVITE LINK HAS EXPIRED',
     'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
 
@@ -2677,6 +2686,14 @@ const STRINGS = {
     'dev.linkedNoName': 'C’EST LIÉ · CET APPAREIL JOUE EN TON NOM',
     'dev.playedElsewhere': 'TU AS JOUÉ LE DÉFI DU JOUR SUR UN AUTRE APPAREIL',
     'dev.shareText': 'Ouvre ce lien pour jouer à Global Recall en mon nom sur cet appareil :',
+    'dev.google': 'SE CONNECTER AVEC GOOGLE',
+    'dev.googleOn': 'CONNECTÉ AVEC GOOGLE',
+    'dev.unlink': 'DÉLIER',
+    'dev.googleLinked': 'CONNECTÉ · TOUT APPAREIL OÙ TU TE CONNECTES JOUE EN TON NOM',
+    'dev.googleCancelled': 'CONNEXION ANNULÉE',
+    'dev.googleFailed': 'LA CONNEXION N’A PAS MARCHÉ. RÉESSAIE, OU UTILISE UN CODE.',
+    'dev.googleTaken': 'TU ES DÉJÀ CONNECTÉ AVEC UN AUTRE COMPTE GOOGLE',
+    'dev.unlinked': 'GOOGLE DÉLIÉ. CET APPAREIL CONTINUE DE JOUER EN TON NOM.',
     'boards.expired': 'CE LIEN D\'INVITATION A EXPIRÉ',
     'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
 
@@ -5448,6 +5465,7 @@ async function renderBoards() {
       ? `${T('boards.worldAs', { name: esc(handleFor(st.world).toUpperCase()) })}<a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">${T('boards.pickName')}</a>`
       : '';
 
+  renderGoogleNote();
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
   if (!list.children.length) list.innerHTML = `<div class="board-empty">${T('boards.loading')}</div>`;
   const datas = await Promise.all(boards.map(b => fetchBoard(b.id, b.member, day)));
@@ -5694,6 +5712,74 @@ async function devicesSync() {
   }
 }
 
+// ── Sign in with Google (web only; worker/signin.js) ─────────────────
+// Like a transfer code that doesn't expire: any device signed in to the same
+// Google account plays as the same player. Off in the store apps (Google
+// refuses sign-in inside a webview) and wherever the server says no.
+const AUTH_URL = `${API_ORIGIN}/api/auth`;
+let googleOn = false, googleLinked = false;
+async function authApi(path, body) {
+  try {
+    const res = body === undefined ? await fetch(`${AUTH_URL}${path}`)
+      : await fetch(`${AUTH_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } catch { return { ok: false, status: 0, data: {} }; }
+}
+function myBundle() {
+  if (!Storage.getBoards().world) Storage.setWorldMember(boardMakeMember());
+  return packIdentity(Storage.getBoards(), Storage.getDaily(), getDailyNumber(), Storage.localToday());
+}
+function renderGoogleNote() {
+  const el = document.getElementById('boards-google-note');
+  if (!el) return;
+  el.style.display = googleOn ? '' : 'none';
+  el.innerHTML = googleLinked
+    ? `${T('dev.googleOn')} · <a href="#" onclick="googleUnlink();return false">${T('dev.unlink')}</a>`
+    : `<a href="#" onclick="googleSignIn();return false">${T('dev.google')}</a>`;
+}
+async function googleCheck() {
+  if (IS_NATIVE) return;
+  const r = await authApi('');
+  googleOn = !!(r.ok && r.data.google);
+  // A linked player keeps the server's copy of their identity fresh, so a new
+  // device that signs in gets today's boards and Daily.
+  if (googleOn && Storage.getBoards().world) {
+    const s = await authApi('/identity', { bundle: myBundle() });
+    googleLinked = !!(s.ok && s.data.linked);
+  }
+  renderGoogleNote();
+}
+async function googleSignIn() {
+  await retryDailyPosts();
+  const r = await authApi('/google', { bundle: myBundle() });
+  if (!r.ok || !r.data.url) { toast(T(r.status ? 'dev.googleFailed' : 'boards.offlineRetry')); return; }
+  location.href = r.data.url;
+}
+async function googleUnlink() {
+  const r = await authApi('/unlink', { world: Storage.getBoards().world });
+  if (!r.ok) { toast(T(r.status ? 'dev.failed' : 'boards.offlineRetry')); return; }
+  googleLinked = false;
+  renderGoogleNote();
+  toast(T('dev.unlinked'));
+}
+// Back from Google: /play#signin=<outcome>.
+async function googleOnBoot() {
+  const m = location.hash.match(/^#signin=([A-Za-z0-9-]+)$/);
+  if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  const out = m[1];
+  const code = cleanTransferCode(out);
+  if (code) {
+    openBoards('start');
+    devicesOpen('take');
+    await devicesClaim(code);
+    googleLinked = true;
+  } else if (out === 'linked') { googleLinked = true; toast(T('dev.googleLinked')); }
+  else toast(T(out === 'cancelled' ? 'dev.googleCancelled' : out === 'taken' ? 'dev.googleTaken' : 'dev.googleFailed'));
+  return true;
+}
+
 // Boot: an invite link (?join=CODE) opens the join form; then retry any
 // result that didn't post last time.
 async function boardsOnBoot() {
@@ -5724,8 +5810,10 @@ async function boardsOnBoot() {
     document.getElementById('dev-input').value = formatTransferCode(claim);
     await devicesClaim(claim);
   }
+  await googleOnBoot();
   await retryDailyPosts();
-  devicesSync();
+  await devicesSync();
+  googleCheck();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
