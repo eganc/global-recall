@@ -26,6 +26,7 @@
 html, body { height: 100%; overflow: hidden; background: #0a0503; }
 
 :root {
+  --head-h: 52px;
   --bg:         #0a0503;
   --surface:    #2f1a17;
   --border:     #000;
@@ -134,7 +135,7 @@ body { font-family: var(--font-body); color: var(--text); }
   border-bottom: 3px solid var(--header-accent);
   box-shadow: 0 4px 0 #000;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 16px; height: 52px; z-index: 10;
+  padding: 0 16px; height: var(--head-h); z-index: 10;
 }
 #logo-globe {
   width: 26px; height: 26px; flex-shrink: 0;
@@ -157,8 +158,10 @@ body { font-family: var(--font-body); color: var(--text); }
 @media (hover: hover) {
   #menu-btn:hover { background: #1a1a1a; }
 }
+/* Lives outside #app (a fixed-position stacking context) so it opens above
+   the home sheet (#start-menu, 92) and the other overlays. */
 #menu-panel {
-  position: fixed; top: 56px; left: 12px; z-index: 30;
+  position: fixed; top: 56px; left: 12px; z-index: 97;
   background: var(--surface);
   border: 3px solid #000; box-shadow: var(--shadow);
   display: flex; flex-direction: column;
@@ -536,7 +539,9 @@ body { font-family: var(--font-body); color: var(--text); }
    #app and show via body.home-live. After the Daily, #start-menu is a sheet
    over the idle globe: score, streak, board, countdown, the same doors. */
 #start-menu {
-  position: fixed; inset: 0; z-index: 92;
+  /* Starts under the header, not at 0: the top of the gradient is clear, so
+     the header looks tappable, and covering it made ☰ and the logo dead. */
+  position: fixed; inset: 0; top: var(--head-h); z-index: 92;
   background: linear-gradient(180deg, rgba(10,5,3,0) 0%, rgba(10,5,3,0.55) 35%, rgba(10,5,3,0.96) 62%);
   display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
   padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
@@ -1114,21 +1119,6 @@ body.home-done #install-banner.show {
       <div id="score-display" class="hud-chip score-chip">0 / 0</div>
     </div>
   </div>
-  <div id="menu-panel" style="display:none">
-    <button class="menu-item" onclick="goHome()" data-i18n="menu.home">⌂ HOME</button>
-    <button class="menu-item" onclick="menuRestart()" data-i18n="menu.restart">↻ RESTART</button>
-    <button class="menu-item" onclick="menuEndNow()" data-i18n="menu.end">■ END GAME</button>
-    <button class="menu-item" id="menu-lite-btn" onclick="toggleRenderMode()">🗺 FLAT MAP</button>
-    <button class="menu-item" id="menu-install-btn" onclick="menuInstall()" data-i18n="menu.install">📲 INSTALL APP</button>
-    <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'" data-i18n="menu.about">ℹ ABOUT &amp; PRIVACY</button>
-    <div class="menu-lang">
-      <span data-i18n="menu.lang">🌐 LANGUAGE</span>
-      <button data-lang="en" onclick="setLang('en')" lang="en">ENGLISH</button>
-      <button data-lang="fr" onclick="setLang('fr')" lang="fr">FRANÇAIS</button>
-    </div>
-    <button class="menu-item" onclick="toggleMenu()" data-i18n="menu.close">CLOSE</button>
-    <div class="menu-divider" id="menu-build-tag">BUILD —</div>
-  </div>
   <div id="globe-wrap">
     <div id="globe-el"></div>
     <button class="home-board" id="home-live-board" style="display:none" onclick="openBoards('start')"></button>
@@ -1194,6 +1184,23 @@ body.home-done #install-banner.show {
 
 <!-- Toast -->
 <div id="toast"></div>
+
+<!-- Hamburger menu -->
+<div id="menu-panel" style="display:none">
+  <button class="menu-item" onclick="goHome()" data-i18n="menu.home">⌂ HOME</button>
+  <button class="menu-item" onclick="menuRestart()" data-i18n="menu.restart">↻ RESTART</button>
+  <button class="menu-item" onclick="menuEndNow()" data-i18n="menu.end">■ END GAME</button>
+  <button class="menu-item" id="menu-lite-btn" onclick="toggleRenderMode()">🗺 FLAT MAP</button>
+  <button class="menu-item" id="menu-install-btn" onclick="menuInstall()" data-i18n="menu.install">📲 INSTALL APP</button>
+  <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'" data-i18n="menu.about">ℹ ABOUT &amp; PRIVACY</button>
+  <div class="menu-lang">
+    <span data-i18n="menu.lang">🌐 LANGUAGE</span>
+    <button data-lang="en" onclick="setLang('en')" lang="en">ENGLISH</button>
+    <button data-lang="fr" onclick="setLang('fr')" lang="fr">FRANÇAIS</button>
+  </div>
+  <button class="menu-item" onclick="toggleMenu()" data-i18n="menu.close">CLOSE</button>
+  <div class="menu-divider" id="menu-build-tag">BUILD —</div>
+</div>
 
 <!-- End Screen -->
 <div id="end-screen" style="display:none">
