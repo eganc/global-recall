@@ -9,6 +9,7 @@
 //   POST { op: 'create', name }                 -> { id, name }
 //   POST { op: 'submit', day, kind, points, score, total, ms, name, boards: [{ id, member }] }
 //                                               -> { day, kind, results: [{ id, name, rank, of } | { id, error }] }
+//   POST { op: 'rename', name, boards: [{ id, member }] }  -> { updated }   name onto this player's existing rows
 //   GET  ?op=mine&me=TOK&kind=K                 -> { days: [{ day, points, score, total, ms }] }  this World token's recent Dailies
 //   POST { op: 'transfer', bundle }             -> { code, expires }   (src/devices.js)
 //   POST { op: 'claim', code }                  -> { bundle }          one use, 15 minutes
@@ -17,7 +18,9 @@
 // Rows older than KEEP_DAYS are deleted on each submit.
 //
 // Privacy posture matches the leaderboard: no accounts, no IP or user-agent
-// stored. A "member" is a random token the device made when it joined that
+// stored. Each row keeps the country the score came from (Cloudflare's
+// request.cf.country, two letters) for the flag on the World board.
+// World names go through a blocklist (src/boards.js) and world_hidden. A "member" is a random token the device made when it joined that
 // board; it's the write key for that row and isn't shared between boards.
 // The only free text is the display name a player chose and the board name.
 //
@@ -29,7 +32,7 @@
 import { getDailyNumber } from '../src/core.js';
 import {
   WORLD, makeCode, cleanCode, cleanBoardName, cleanKind, isMember,
-  validateSubmit, boardRowName,
+  validateSubmit, validateRename, boardRowName, cleanCountry,
 } from '../src/boards.js';
 import {
   makeTransferCode, cleanTransferCode, cleanBundle, sha256Hex, BUNDLE_MAX, TRANSFER_MINUTES,
@@ -90,7 +93,7 @@ async function createBoard(db, body) {
   return json(500, { error: 'code-collision' });
 }
 
-async function submit(db, body) {
+async function submit(db, body, country) {
   const today = getDailyNumber();
   const v = validateSubmit(body, today);
   if (!v.ok) return json(400, { error: v.error });
@@ -111,9 +114,9 @@ async function submit(db, body) {
     // OR IGNORE: the first score a member posts for a Daily is the one that
     // stands. A retried request or a replay can't overwrite it.
     const [, place, count] = await db.batch([
-      db.prepare(`INSERT OR IGNORE INTO board_scores (board, kind, day, member, name, points, score, total, ms)
-                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`)
-        .bind(id, kind, day, member, name, points, score, total, ms),
+      db.prepare(`INSERT OR IGNORE INTO board_scores (board, kind, day, member, name, points, score, total, ms, country)
+                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`)
+        .bind(id, kind, day, member, name, points, score, total, ms, country),
       ...placeStmts(db, id, kind, day, member),
     ]);
     const rank = place.results[0] ? place.results[0].rank : null;
@@ -135,13 +138,16 @@ async function readBoard(db, q) {
   const world = id === WORLD;
   const me = isMember(q.get('me')) ? q.get('me') : '';
   const [top, place, count] = await db.batch([
-    db.prepare(`SELECT member, name, score, total, ms FROM board_scores WHERE ${SLOT} ${ORDER} LIMIT ?4`)
+    db.prepare(`SELECT member, name, score, total, ms, country,
+        EXISTS (SELECT 1 FROM world_hidden h WHERE h.member = board_scores.member) AS hidden
+        FROM board_scores WHERE ${SLOT} ${ORDER} LIMIT ?4`)
       .bind(id, kind, day, world ? TOP_WORLD : TOP_PRIVATE),
     ...placeStmts(db, id, kind, day, me),
   ]);
   const entries = top.results.map((r, i) => ({
     rank: i + 1,
-    name: boardRowName(r.name, r.member, world),
+    name: boardRowName(world && r.hidden ? '' : r.name, r.member, world),
+    ...(world && r.country ? { country: r.country } : {}),
     score: r.score, total: r.total, ms: r.ms,
     me: !!me && r.member === me,
   }));
@@ -164,6 +170,20 @@ async function readMine(db, q) {
       WHERE board = ?1 AND kind = ?2 AND member = ?3 AND day >= ?4 ORDER BY day`)
     .bind(WORLD, kind, me, getDailyNumber() - KEEP_DAYS).all();
   return json(200, { days: results });
+}
+
+// A player's name lives on their device and is copied onto each row when they
+// post, so a name picked after posting (or a change) would leave old rows
+// behind: one player, two names. The client sends its current name and every
+// board token it holds; only the token's holder can write that row.
+async function rename(db, body) {
+  const v = validateRename(body);
+  if (!v.ok) return json(400, { error: v.error });
+  const { name, boards } = v.value;
+  const res = await db.batch(boards.map(({ id, member }) =>
+    db.prepare('UPDATE board_scores SET name = ?1 WHERE board = ?2 AND member = ?3 AND name <> ?1')
+      .bind(name, id, member)));
+  return json(200, { updated: res.reduce((n, r) => n + ((r.meta && r.meta.changes) || 0), 0) });
 }
 
 async function makeTransfer(db, body) {
@@ -223,7 +243,8 @@ export async function handleBoards(request, env) {
       catch { return json(400, { error: 'invalid-json' }); }
       const op = body && body.op;
       if (op === 'create') return await createBoard(db, body);
-      if (op === 'submit') return await submit(db, body);
+      if (op === 'submit') return await submit(db, body, cleanCountry(request.cf && request.cf.country));
+      if (op === 'rename') return await rename(db, body);
       if (op === 'transfer') return await makeTransfer(db, body);
       if (op === 'claim') return await claimTransfer(db, body);
       return json(400, { error: 'invalid-op' });

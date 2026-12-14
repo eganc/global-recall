@@ -729,6 +729,17 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   border-bottom: 1px solid rgba(255,255,255,0.06);
 }
 .board-row .lb-initials { letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Flags on the World board. Windows has no flag emoji (it draws "CA"), so a
+   flag-only font fills in: Twemoji flags (CC-BY 4.0, Twitter) via
+   country-flag-emoji-polyfill (MIT, TalkJS). unicode-range means it's only
+   fetched when a flag is on screen, and only used for flags. */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  src: url('/icons/TwemojiCountryFlags.woff2') format('woff2');
+  unicode-range: U+1F1E6-1F1FF;
+  font-display: swap;
+}
+.board-flag { font-family: 'Twemoji Country Flags', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; letter-spacing: 0; margin-right: 6px; }
 .board-row.lb-row-mine { background: rgba(34,197,94,0.16); box-shadow: inset 3px 0 0 var(--mint); }
 .board-row.gap { grid-template-columns: 1fr; text-align: center; color: var(--text-muted); padding: 2px; }
 .board-empty { font-family: var(--font-head); font-size: 11px; font-style: italic; color: var(--text-muted); padding: 8px 4px; text-align: center; }
@@ -2358,6 +2369,7 @@ const STRINGS = {
     'boards.formName': 'YOUR NAME',
     'boards.formSave': 'SAVE',
     'boards.needName': 'PICK A NAME YOUR FRIENDS WILL KNOW',
+    'boards.nameNotWorld': "FRIEND BOARDS WILL SHOW THAT NAME. THE WORLD BOARD WON'T.",
     'boards.needBoardName': 'NAME THE BOARD',
     'boards.createFailed': 'COULD NOT CREATE BOARD',
     'boards.offlineRetry': 'OFFLINE · TRY AGAIN',
@@ -2656,6 +2668,7 @@ const STRINGS = {
     'boards.formName': 'TON NOM',
     'boards.formSave': 'ENREGISTRER',
     'boards.needName': 'CHOISIS UN NOM QUE TES AMIS RECONNAÎTRONT',
+    'boards.nameNotWorld': 'TES AMIS VERRONT CE NOM. PAS LE CLASSEMENT MONDIAL.',
     'boards.needBoardName': 'DONNE UN NOM AU CLASSEMENT',
     'boards.createFailed': 'IMPOSSIBLE DE CRÉER LE CLASSEMENT',
     'boards.offlineRetry': 'HORS LIGNE · RÉESSAIE',
@@ -5031,8 +5044,61 @@ function handleFor(member) {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
   return `${HANDLE_ADJ[h % HANDLE_ADJ.length]} ${HANDLE_NOUN[(h >>> 8) % HANDLE_NOUN.length]}`;
 }
+// A short English and French blocklist for names shown to strangers. It will
+// miss creative spellings; a name that gets through can be hidden by hand
+// (world_hidden, see worker/boards.js). BAD_PARTS match anywhere in the
+// name, so only words that don't hide inside ordinary names go there; the
+// rest (BAD_WORDS) match a whole word or the whole name run together.
+const BAD_PARTS = [
+  'fuck', 'fuk', 'fck', 'shit', 'cunt', 'nigger', 'nigga', 'niga', 'faggot', 'fagot',
+  'bitch', 'whore', 'slut', 'rapist', 'nazi', 'hitler', 'porn', 'penis', 'vagina',
+  'pussy', 'dildo', 'wank', 'twat', 'retard', 'asshole', 'molest', 'pedo',
+  'merde', 'putain', 'salope', 'connard', 'conasse', 'connasse', 'encule', 'nique',
+  'batard', 'bougnoul', 'tapette', 'couille',
+];
+const BAD_WORDS = new Set([
+  'ass', 'arse', 'dick', 'cock', 'tit', 'tits', 'cum', 'sex', 'anal', 'anus', 'fag',
+  'jizz', 'spic', 'chink', 'kike', 'coon', 'kkk', 'pute', 'bite', 'con', 'cul', 'pd',
+]);
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
+function nameWords(name) {
+  return String(name || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[0-9@$!|]/g, (c) => LEET[c])
+    .split(/[^a-z]+/).filter(Boolean);
+}
+function nameIsClean(name) {
+  const words = nameWords(name);
+  const whole = words.join('');
+  const squeezed = whole.replace(/(.)\1+/g, '$1');   // fuuuck -> fuck
+  for (const w of [whole, squeezed]) {
+    if (BAD_PARTS.some(p => w.includes(p))) return false;
+  }
+  return !BAD_WORDS.has(whole) && !BAD_WORDS.has(squeezed) && !words.some(w => BAD_WORDS.has(w));
+}
+
+// Can this name go on the world board as typed? It needs a letter (a name of
+// only emoji or digits reads as broken) and has to pass the blocklist.
+function worldNameOk(name) {
+  return /\p{L}/u.test(String(name || '')) && nameIsClean(name);
+}
+
+// Where a score was posted from, as Cloudflare reports it: two letters, or
+// nothing for unknown (XX) and Tor (T1).
+function cleanCountry(raw) {
+  const s = String(raw || '').toUpperCase();
+  return /^[A-Z]{2}$/.test(s) && s !== 'XX' && s !== 'T1' ? s : '';
+}
+
+// "CA" -> the Canadian flag emoji. play.html loads a flag font, because
+// Windows draws these as two letters.
+function flagEmoji(cc) {
+  const s = cleanCountry(cc);
+  return s ? String.fromCodePoint(...[...s].map(ch => 0x1f1e6 + ch.charCodeAt(0) - 65)) : '';
+}
+
 function boardRowName(name, member, world) {
-  if (world) return String(name || '').replace(/[^A-Za-z]/g, '') ? worldInitialsOf(name) : handleFor(member);
+  if (world) return worldNameOk(name) ? name : handleFor(member);
   return name || handleFor(member);
 }
 function dailyIdPoints(named, perfect) { return named * 100 + perfect; }
@@ -5309,7 +5375,19 @@ async function sendDailyPost(key) {
   if (r.ok && Array.isArray(r.data.results)) {
     Storage.markDailyPostSent(key, r.data.results);
     for (const t of targets) delete boardCache[`${t.id}:${day}:${kind}`];
+    await syncBoardName();
   }
+}
+
+// Rows keep the name they were posted with. Put the current name on every
+// row this player owns, so a name picked (or changed) after posting doesn't
+// leave them as two people: a handle on World and a name on a friend board.
+async function syncBoardName() {
+  const st = Storage.getBoards();
+  if (!st.name || !st.world) return;
+  const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list.map(b => ({ id: b.id, member: b.member }))];
+  const r = await boardsApi('POST', { op: 'rename', name: st.name, boards });
+  if (r.ok && r.data.updated) for (const k of Object.keys(boardCache)) delete boardCache[k];
 }
 
 function renderEndBoards(key, fresh) {
@@ -5405,7 +5483,7 @@ function boardCardHtml(b, data, post, day) {
     const shown = isWorld ? data.entries.slice(0, 10) : data.entries;
     const row = (e) => `<div class="board-row${e.me ? ' lb-row-mine' : ''}">
         <div class="lb-rank">#${e.rank}</div>
-        <div class="lb-initials">${esc(e.name)}${e.me ? `<span class="lb-you">${T('boards.you')}</span>` : ''}</div>
+        <div class="lb-initials">${e.country ? `<span class="board-flag" title="${esc(e.country)}">${flagEmoji(e.country)}</span>` : ''}${esc(e.name)}${e.me ? `<span class="lb-you">${T('boards.you')}</span>` : ''}</div>
         <div class="lb-score">${boardScoreText(e.score, e.total)}</div>
         <div class="lb-date">${e.ms != null ? fmt(e.ms / 1000) : ''}</div>
       </div>`;
@@ -5444,10 +5522,6 @@ function boardScoreText(score, total) {
 function pinBestText(best) {
   if (!best || best > PIN_ROUNDS * PIN_MAX) return '';
   return `${fmtN(best)} / ${fmtN(PIN_ROUNDS * PIN_MAX)}`;
-}
-
-function worldInitialsOf(name) {
-  return String(name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) || '???';
 }
 
 let boardsRenderSeq = 0;
@@ -5527,7 +5601,10 @@ async function boardsFormSubmit() {
   if (bEl.style.display !== 'none') {
     const name = boardCleanName(bEl.value);
     if (!name) { toast(T('boards.needName')); bEl.focus(); return; }
+    const changed = name !== Storage.getBoards().name;
     Storage.setBoardName(name);
+    if (!worldNameOk(name)) toast(T('boards.nameNotWorld'));
+    if (changed) syncBoardName().then(renderBoards);
   }
   if (mode === 'name') { boardsFormClose(); renderBoards(); return; }
 
