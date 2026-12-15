@@ -246,8 +246,135 @@ export function validateSubmit(body, todayNum) {
     seen.add(id);
     boards.push({ id, member: b.member });
   }
+  // Optional per-pin points, for the boards' stats. They have to add up to
+  // the points posted; anything off is dropped rather than refused, so a
+  // client bug never costs anyone their score.
+  const pins = cleanPins(body.pins, points);
   return {
     ok: true,
-    value: { day, kind, points, score, total, ms: Math.floor(ms), name: cleanName(body.name), boards },
+    value: { day, kind, points, score, total, ms: Math.floor(ms), name: cleanName(body.name), boards, pins },
   };
+}
+
+export const PINS_MAX = 20;
+export const PIN_POINTS_MAX = 100;
+// [100, 56, 0, …] -> '100,56,0,…', or '' when missing or not a fit.
+export function cleanPins(raw, points) {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > PINS_MAX) return '';
+  let sum = 0;
+  for (const p of raw) {
+    if (!Number.isInteger(p) || p < 0 || p > PIN_POINTS_MAX) return '';
+    sum += p;
+  }
+  return sum === points ? raw.join(',') : '';
+}
+
+// ── A board's week ─────────────────────────────────────────────────
+// GET ?op=week gives the last WEEK_DAYS Dailies of a board: every player's
+// score each day (private boards; World only sends yours), the count and
+// average each day, and per-question pin averages for days the reader may
+// see. These turn that into the strip and the STATS tab. Shared with
+// play.html (mirrored).
+
+export const WEEK_DAYS = 7;
+export const RIGHT_COUNTRY_PTS = 50;   // a pin this good landed in the right country (src/pin.js)
+
+// Pin averages for a day are spoilers until that Daily is over everywhere,
+// unless the reader has played it. todayNum is the server's UTC Daily;
+// players run up to a day ahead of it.
+export function pinsVisible(day, todayNum, played) {
+  return played || day < todayNum - 1;
+}
+
+// Rows of pins strings -> { n, avg: [...], right: [...] } per question.
+export function pinTally(pinsList) {
+  const sums = [], right = [], counts = [];
+  let n = 0;
+  for (const s of pinsList) {
+    if (!s) continue;
+    const ps = String(s).split(',').map(Number);
+    n++;
+    ps.forEach((p, i) => {
+      sums[i] = (sums[i] || 0) + p;
+      counts[i] = (counts[i] || 0) + 1;
+      right[i] = (right[i] || 0) + (p >= RIGHT_COUNTRY_PTS ? 1 : 0);
+    });
+  }
+  return { n, avg: sums.map((t, i) => Math.round(t / counts[i])), right };
+}
+
+// Day winner: most points, then faster. Ties beyond that share nothing:
+// the first one listed keeps it, as on the board.
+function dayWinner(players, day) {
+  let best = null;
+  for (const p of players) {
+    const r = p.days[day];
+    if (r && (!best || r.score > best.r.score || (r.score === best.r.score && r.ms < best.r.ms))) best = { p, r };
+  }
+  return best && best.p;
+}
+
+// Everything the strip and STATS tab show, from an op=week answer.
+// minPins: how many pins a question needs before it can be called hardest
+// (2 on a friend board, more on World).
+export function weekStats(week, { minPins = 2 } = {}) {
+  const days = week.days || [];
+  const players = (week.players || []).map(p => ({ ...p, days: p.days || {} }));
+  const winners = {};   // day -> index into players
+  for (const d of days) { const w = dayWinner(players, d); if (w) winners[d] = players.indexOf(w); }
+  const rows = players.map((p, idx) => {
+    const played = days.filter(d => p.days[d]);
+    const scores = played.map(d => p.days[d].score);
+    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const avgMs = played.length ? Math.round(played.reduce((a, d) => a + p.days[d].ms, 0) / played.length) : 0;
+    // Least-squares slope of score over the week's days, points per day.
+    let rise = 0;
+    if (played.length >= 3) {
+      const xs = played.map(d => d), mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+      let num = 0, den = 0;
+      xs.forEach((x, i) => { num += (x - mx) * (scores[i] - avg); den += (x - mx) ** 2; });
+      rise = den ? Math.round(num / den) : 0;
+    }
+    const best = played.reduce((b, d) => (!b || p.days[d].score > p.days[b].score ? d : b), null);
+    return { idx, name: p.name, me: !!p.me, played: played.length, avg, avgMs, rise, best,
+      wins: days.filter(d => winners[d] === idx).length };
+  });
+  rows.sort((a, b) => b.played - a.played || b.avg - a.avg);
+
+  const active = rows.filter(r => r.played);
+  const top = (list, key, dir = 1) => {   // dir -1: lowest wins
+    if (!list.length) return null;
+    const v = Math.max(...list.map(r => dir * r[key]));
+    return { names: list.filter(r => dir * r[key] === v).map(r => r.name), value: dir * v };
+  };
+  const awards = {};
+  if (active.length >= 2) {
+    const w = top(active.filter(r => r.wins), 'wins');
+    if (w) awards.wins = w;
+    awards.played = top(active, 'played');
+    let bestDay = null;
+    for (const p of players) for (const d of days) {
+      const r = p.days[d];
+      if (r && (!bestDay || r.score > bestDay.score)) bestDay = { name: p.name, score: r.score, day: d };
+    }
+    awards.best = bestDay;
+    const steady = active.filter(r => r.played >= 3);
+    const rise = top(steady.filter(r => r.rise > 0), 'rise');
+    if (rise) awards.rise = rise;
+    const quick = top(steady, 'avgMs', -1);
+    if (quick) awards.quick = quick;
+    const avg = top(steady, 'avg');
+    if (avg) awards.avg = avg;
+  }
+
+  const qs = [];
+  for (const d of days) {
+    const t = week.pins && week.pins[d];
+    if (!t || t.n < minPins) continue;
+    t.avg.forEach((avg, i) => qs.push({ day: d, i, avg, right: t.right[i], n: t.n }));
+  }
+  const hardest = [...qs].sort((a, b) => a.avg - b.avg || a.right - b.right).slice(0, 3);
+  const easiest = [...qs].sort((a, b) => b.avg - a.avg || b.right - a.right)
+    .filter(q => !hardest.includes(q)).slice(0, 1);
+  return { days, players, winners, rows, awards, hardest, easiest };
 }

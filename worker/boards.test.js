@@ -156,6 +156,51 @@ describe('boards worker', () => {
     expect((await call('GET', { op: 'mine', me: 'nope', kind: 'id10' }))[0]).toBe(400);
   });
 
+  it('reads a week: every player on a friend board, only me on World', async () => {
+    const fam = await create('Family');
+    const me = makeMember(), milo = makeMember(), wme = makeMember();
+    const post = (pts, member, d, name, pins) => call('POST', {
+      op: 'submit', day: d, kind: 'pin100', points: pts, score: pts, total: 1000, ms: 60000, name,
+      boards: [{ id: fam.id, member }, { id: 'world', member: member === me ? wme : makeMember() }], pins,
+    });
+    await post(300, me, day, 'Egan', [100, 100, 100, 0, 0, 0, 0, 0, 0, 0]);
+    await post(500, milo, day, 'Milo', [100, 100, 100, 100, 100, 0, 0, 0, 0, 0]);
+    await post(400, milo, day - 1, 'Milo', [40, 40, 40, 40, 40, 40, 40, 40, 40, 40]);
+    await post(10, me, day - 1, 'Egan', [1, 2, 3]);   // doesn't add up: kept, without pins
+
+    const [s, w] = await call('GET', { op: 'week', id: fam.id, day, kind: 'pin100', me });
+    expect(s).toBe(200);
+    expect(w.days).toHaveLength(7);
+    expect(w.days[6]).toBe(day);
+    expect([...w.players].sort((a, b) => a.name.localeCompare(b.name))).toEqual([
+      { name: 'Egan', me: true, days: { [day]: { score: 300, total: 1000, ms: 60000 }, [day - 1]: { score: 10, total: 1000, ms: 60000 } } },
+      { name: 'Milo', me: false, days: { [day]: { score: 500, total: 1000, ms: 60000 }, [day - 1]: { score: 400, total: 1000, ms: 60000 } } },
+    ].map(p => expect.objectContaining(p)));
+    expect(w.count[day]).toEqual({ n: 2, avg: 400 });
+    expect(w.pins[day]).toEqual({ n: 2, avg: [100, 100, 100, 50, 50, 0, 0, 0, 0, 0], right: [2, 2, 2, 1, 1, 0, 0, 0, 0, 0] });
+    expect(w.pins[day - 1]).toEqual({ n: 1, avg: Array(10).fill(40), right: Array(10).fill(0) });
+    expect(JSON.stringify(w)).not.toContain(me);
+
+    // World: only my own rows.
+    const [, ww] = await call('GET', { op: 'week', id: 'world', day, kind: 'pin100', me: wme });
+    expect(ww.players).toHaveLength(1);
+    expect(ww.players[0].me).toBe(true);
+    expect(ww.count[day].n).toBe(2);
+  });
+
+  it('keeps a day\'s pin averages from anyone who has not played it', async () => {
+    const fam = await create('Family');
+    await call('POST', {
+      op: 'submit', day, kind: 'pin100', points: 100, score: 100, total: 1000, ms: 1, name: 'A',
+      boards: [{ id: fam.id, member: makeMember() }], pins: [100, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    });
+    const [, w] = await call('GET', { op: 'week', id: fam.id, day, kind: 'pin100', me: makeMember() });
+    expect(w.pins[day]).toBeUndefined();
+    expect(w.players).toHaveLength(1);
+    expect((await call('GET', { op: 'week', id: fam.id, day: day + 2, kind: 'pin100' }))[0]).toBe(400);
+    expect((await call('GET', { op: 'week', id: 'ABCDEF', day, kind: 'pin100' }))[0]).toBe(404);
+  });
+
   it('hands an identity over once, by code', async () => {
     const world = makeMember();
     const bundle = packIdentity({ name: 'Egger', world, list: [] }, {}, day, 20000);
