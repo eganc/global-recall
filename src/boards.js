@@ -68,10 +68,65 @@ function cleanText(raw, max) {
 export function cleanName(raw)      { return cleanText(raw, NAME_MAX); }
 export function cleanBoardName(raw) { return cleanText(raw, BOARD_NAME_MAX); }
 
-// The world board is strangers, so it shows arcade initials, not free text.
+// The world board is strangers. It shows the same name as a friend board,
+// unless the name trips the blocklist below; then it shows the handle.
+// Kept for the old Sprint/Strict initials screen's tests.
 export function worldInitials(name) {
   const s = String(name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
   return s || '???';
+}
+
+// A short English and French blocklist for names shown to strangers. It will
+// miss creative spellings; a name that gets through can be hidden by hand
+// (world_hidden, see worker/boards.js). BAD_PARTS match anywhere in the
+// name, so only words that don't hide inside ordinary names go there; the
+// rest (BAD_WORDS) match a whole word or the whole name run together.
+const BAD_PARTS = [
+  'fuck', 'fuk', 'fck', 'shit', 'cunt', 'nigger', 'nigga', 'niga', 'faggot', 'fagot',
+  'bitch', 'whore', 'slut', 'rapist', 'nazi', 'hitler', 'porn', 'penis', 'vagina',
+  'pussy', 'dildo', 'wank', 'twat', 'retard', 'asshole', 'molest', 'pedo',
+  'merde', 'putain', 'salope', 'connard', 'conasse', 'connasse', 'encule', 'nique',
+  'batard', 'bougnoul', 'tapette', 'couille',
+];
+const BAD_WORDS = new Set([
+  'ass', 'arse', 'dick', 'cock', 'tit', 'tits', 'cum', 'sex', 'anal', 'anus', 'fag',
+  'jizz', 'spic', 'chink', 'kike', 'coon', 'kkk', 'pute', 'bite', 'con', 'cul', 'pd',
+]);
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
+function nameWords(name) {
+  return String(name || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[0-9@$!|]/g, (c) => LEET[c])
+    .split(/[^a-z]+/).filter(Boolean);
+}
+export function nameIsClean(name) {
+  const words = nameWords(name);
+  const whole = words.join('');
+  const squeezed = whole.replace(/(.)\1+/g, '$1');   // fuuuck -> fuck
+  for (const w of [whole, squeezed]) {
+    if (BAD_PARTS.some(p => w.includes(p))) return false;
+  }
+  return !BAD_WORDS.has(whole) && !BAD_WORDS.has(squeezed) && !words.some(w => BAD_WORDS.has(w));
+}
+
+// Can this name go on the world board as typed? It needs a letter (a name of
+// only emoji or digits reads as broken) and has to pass the blocklist.
+export function worldNameOk(name) {
+  return /\p{L}/u.test(String(name || '')) && nameIsClean(name);
+}
+
+// Where a score was posted from, as Cloudflare reports it: two letters, or
+// nothing for unknown (XX) and Tor (T1).
+export function cleanCountry(raw) {
+  const s = String(raw || '').toUpperCase();
+  return /^[A-Z]{2}$/.test(s) && s !== 'XX' && s !== 'T1' ? s : '';
+}
+
+// "CA" -> the Canadian flag emoji. play.html loads a flag font, because
+// Windows draws these as two letters.
+export function flagEmoji(cc) {
+  const s = cleanCountry(cc);
+  return s ? String.fromCodePoint(...[...s].map(ch => 0x1f1e6 + ch.charCodeAt(0) - 65)) : '';
 }
 
 // A player who hasn't picked a name still needs one on the boards: a row of
@@ -98,11 +153,32 @@ export function handleFor(member) {
   return `${HANDLE_ADJ[h % HANDLE_ADJ.length]} ${HANDLE_NOUN[(h >>> 8) % HANDLE_NOUN.length]}`;
 }
 
-// What a board row shows: initials on the world board (strangers), the
-// chosen name on a private one, and the handle when there's no name yet.
+// What a board row shows: the chosen name, or the handle when there's no
+// name yet. On the world board (strangers) a name that fails the blocklist
+// also shows the handle.
 export function boardRowName(name, member, world) {
-  if (world) return String(name || '').replace(/[^A-Za-z]/g, '') ? worldInitials(name) : handleFor(member);
+  if (world) return worldNameOk(name) ? name : handleFor(member);
   return name || handleFor(member);
+}
+
+// A rename: the player's current name and every board row they own, so a
+// name picked or changed after a post shows on all their old rows too.
+export function validateRename(body) {
+  if (!body || typeof body !== 'object') return { ok: false, error: 'invalid-body' };
+  const name = cleanName(body.name);
+  if (!name) return { ok: false, error: 'invalid-name' };
+  if (!Array.isArray(body.boards) || body.boards.length < 1 || body.boards.length > 21) {
+    return { ok: false, error: 'invalid-boards' };
+  }
+  const boards = [];
+  const seen = new Set();
+  for (const b of body.boards) {
+    const id = cleanCode(b && b.id);
+    if (!id || seen.has(id) || !isMember(b.member)) return { ok: false, error: 'invalid-boards' };
+    seen.add(id);
+    boards.push({ id, member: b.member });
+  }
+  return { ok: true, value: { name, boards } };
 }
 
 // Scoring variant, so a change to the Daily's format never ranks old-style

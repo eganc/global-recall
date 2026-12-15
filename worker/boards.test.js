@@ -1,16 +1,18 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { handleBoards } from './boards.js';
 import { fakeD1 } from './test-d1.js';
-import { makeMember, cleanCode } from '../src/boards.js';
+import { makeMember, cleanCode, handleFor } from '../src/boards.js';
 import { packIdentity, formatTransferCode } from '../src/devices.js';
 import { getDailyNumber } from '../src/core.js';
 
 const day = getDailyNumber();
 let env;
+let country = 'CA';
 const call = async (method, arg) => {
   const req = method === 'GET'
     ? new Request(`https://x/api/boards?${new URLSearchParams(arg)}`)
     : new Request('https://x/api/boards', { method, body: typeof arg === 'string' ? arg : JSON.stringify(arg) });
+  if (method === 'POST') Object.defineProperty(req, 'cf', { value: { country } });
   const res = await handleBoards(req, env);
   return [res.status, res.status === 204 ? null : await res.json()];
 };
@@ -21,7 +23,7 @@ const submit = (points, { name = 'P', boards, d = day, ms = 60000 } = {}) => cal
 });
 
 describe('boards worker', () => {
-  beforeEach(() => { env = { DB: fakeD1() }; });
+  beforeEach(() => { env = { DB: fakeD1() }; country = 'CA'; });
 
   it('503s cleanly when the database is not bound', async () => {
     const res = await handleBoards(new Request('https://x/api/boards?op=meta&id=world'), {});
@@ -75,7 +77,7 @@ describe('boards worker', () => {
     expect(out.results[0]).toMatchObject({ rank: 1, of: 1 });
   });
 
-  it('reads a board with my row flagged; world shows initials', async () => {
+  it('reads a board with my row flagged; world shows the same name', async () => {
     const fam = await create('Family');
     const mine = makeMember();
     await submit(900, { name: 'Milo', boards: [{ id: fam.id, member: makeMember() }, { id: 'world', member: makeMember() }] });
@@ -85,8 +87,42 @@ describe('boards worker', () => {
     expect(b).toMatchObject({ name: 'Family', of: 2, rank: 2 });
     expect(b.entries.map(e => [e.rank, e.name, e.score, e.total, e.me])).toEqual([[1, 'Milo', 9, 10, false], [2, 'Dad', 8, 10, true]]);
     const [, w] = await call('GET', { op: 'board', id: 'world', day, kind: 'id10' });
-    expect(w.entries[0].name).toBe('MIL');
+    expect(w.entries[0]).toMatchObject({ name: 'Milo', country: 'CA' });
     expect(w.rank).toBeNull();
+    expect(b.entries[0].country).toBeUndefined();   // flags are a World thing
+  });
+
+  it('keeps only the country, and nothing for unknown or Tor', async () => {
+    country = 'T1';
+    await submit(900, { name: 'Anon' });
+    country = 'fr';
+    await submit(800, { name: 'Zoe' });
+    const [, w] = await call('GET', { op: 'board', id: 'world', day, kind: 'id10' });
+    expect(w.entries.map(e => [e.name, e.country])).toEqual([['Anon', undefined], ['Zoe', 'FR']]);
+  });
+
+  it('a rude name shows on World as the handle; a hidden one too', async () => {
+    const rude = makeMember(), hid = makeMember();
+    await submit(900, { name: 'Fuuuck', boards: [{ id: 'world', member: rude }] });
+    await submit(800, { name: 'Sneaky', boards: [{ id: 'world', member: hid }] });
+    env.DB.sqlite.prepare('INSERT INTO world_hidden VALUES (?, 1)').run(hid);
+    const [, w] = await call('GET', { op: 'board', id: 'world', day, kind: 'id10' });
+    expect(w.entries.map(e => e.name)).toEqual([handleFor(rude), handleFor(hid)]);
+  });
+
+  it('a rename reaches the rows posted before it, on every board', async () => {
+    const fam = await create('Family');
+    const w = makeMember(), f = makeMember(), other = makeMember();
+    await submit(900, { name: '', boards: [{ id: 'world', member: w }] });            // played before picking a name
+    await submit(900, { name: 'MCA', boards: [{ id: fam.id, member: f }] });          // then joined a board as MCA
+    await submit(800, { name: 'Dad', d: day - 1, boards: [{ id: 'world', member: other }] });
+    const [s, out] = await call('POST', { op: 'rename', name: 'MCA', boards: [{ id: 'world', member: w }, { id: fam.id, member: f }] });
+    expect([s, out]).toEqual([200, { updated: 1 }]);
+    const [, wb] = await call('GET', { op: 'board', id: 'world', day, kind: 'id10' });
+    expect(wb.entries[0].name).toBe('MCA');
+    expect(env.DB.sqlite.prepare("SELECT name FROM board_scores WHERE member = ?").get(other).name).toBe('Dad');
+    expect((await call('POST', { op: 'rename', name: ' ', boards: [{ id: 'world', member: w }] }))[0]).toBe(400);
+    expect((await call('POST', { op: 'rename', name: 'X', boards: [{ id: 'world', member: 'nope' }] }))[0]).toBe(400);
   });
 
   it('refuses posts to a board that does not exist', async () => {
@@ -96,7 +132,7 @@ describe('boards worker', () => {
   });
 
   it('drops rows older than ten days', async () => {
-    env.DB.sqlite.prepare(`INSERT INTO board_scores VALUES ('world','id10',?,'a000000000000000','x',1,0,10,1)`).run(day - 11);
+    env.DB.sqlite.prepare(`INSERT INTO board_scores (board, kind, day, member, name, points, score, total, ms) VALUES ('world','id10',?,'a000000000000000','x',1,0,10,1)`).run(day - 11);
     await submit(100);
     expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM board_scores').get().n).toBe(1);
   });
