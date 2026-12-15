@@ -711,7 +711,6 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   font-family: var(--font-head); font-size: 10px; letter-spacing: 2px;
   color: var(--text-muted); text-align: center;
 }
-#boards-day-tabs { display: flex; gap: 6px; }
 .board-card {
   background: var(--surface);
   border: 3px solid #000; box-shadow: var(--shadow);
@@ -762,6 +761,65 @@ body.home-done #hud, body.home-done #bottom { visibility: hidden; }
   padding: 6px 10px;
 }
 .board-btn.go { background: var(--amber); color: #000; }
+.card-tabs { display: flex; gap: 4px; padding: 6px 0 4px; }
+.card-tabs .lb-tab { font-size: 10px; padding: 5px 4px; box-shadow: none; }
+.day-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 4px 4px 6px; font-family: var(--font-head); font-size: 10px; letter-spacing: 2px; color: var(--amber);
+}
+.day-head .board-btn { padding: 4px 8px; font-size: 10px; }
+/* The week strip: a row per player, a cell per Daily, 👑 on the day's winner. */
+.wk-label {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-family: var(--font-head); font-weight: 700; font-size: 10px; letter-spacing: 2px; color: var(--amber);
+  padding: 12px 4px 4px;
+}
+.wk-label span { font-weight: 400; font-size: 9px; letter-spacing: 1px; color: var(--text-muted); text-align: right; }
+.wk-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, minmax(22px, 30px)) 36px;
+  gap: 3px; align-items: center; padding: 1.5px 4px;
+  font-family: var(--font-head); font-size: 12px;
+}
+.wk-n { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-n.me { color: var(--mint); }
+.wk-t { text-align: right; font-weight: 900; font-size: 11px; }
+.wk-h {
+  font-family: var(--font-head); font-size: 9px; letter-spacing: 1px; color: var(--text-muted);
+  background: none; border: 0; padding: 2px 0; cursor: pointer; text-align: center;
+}
+span.wk-h { cursor: default; text-align: right; }
+.wk-h.today { color: var(--amber); }
+.wk-h.sel { color: #000; background: var(--amber); border-radius: 2px; }
+.wk-c {
+  height: 22px; border: 0; border-radius: 2px; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head); font-size: 11px; font-weight: 900;
+  background: rgba(255,255,255,0.04); color: var(--text-muted);
+}
+.wk-c.on { color: #000; }
+.wk-c.sel { outline: 2px solid var(--amber); outline-offset: -1px; }
+.wk-hint, .wk-facts {
+  font-family: var(--font-head); font-size: 9px; letter-spacing: 1px; color: var(--text-muted);
+  padding: 6px 4px 2px; text-align: center;
+}
+.wk-facts { font-size: 11px; letter-spacing: 0.5px; color: var(--text); text-align: left; line-height: 1.6; }
+.awards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 0 2px; }
+.award { background: rgba(0,0,0,0.28); border: 2px solid #000; padding: 7px 8px; font-family: var(--font-head); min-width: 0; }
+.award-k { font-size: 9px; letter-spacing: 1.5px; color: var(--text-muted); }
+.award-v { font-size: 14px; font-weight: 900; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.award-d { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+.hard-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 70px 26px 44px; gap: 8px; align-items: center;
+  padding: 5px 4px; font-family: var(--font-head); font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.hard-n { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hard-d { font-size: 9px; letter-spacing: 1px; color: var(--text-muted); font-weight: 400; }
+.hard-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 1px; overflow: hidden; }
+.hard-bar i { display: block; height: 100%; background: var(--red); }
+.hard-bar.good i { background: var(--mint); }
+.hard-v { text-align: right; font-weight: 900; font-size: 12px; }
+.hard-r { text-align: right; font-size: 11px; color: var(--text-muted); }
 .boards-actions { display: flex; gap: 8px; }
 .boards-actions .end-btn { flex: 1; padding: 12px 8px; font-size: 13px; }
 #boards-form {
@@ -1255,10 +1313,6 @@ body.home-done #install-banner.show {
   <div id="boards-inner">
     <div id="boards-title" data-i18n="boards.title">👥 FRIEND BOARDS</div>
     <div id="boards-sub">ONE DAILY A DAY · RANKED ON EVERY BOARD YOU'RE IN</div>
-    <div id="boards-day-tabs">
-      <button class="lb-tab lb-tab-active" data-bday="0" onclick="boardsSetDay(0)" data-i18n="boards.today">TODAY</button>
-      <button class="lb-tab" data-bday="1" onclick="boardsSetDay(1)" data-i18n="boards.yesterday">YESTERDAY</button>
-    </div>
     <div id="boards-form" style="display:none">
       <div id="boards-form-title"></div>
       <label for="boards-form-a" id="boards-form-a-label"></label>
@@ -2360,6 +2414,40 @@ const STRINGS = {
     'boards.youScore': 'YOU: {s} IN {t}',
     'boards.playToPost': "PLAY TODAY'S DAILY TO POST A SCORE",
     'boards.didntPlay': "YOU DIDN'T PLAY",
+    'boards.stats': '📊 STATS',
+    'boards.wdShort': 'SU MO TU WE TH FR SA',
+    'boards.wdLong': 'SUNDAY MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY',
+    'boards.dayHead': '{wd} · DAILY #{n}',
+    'boards.backToday': '✕ TODAY',
+    'boards.nobodyThatDay': 'NOBODY PLAYED THAT DAY',
+    'boards.lastDays': 'LAST 7 DAILIES',
+    'boards.wins': 'WINS',
+    'boards.stripHint': "👑 = THE DAY'S WINNER · TAP A DAY FOR ITS RANKING",
+    'boards.aWins': '👑 MOST WINS',
+    'boards.aWinsD': '{n} OF {d} DAILIES',
+    'boards.aNeverMissed': '🔥 NEVER MISSED',
+    'boards.aMostDays': '🔥 MOST DAYS',
+    'boards.aPlayedD': '{n} FOR {d}',
+    'boards.aBest': '🎯 BEST DAILY',
+    'boards.aRise': '📈 ON THE RISE',
+    'boards.aRiseD': '+{n} A DAY',
+    'boards.aQuick': '⚡ QUICKEST',
+    'boards.aQuickD': '{t} AVERAGE',
+    'boards.aAvg': '🌍 BEST AVERAGE',
+    'boards.aAvgD': '{n} A DAILY',
+    'boards.hardest': '🧊 HARDEST THIS WEEK',
+    'boards.hardestWorld': '🧊 HARDEST FOR THE WORLD',
+    'boards.easiest': '✅ EASIEST',
+    'boards.hardCols': 'AVG PTS · RIGHT COUNTRY',
+    'boards.hardColsWorld': 'AVG PTS · % RIGHT',
+    'boards.hardLocked': "TODAY'S TEN SHOW UP HERE ONCE YOU'VE PLAYED.",
+    'boards.statsSoon': 'AWARDS START ONCE TWO PEOPLE HAVE PLAYED THIS WEEK.',
+    'boards.pinsSoon': 'THE HARDEST COUNTRIES FILL IN AS PEOPLE PLAY.',
+    'boards.youWeek': 'YOU THIS WEEK',
+    'boards.avg': 'AVG',
+    'boards.youWeekLine': '{p} OF {d} PLAYED · BEST {b} ({wd})',
+    'boards.beatAvg': 'ABOVE THE WORLD AVERAGE {n} OF {p} DAYS',
+    'boards.noWeek': "YOU HAVEN'T PLAYED THIS WEEK YET.",
     'boards.playingAs': 'PLAYING AS {name} · ',
     'boards.change': 'CHANGE',
     'boards.worldAs': "ON THE WORLD BOARD YOU'RE {name} · ",
@@ -2659,6 +2747,40 @@ const STRINGS = {
     'boards.youScore': 'TOI : {s} EN {t}',
     'boards.playToPost': 'JOUE LE DÉFI DU JOUR POUR AFFICHER UN SCORE',
     'boards.didntPlay': 'TU N\'AS PAS JOUÉ',
+    'boards.stats': '📊 STATS',
+    'boards.wdShort': 'DI LU MA ME JE VE SA',
+    'boards.wdLong': 'DIMANCHE LUNDI MARDI MERCREDI JEUDI VENDREDI SAMEDI',
+    'boards.dayHead': '{wd} · DÉFI #{n}',
+    'boards.backToday': '✕ AUJOURD\'HUI',
+    'boards.nobodyThatDay': 'PERSONNE N\'A JOUÉ CE JOUR-LÀ',
+    'boards.lastDays': 'LES 7 DERNIERS DÉFIS',
+    'boards.wins': 'VICT.',
+    'boards.stripHint': '👑 = LE GAGNANT DU JOUR · TOUCHE UN JOUR POUR SON CLASSEMENT',
+    'boards.aWins': '👑 LE PLUS DE VICTOIRES',
+    'boards.aWinsD': '{n} DÉFIS SUR {d}',
+    'boards.aNeverMissed': '🔥 JAMAIS MANQUÉ',
+    'boards.aMostDays': '🔥 LE PLUS DE JOURS',
+    'boards.aPlayedD': '{n} SUR {d}',
+    'boards.aBest': '🎯 MEILLEUR DÉFI',
+    'boards.aRise': '📈 EN PROGRÈS',
+    'boards.aRiseD': '+{n} PAR JOUR',
+    'boards.aQuick': '⚡ LE PLUS RAPIDE',
+    'boards.aQuickD': '{t} EN MOYENNE',
+    'boards.aAvg': '🌍 MEILLEURE MOYENNE',
+    'boards.aAvgD': '{n} PAR DÉFI',
+    'boards.hardest': '🧊 LES PLUS DURS CETTE SEMAINE',
+    'boards.hardestWorld': '🧊 LES PLUS DURS POUR LE MONDE',
+    'boards.easiest': '✅ LE PLUS FACILE',
+    'boards.hardCols': 'PTS MOY. · BON PAYS',
+    'boards.hardColsWorld': 'PTS MOY. · % BON PAYS',
+    'boards.hardLocked': 'LES DIX DU JOUR APPARAISSENT ICI UNE FOIS QUE TU AS JOUÉ.',
+    'boards.statsSoon': 'LES PRIX COMMENCENT DÈS QUE DEUX PERSONNES ONT JOUÉ CETTE SEMAINE.',
+    'boards.pinsSoon': 'LES PAYS LES PLUS DURS SE REMPLISSENT AU FIL DES PARTIES.',
+    'boards.youWeek': 'TOI CETTE SEMAINE',
+    'boards.avg': 'MOY.',
+    'boards.youWeekLine': '{p} JOUÉS SUR {d} · MEILLEUR {b} ({wd})',
+    'boards.beatAvg': 'AU-DESSUS DE LA MOYENNE MONDIALE {n} JOURS SUR {p}',
+    'boards.noWeek': 'TU N\'AS PAS ENCORE JOUÉ CETTE SEMAINE.',
     'boards.playingAs': 'TU JOUES SOUS LE NOM {name} · ',
     'boards.change': 'CHANGER',
     'boards.worldAs': 'AU CLASSEMENT MONDIAL, TU ES {name} · ',
@@ -4883,6 +5005,7 @@ function endGame() {
       setTimeout(() => { if (document.getElementById('end-screen').style.display !== 'none') openPostcard(); }, 1400);
     }
     showDailyRating(num, pinTotal, max);
+    dailyPins = { day: num, pins: pinOutcomes.map(o => o.score) };
     submitDailyToBoards({
       kind: DAILY_KIND, day: num, points: pinTotal, score: pinTotal, total: max, ms: elapsed * 1000,
     });
@@ -5155,6 +5278,115 @@ function ordinal(n) {
   if (v >= 11 && v <= 13) return `${n}th`;
   return n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
 }
+// ── A board's week ─────────────────────────────────────────────────
+// GET ?op=week gives the last WEEK_DAYS Dailies of a board: every player's
+// score each day (private boards; World only sends yours), the count and
+// average each day, and per-question pin averages for days the reader may
+// see. These turn that into the strip and the STATS tab. Shared with
+// play.html (mirrored).
+
+const WEEK_DAYS = 7;
+const RIGHT_COUNTRY_PTS = 50;   // a pin this good landed in the right country (src/pin.js)
+
+// Pin averages for a day are spoilers until that Daily is over everywhere,
+// unless the reader has played it. todayNum is the server's UTC Daily;
+// players run up to a day ahead of it.
+function pinsVisible(day, todayNum, played) {
+  return played || day < todayNum - 1;
+}
+
+// Rows of pins strings -> { n, avg: [...], right: [...] } per question.
+function pinTally(pinsList) {
+  const sums = [], right = [], counts = [];
+  let n = 0;
+  for (const s of pinsList) {
+    if (!s) continue;
+    const ps = String(s).split(',').map(Number);
+    n++;
+    ps.forEach((p, i) => {
+      sums[i] = (sums[i] || 0) + p;
+      counts[i] = (counts[i] || 0) + 1;
+      right[i] = (right[i] || 0) + (p >= RIGHT_COUNTRY_PTS ? 1 : 0);
+    });
+  }
+  return { n, avg: sums.map((t, i) => Math.round(t / counts[i])), right };
+}
+
+// Day winner: most points, then faster. Ties beyond that share nothing:
+// the first one listed keeps it, as on the board.
+function dayWinner(players, day) {
+  let best = null;
+  for (const p of players) {
+    const r = p.days[day];
+    if (r && (!best || r.score > best.r.score || (r.score === best.r.score && r.ms < best.r.ms))) best = { p, r };
+  }
+  return best && best.p;
+}
+
+// Everything the strip and STATS tab show, from an op=week answer.
+// minPins: how many pins a question needs before it can be called hardest
+// (2 on a friend board, more on World).
+function weekStats(week, { minPins = 2 } = {}) {
+  const days = week.days || [];
+  const players = (week.players || []).map(p => ({ ...p, days: p.days || {} }));
+  const winners = {};   // day -> index into players
+  for (const d of days) { const w = dayWinner(players, d); if (w) winners[d] = players.indexOf(w); }
+  const rows = players.map((p, idx) => {
+    const played = days.filter(d => p.days[d]);
+    const scores = played.map(d => p.days[d].score);
+    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const avgMs = played.length ? Math.round(played.reduce((a, d) => a + p.days[d].ms, 0) / played.length) : 0;
+    // Least-squares slope of score over the week's days, points per day.
+    let rise = 0;
+    if (played.length >= 3) {
+      const xs = played.map(d => d), mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+      let num = 0, den = 0;
+      xs.forEach((x, i) => { num += (x - mx) * (scores[i] - avg); den += (x - mx) ** 2; });
+      rise = den ? Math.round(num / den) : 0;
+    }
+    const best = played.reduce((b, d) => (!b || p.days[d].score > p.days[b].score ? d : b), null);
+    return { idx, name: p.name, me: !!p.me, played: played.length, avg, avgMs, rise, best,
+      wins: days.filter(d => winners[d] === idx).length };
+  });
+  rows.sort((a, b) => b.played - a.played || b.avg - a.avg);
+
+  const active = rows.filter(r => r.played);
+  const top = (list, key, dir = 1) => {   // dir -1: lowest wins
+    if (!list.length) return null;
+    const v = Math.max(...list.map(r => dir * r[key]));
+    return { names: list.filter(r => dir * r[key] === v).map(r => r.name), value: dir * v };
+  };
+  const awards = {};
+  if (active.length >= 2) {
+    const w = top(active.filter(r => r.wins), 'wins');
+    if (w) awards.wins = w;
+    awards.played = top(active, 'played');
+    let bestDay = null;
+    for (const p of players) for (const d of days) {
+      const r = p.days[d];
+      if (r && (!bestDay || r.score > bestDay.score)) bestDay = { name: p.name, score: r.score, day: d };
+    }
+    awards.best = bestDay;
+    const steady = active.filter(r => r.played >= 3);
+    const rise = top(steady.filter(r => r.rise > 0), 'rise');
+    if (rise) awards.rise = rise;
+    const quick = top(steady, 'avgMs', -1);
+    if (quick) awards.quick = quick;
+    const avg = top(steady, 'avg');
+    if (avg) awards.avg = avg;
+  }
+
+  const qs = [];
+  for (const d of days) {
+    const t = week.pins && week.pins[d];
+    if (!t || t.n < minPins) continue;
+    t.avg.forEach((avg, i) => qs.push({ day: d, i, avg, right: t.right[i], n: t.n }));
+  }
+  const hardest = [...qs].sort((a, b) => a.avg - b.avg || a.right - b.right).slice(0, 3);
+  const easiest = [...qs].sort((a, b) => b.avg - a.avg || b.right - a.right)
+    .filter(q => !hardest.includes(q)).slice(0, 1);
+  return { days, players, winners, rows, awards, hardest, easiest };
+}
 // ── end mirror ──────────────────────────────────────────────────────
 
 // Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' was the
@@ -5296,7 +5528,13 @@ async function sha256Hex(text, subtle = globalThis.crypto.subtle) {
 const DAILY_KIND = 'pin100';
 const BOARDS_URL = `${API_ORIGIN}/api/boards`;
 let boardsReturnTo = 'start';
-let boardsDayOffset = 0;
+// Per card: the Daily picked in its week strip (absent = today) and its tab.
+const boardDaySel = {};
+const boardTab = {};
+// The day's per-pin points, for the boards' hardest-country stats. Kept in
+// memory only (no storage change): a post retried after a reload goes up
+// without them, which only thins the stats.
+let dailyPins = null;
 let boardsFormMode = null;          // 'create' | 'join' | 'name'
 let boardsJoinPending = null;       // { id, name } from an invite link
 let boardsSending = false;
@@ -5416,13 +5654,17 @@ async function sendDailyPost(key) {
   const r = await boardsApi('POST', {
     op: 'submit', day, kind, name: st.name,
     points: post.points, score: post.score, total: post.total, ms: post.ms,
+    ...(dailyPins && dailyPins.day === day ? { pins: dailyPins.pins } : {}),
     boards: targets,
   });
   boardsSending = false;
   boardsLastSendFailed = !r.ok;
   if (r.ok && Array.isArray(r.data.results)) {
     Storage.markDailyPostSent(key, r.data.results);
-    for (const t of targets) delete boardCache[`${t.id}:${day}:${kind}`];
+    for (const t of targets) {
+      delete boardCache[`${t.id}:${day}:${kind}`];
+      delete boardCache[`week:${t.id}:${day}:${kind}`];
+    }
     await syncBoardName();
   }
 }
@@ -5488,7 +5730,7 @@ function openBoards(from) {
   if (from === 'start') hideStartMenu();
   document.getElementById('end-screen').style.display = 'none';
   document.getElementById('boards-screen').style.display = 'flex';
-  boardsSetDay(0);
+  for (const k of Object.keys(boardDaySel)) delete boardDaySel[k];
   retryDailyPosts().then(renderBoards);
 }
 
@@ -5498,13 +5740,6 @@ function closeBoards() {
   document.getElementById('boards-screen').style.display = 'none';
   if (boardsReturnTo === 'end') document.getElementById('end-screen').style.display = 'flex';
   else showStartMenu();
-}
-
-function boardsSetDay(offset) {
-  boardsDayOffset = offset;
-  document.querySelectorAll('#boards-day-tabs .lb-tab').forEach(t =>
-    t.classList.toggle('lb-tab-active', Number(t.dataset.bday) === offset));
-  renderBoards();
 }
 
 async function fetchBoard(id, member, day) {
@@ -5519,15 +5754,129 @@ async function fetchBoard(id, member, day) {
   return data;
 }
 
-function boardCardHtml(b, data, post, day) {
+// The board's last WEEK_DAYS Dailies (op=week): the strip and STATS.
+async function fetchWeek(id, member, day) {
+  const ck = `week:${id}:${day}:${DAILY_KIND}`;
+  const c = boardCache[ck];
+  if (c && c.member !== (member || '')) delete boardCache[ck];
+  if (boardCache[ck] && Date.now() - c.at < BOARD_CACHE_MS) return c.data;
+  const r = await boardsApi('GET', { op: 'week', id, day, kind: DAILY_KIND, me: member || '' });
+  const data = r.ok ? r.data : null;
+  if (r.ok) boardCache[ck] = { data, at: Date.now(), member: member || '' };
+  return data;
+}
+
+function boardsPickDay(id, day) {
+  if (day === getDailyNumber() || boardDaySel[id] === day) delete boardDaySel[id];
+  else boardDaySel[id] = day;
+  boardTab[id] = 'today';
+  renderBoards();
+}
+function boardsSetTab(id, tab) {
+  boardTab[id] = tab;
+  renderBoards();
+}
+
+const wdOf = (day, key) => T(key).split(' ')[dailyDateFor(day).getUTCDay()];
+// Score shade for a strip cell: a better Daily is a brighter green.
+const stripShade = (score, total) => {
+  const f = Math.max(0, Math.min(1, (score / (total || 1) - 0.35) / 0.5));
+  return `background:rgba(34,197,94,${(0.25 + 0.75 * f).toFixed(2)})`;
+};
+const fmtMs = (ms) => fmt(ms / 1000);
+
+function stripHtml(id, week, stats, selDay, { mineOnly = false, numbers = false } = {}) {
+  const today = getDailyNumber();
+  const head = `<div class="wk-row wk-head"><span></span>${stats.days.map(d =>
+    `<button class="wk-h${d === selDay ? ' sel' : ''}${d === today ? ' today' : ''}" onclick="boardsPickDay('${id}', ${d})">${wdOf(d, 'boards.wdShort')}</button>`).join('')}<span class="wk-h">${T(numbers ? 'boards.avg' : 'boards.wins')}</span></div>`;
+  const rows = stats.rows.filter(r => !mineOnly || r.me).map(r => {
+    const p = stats.players[r.idx];
+    const cells = stats.days.map(d => {
+      const s = p.days[d];
+      if (!s) return `<button class="wk-c${d === selDay ? ' sel' : ''}" onclick="boardsPickDay('${id}', ${d})">·</button>`;
+      const crown = !mineOnly && stats.winners[d] === r.idx ? '👑' : '';
+      return `<button class="wk-c on${d === selDay ? ' sel' : ''}" style="${stripShade(s.score, s.total)}" onclick="boardsPickDay('${id}', ${d})" title="${esc(r.name)} · ${fmtN(s.score)}">${numbers ? s.score : crown}</button>`;
+    }).join('');
+    const tail = numbers ? (r.played ? fmtN(r.avg) : '') : (r.wins || '');
+    return `<div class="wk-row"><span class="wk-n${r.me ? ' me' : ''}">${esc(r.name)}</span>${cells}<span class="wk-t">${tail}</span></div>`;
+  }).join('');
+  return `<div class="wk">${head}${rows}</div>`;
+}
+
+function hardestHtml(stats, world) {
+  const today = getDailyNumber();
+  const row = (q, good) => {
+    const c = getDailySetFor(countries, q.day)[q.i];
+    if (!c) return '';
+    const right = world ? `${Math.round(100 * q.right / q.n)}%` : `${q.right}/${q.n} ✓`;
+    return `<div class="hard-row"><span class="hard-n">${esc(cn(c))} <span class="hard-d">${wdOf(q.day, 'boards.wdShort')}</span></span>
+      <span class="hard-bar${good ? ' good' : ''}"><i style="width:${Math.max(2, q.avg)}%"></i></span>
+      <span class="hard-v">${q.avg}</span><span class="hard-r">${right}</span></div>`;
+  };
+  let html = `<div class="wk-label">${T(world ? 'boards.hardestWorld' : 'boards.hardest')}<span>${T(world ? 'boards.hardColsWorld' : 'boards.hardCols')}</span></div>`;
+  if (!stats.hardest.length) return html + `<div class="board-empty">${T('boards.pinsSoon')}</div>`;
+  html += stats.hardest.map(q => row(q)).join('');
+  if (stats.easiest.length) html += `<div class="wk-label">${T('boards.easiest')}</div>` + stats.easiest.map(q => row(q, true)).join('');
+  // Today's ten stay hidden until you've played (the server holds them back).
+  const post = Storage.getDailyPost(boardPostKey(today, DAILY_KIND));
+  if (!post) html += `<div class="board-empty">${T('boards.hardLocked')}</div>`;
+  return html;
+}
+
+function awardsHtml(stats) {
+  const a = stats.awards;
+  const names = (x) => esc(x.names.slice(0, 2).join(' & '));
+  const n = stats.days.length;
+  const tiles = [];
+  if (a.wins) tiles.push([T('boards.aWins'), names(a.wins), T('boards.aWinsD', { n: a.wins.value, d: n })]);
+  if (a.played) tiles.push([T(a.played.value === n ? 'boards.aNeverMissed' : 'boards.aMostDays'), names(a.played), T('boards.aPlayedD', { n: a.played.value, d: n })]);
+  if (a.best) tiles.push([T('boards.aBest'), `${esc(a.best.name)} · ${fmtN(a.best.score)}`, wdOf(a.best.day, 'boards.wdLong')]);
+  if (a.rise) tiles.push([T('boards.aRise'), names(a.rise), T('boards.aRiseD', { n: a.rise.value })]);
+  if (a.quick) tiles.push([T('boards.aQuick'), names(a.quick), T('boards.aQuickD', { t: fmtMs(a.quick.value) })]);
+  if (a.avg) tiles.push([T('boards.aAvg'), names(a.avg), T('boards.aAvgD', { n: fmtN(a.avg.value) })]);
+  if (!tiles.length) return `<div class="board-empty">${T('boards.statsSoon')}</div>`;
+  return `<div class="awards">${tiles.map(([k, v, d]) =>
+    `<div class="award"><div class="award-k">${k}</div><div class="award-v">${v}</div><div class="award-d">${d}</div></div>`).join('')}</div>`;
+}
+
+// World's STATS: your own week against everyone's average, and the world's
+// hardest countries.
+function worldStatsHtml(week, stats) {
+  const me = stats.rows.find(r => r.me);
+  let html = `<div class="wk-label">${T('boards.youWeek')}</div>`;
+  if (!me || !me.played) {
+    html += `<div class="board-empty">${T('boards.noWeek')}</div>`;
+  } else {
+    html += stripHtml(BOARD_WORLD, week, stats, null, { mineOnly: true, numbers: true });
+    const p = stats.players[me.idx];
+    const played = stats.days.filter(d => p.days[d]);
+    const beat = played.filter(d => week.count[d] && p.days[d].score > week.count[d].avg).length;
+    html += `<div class="wk-facts">${T('boards.youWeekLine', { p: me.played, d: stats.days.length, b: fmtN(p.days[me.best].score), wd: wdOf(me.best, 'boards.wdLong') })}<br>${T('boards.beatAvg', { n: beat, p: played.length })}</div>`;
+  }
+  return html + hardestHtml(stats, true);
+}
+
+function boardCardHtml(b, data, week, post) {
   const isWorld = b.id === BOARD_WORLD;
+  const today = getDailyNumber();
+  const selDay = boardDaySel[b.id] || today;
+  const tab = boardTab[b.id] === 'stats' && week ? 'stats' : 'today';
+  const stats = week ? weekStats(week, { minPins: isWorld ? 5 : 2 }) : null;
+
   let rank;
   if (data.error) rank = `<span class="board-rank muted">${T(data.error === 'gone' ? 'boards.notFound' : 'boards.offline')}</span>`;
   else if (data.rank) rank = `<span class="board-rank">${T('boards.rankOf', { o: ordinal2(data.rank), n: fmtN(data.of) })}</span>`;
   else rank = `<span class="board-rank muted">${data.of ? T('boards.played', { n: fmtN(data.of) }) : ''}</span>`;
 
-  let rows = '';
-  if (!data.error) {
+  const tabs = week && !data.error ? `<div class="card-tabs">
+      <button class="lb-tab${tab === 'today' ? ' lb-tab-active' : ''}" onclick="boardsSetTab('${b.id}', 'today')">${T('boards.today')}</button>
+      <button class="lb-tab${tab === 'stats' ? ' lb-tab-active' : ''}" onclick="boardsSetTab('${b.id}', 'stats')">${T('boards.stats')}</button>
+    </div>` : '';
+
+  let body = '';
+  if (tab === 'stats') {
+    body = isWorld ? worldStatsHtml(week, stats) : awardsHtml(stats) + hardestHtml(stats, false);
+  } else if (!data.error) {
     const shown = isWorld ? data.entries.slice(0, 10) : data.entries;
     const row = (e) => `<div class="board-row${e.me ? ' lb-row-mine' : ''}">
         <div class="lb-rank">#${e.rank}</div>
@@ -5535,17 +5884,24 @@ function boardCardHtml(b, data, post, day) {
         <div class="lb-score">${boardScoreText(e.score, e.total)}</div>
         <div class="lb-date">${e.ms != null ? fmt(e.ms / 1000) : ''}</div>
       </div>`;
-    rows = shown.map(row).join('');
+    let rows = shown.map(row).join('');
     // On the world board you're usually far below the top 10. Show your row anyway.
-    if (data.rank && data.rank > shown.length && post) {
+    const dayPost = selDay === today ? post : Storage.getDailyPost(boardPostKey(selDay, DAILY_KIND));
+    if (data.rank && data.rank > shown.length && dayPost) {
       rows += `<div class="board-row gap">⋮</div>` + row({
         rank: data.rank, name: boardRowName(Storage.getBoards().name, Storage.getBoards().world, true), me: true,
-        score: post.score, total: post.total, ms: post.ms,
+        score: dayPost.score, total: dayPost.total, ms: dayPost.ms,
       });
     }
-    if (!shown.length) {
-      rows = `<div class="board-empty">${T(boardsDayOffset === 0 ? 'boards.nobodyToday' : 'boards.nobodyYesterday')}</div>`;
-    }
+    if (!shown.length) rows = `<div class="board-empty">${T(selDay === today ? 'boards.nobodyToday' : 'boards.nobodyThatDay')}</div>`;
+    const dayHead = selDay !== today ? `<div class="day-head"><span>${T('boards.dayHead', { wd: wdOf(selDay, 'boards.wdLong'), n: selDay })}</span>
+        <button class="board-btn" onclick="boardsPickDay('${b.id}', ${today})">${T('boards.backToday')}</button></div>` : '';
+    // The week strip sits under the ranking on friend boards: who's played,
+    // and who won each day, without a tap.
+    const strip = !isWorld && stats && stats.rows.some(r => r.played)
+      ? `<div class="wk-label">${T('boards.lastDays')}</div>${stripHtml(b.id, week, stats, selDay === today ? null : selDay)}<div class="wk-hint">${T('boards.stripHint')}</div>`
+      : '';
+    body = dayHead + rows + strip;
   }
   const foot = isWorld ? '' : `<div class="board-foot">
       <span class="board-code">${T('boards.code', { id: esc(b.id) })}</span>
@@ -5554,7 +5910,7 @@ function boardCardHtml(b, data, post, day) {
     </div>`;
   return `<div class="board-card">
     <div class="board-head"><span class="board-name">${isWorld ? T('boards.worldCaps') : esc(b.name)}</span>${rank}</div>
-    ${rows}${foot}</div>`;
+    ${tabs}${body}${foot}</div>`;
 }
 
 // The Pin Drop Daily is out of 1,000 points: show the points. The old
@@ -5577,11 +5933,11 @@ async function renderBoards() {
   const seq = ++boardsRenderSeq;
   const list = document.getElementById('boards-list');
   const st = Storage.getBoards();
-  const day = getDailyNumber() - boardsDayOffset;
-  const post = Storage.getDailyPost(boardPostKey(day, DAILY_KIND));
-  document.getElementById('boards-sub').textContent = T('boards.dailyTag', { n: day }) + (post
+  const today = getDailyNumber();
+  const post = Storage.getDailyPost(boardPostKey(today, DAILY_KIND));
+  document.getElementById('boards-sub').textContent = T('boards.dailyTag', { n: today }) + (post
     ? T('boards.youScore', { s: boardScoreText(post.score, post.total), t: fmt(post.ms / 1000) })
-    : T(boardsDayOffset === 0 ? 'boards.playToPost' : 'boards.didntPlay'));
+    : T('boards.playToPost'));
   document.getElementById('boards-name-note').innerHTML = st.name
     ? `${T('boards.playingAs', { name: esc(st.name.toUpperCase()) })}<a href="#" onclick="boardsFormOpen('name');return false" style="color:var(--amber)">${T('boards.change')}</a>`
     : st.world
@@ -5591,12 +5947,15 @@ async function renderBoards() {
   renderGoogleNote();
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
   if (!list.children.length) list.innerHTML = `<div class="board-empty">${T('boards.loading')}</div>`;
-  const datas = await Promise.all(boards.map(b => fetchBoard(b.id, b.member, day)));
+  const [datas, weeks] = await Promise.all([
+    Promise.all(boards.map(b => fetchBoard(b.id, b.member, boardDaySel[b.id] || today))),
+    Promise.all(boards.map(b => fetchWeek(b.id, b.member, today))),
+  ]);
   if (seq !== boardsRenderSeq) return;   // a newer render (tab flip) won
   // Private boards first: they're the point. World last.
-  const cards = boards.map((b, i) => [b, datas[i]]);
+  const cards = boards.map((b, i) => [b, datas[i], weeks[i]]);
   cards.push(cards.shift());
-  let html = cards.map(([b, d]) => boardCardHtml(b, d, post, day)).join('');
+  let html = cards.map(([b, d, w]) => boardCardHtml(b, d, w, post)).join('');
   if (!st.list.length) {
     html = `<div class="board-card"><div class="board-empty" style="font-style:normal">
       ${T('boards.emptyPitch')}

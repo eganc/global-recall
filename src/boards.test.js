@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   WORLD, makeCode, cleanCode, makeMember, isMember, cleanName, cleanBoardName,
   worldInitials, handleFor, boardRowName, nameIsClean, worldNameOk, cleanCountry, flagEmoji, validateRename, HANDLE_ADJ, HANDLE_NOUN, cleanKind, rankScore, dailyIdPoints, ordinal, validateSubmit,
+  cleanPins, pinsVisible, pinTally, weekStats,
 } from './boards.js';
 
 describe('board codes', () => {
@@ -148,5 +149,70 @@ describe('validateSubmit', () => {
     expect(validateSubmit({ ...base(), boards: [] }, 200).ok).toBe(false);
     expect(validateSubmit({ ...base(), boards: [{ id: 'world', member: m }, { id: 'world', member: m }] }, 200).ok).toBe(false);
     expect(validateSubmit({ ...base(), boards: [{ id: 'ABCDEF', member: 'nope' }] }, 200).ok).toBe(false);
+  });
+});
+
+describe('board week', () => {
+  it('keeps pins only when they add up to the points', () => {
+    expect(cleanPins([100, 56, 0], 156)).toBe('100,56,0');
+    expect(cleanPins([100, 56, 0], 157)).toBe('');
+    expect(cleanPins([101], 101)).toBe('');
+    expect(cleanPins([1.5], 1.5)).toBe('');
+    expect(cleanPins(undefined, 0)).toBe('');
+    expect(cleanPins([], 0)).toBe('');
+    expect(cleanPins(Array(21).fill(0), 0)).toBe('');
+  });
+  it('validateSubmit passes pins through, cleaned', () => {
+    const body = { day: 200, kind: 'pin100', points: 150, score: 150, total: 1000, ms: 1, boards: [{ id: 'world', member: makeMember() }] };
+    expect(validateSubmit({ ...body, pins: [100, 50] }, 200).value.pins).toBe('100,50');
+    expect(validateSubmit({ ...body, pins: [100, 49] }, 200).value.pins).toBe('');
+    expect(validateSubmit(body, 200).value.pins).toBe('');
+  });
+  it('hides a day\'s pins until you played it or it is over everywhere', () => {
+    expect(pinsVisible(200, 200, false)).toBe(false);
+    expect(pinsVisible(199, 200, false)).toBe(false);
+    expect(pinsVisible(198, 200, false)).toBe(true);
+    expect(pinsVisible(201, 200, true)).toBe(true);
+  });
+  it('tallies pins per question', () => {
+    expect(pinTally(['100,0', '50,10', ''])).toEqual({ n: 2, avg: [75, 5], right: [2, 0] });
+  });
+
+  const days = [10, 11, 12, 13, 14, 15, 16];
+  const P = (name, scores, extra = {}) => ({
+    name, ...extra,
+    days: Object.fromEntries(scores.map((s, i) => [days[i], s == null ? null : { score: s, total: 1000, ms: 60000 + i }]).filter(([, v]) => v)),
+  });
+  const week = {
+    days,
+    players: [
+      P('Egan', [600, 700, null, 650, 590, 730, 540], { me: true }),
+      P('Milo', [700, 810, 640, 600, null, 770, 690]),
+      P('Jess', [520, 600, 570, 610, 630, 600, 650]),
+      P('Pat', [300, null, null, 420, 460, null, null]),
+    ],
+    pins: {
+      15: { n: 3, avg: [10, 90, 50, 50, 50, 50, 50, 50, 50, 50], right: [0, 3, 2, 2, 2, 2, 2, 2, 2, 2] },
+      16: { n: 1, avg: Array(10).fill(0), right: Array(10).fill(0) },
+    },
+  };
+  it('crowns each day and hands out the awards', () => {
+    const s = weekStats(week);
+    expect(s.days.map(d => s.players[s.winners[d]].name)).toEqual(['Milo', 'Milo', 'Milo', 'Egan', 'Jess', 'Milo', 'Milo']);
+    expect(s.awards.wins).toEqual({ names: ['Milo'], value: 5 });
+    expect(s.awards.played).toEqual({ names: ['Jess'], value: 7 });
+    expect(s.awards.best).toEqual({ name: 'Milo', score: 810, day: 11 });
+    expect(s.awards.rise.names).toEqual(['Pat']);
+    expect(s.awards.avg.names).toEqual(['Milo']);
+    expect(s.rows.map(r => r.name)).toEqual(['Jess', 'Milo', 'Egan', 'Pat']);
+  });
+  it('picks the hardest and easiest questions, skipping thin days', () => {
+    const s = weekStats(week);
+    expect(s.hardest[0]).toEqual({ day: 15, i: 0, avg: 10, right: 0, n: 3 });
+    expect(s.hardest.every(q => q.day === 15)).toBe(true);
+    expect(s.easiest).toEqual([{ day: 15, i: 1, avg: 90, right: 3, n: 3 }]);
+  });
+  it('gives no awards to a board of one', () => {
+    expect(weekStats({ days, players: [week.players[0]] }).awards).toEqual({});
   });
 });
