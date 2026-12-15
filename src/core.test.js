@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { norm, lev, fmt, buildCountries, findMatch, seededShuffle,
          DAILY_LAUNCH, getDailySeed, getDailyNumber, getDailyCountries,
-         getLocalDailyNumber, getLocalDailySeed } from './core.js';
+         getLocalDailyNumber, getLocalDailySeed, getDailySetFor, fairShuffle,
+         DAILY_RESHUFFLE } from './core.js';
 
 describe('norm', () => {
   it('lowercases and trims', () => {
@@ -255,3 +256,56 @@ describe('local Daily', () => {
   });
 });
 
+
+// Dec 2026: the old YYYYMMDD seeding leaned on the top of the country list.
+// Days before DAILY_RESHUFFLE keep their exact ten; from it on the Daily deals
+// through one fair shuffle per cycle.
+describe('daily reshuffle', () => {
+  const HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'play.html'), 'utf8');
+  const RAW = eval(HTML.match(/const RAW = (\[[\s\S]*?\n\]);/)[1]);
+  const list = RAW.map(([canonical]) => ({ canonical }));
+  const names = s => s.map(c => c.canonical);
+
+  it('leaves every day before the cutover exactly as it was', () => {
+    // Pinned from the live game before the change.
+    expect(names(getDailySetFor(list, 217))).toEqual(['Malawi', 'Mexico', 'Palestine',
+      'Republic of the Congo', 'Ghana', 'Papua New Guinea', 'Benin', 'Kenya', 'Netherlands', 'Portugal']);
+    for (let num = 1; num < DAILY_RESHUFFLE; num++) {
+      const seed = getDailySeed(new Date(DAILY_LAUNCH + (num - 1) * 86400000));
+      expect(getDailySetFor(list, num)).toEqual(seededShuffle(list, seed).slice(0, 10));
+    }
+  });
+
+  it('shows every country exactly once per cycle from the cutover on', () => {
+    const per = list.length / 10;
+    for (let cycle = 0; cycle < 10; cycle++) {
+      const seen = [];
+      for (let k = 0; k < per; k++) seen.push(...names(getDailySetFor(list, DAILY_RESHUFFLE + cycle * per + k)));
+      expect(new Set(seen).size).toBe(list.length);
+    }
+  });
+
+  it('starts each cycle in a different order', () => {
+    const per = list.length / 10;
+    const firsts = Array.from({ length: 20 }, (_, c) => names(getDailySetFor(list, DAILY_RESHUFFLE + c * per))[0]);
+    expect(new Set(firsts).size).toBeGreaterThan(12);
+  });
+
+  it('fairShuffle spreads positions evenly across seeds', () => {
+    // How often item 0 lands in the first ten, over many seeds: fair is 10/200.
+    let hits = 0; const N = 4000;
+    const arr = Array.from({ length: 200 }, (_, i) => i);
+    for (let seed = 0; seed < N; seed++) if (fairShuffle(arr, seed).slice(0, 10).includes(0)) hits++;
+    expect(hits / N).toBeGreaterThan(0.035);
+    expect(hits / N).toBeLessThan(0.065);
+  });
+
+  it('play.html mirrors it', () => {
+    const src = ['seededShuffle', 'mix32', 'fairShuffle', 'getDailySetFor']
+      .map(f => HTML.match(new RegExp(`function ${f}\\([\\s\\S]*?\\n\\}`))[0]).join('\n');
+    const cut = HTML.match(/const DAILY_RESHUFFLE = (\d+);/)[1];
+    expect(+cut).toBe(DAILY_RESHUFFLE);
+    const m = new Function(`const DAILY_RESHUFFLE = ${cut};\n${src}; return getDailySetFor;`)();
+    for (let num = 200; num < 300; num++) expect(m(list, num)).toEqual(getDailySetFor(list, num));
+  });
+});

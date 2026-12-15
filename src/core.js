@@ -90,9 +90,60 @@ export function getLocalDailySeed(now = Date.now()) {
   return getDailySeed(new Date(localDateAsUTC(now)));
 }
 
-// The day's set: a deterministic shuffle of the full country list, sliced.
+// ── The day's ten ────────────────────────────────────────────────────────
+// Up to Daily #223 the ten were seededShuffle(countries, YYYYMMDD).slice(0, 10).
+// Consecutive dates are consecutive seeds, and that LCG's first few steps
+// barely separate them, so the shuffle leaned hard on the top of the list:
+// over the first year Argentina, Albania and Armenia each came up ~53 times
+// against a fair 18, Yemen twice. Those days stay exactly as they were
+// (boards and Footsteps links re-derive them), so the old path is kept.
+//
+// From DAILY_RESHUFFLE on, the Daily deals through the whole list: each
+// cycle is one well-mixed shuffle of every country, cut into tens, so every
+// country comes up exactly once per cycle (20 days at 200 countries).
+export const DAILY_RESHUFFLE = 224; // Daily #224, 2026-12-21. Locked once live.
+
+// murmur3's finaliser: spreads neighbouring integers across all 32 bits.
+export function mix32(x) {
+  x = x >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+// Fisher-Yates driven by mulberry32 (full-period, well mixed), using the
+// high bits via a float rather than `% (i + 1)` on raw low bits.
+export function fairShuffle(arr, seed) {
+  const a = [...arr];
+  let s = mix32(seed);
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    const j = Math.floor(r * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+// The ten for Daily #num, for any day past or future.
+export function getDailySetFor(countries, num, n = 10) {
+  num = Math.max(1, num | 0);
+  if (num < DAILY_RESHUFFLE) {
+    const seed = getDailySeed(new Date(DAILY_LAUNCH + (num - 1) * 86400000));
+    return seededShuffle(countries, seed).slice(0, n);
+  }
+  const perCycle = Math.max(1, Math.floor(countries.length / n));
+  const k = num - DAILY_RESHUFFLE;
+  const cycle = Math.floor(k / perCycle), pos = k % perCycle;
+  return fairShuffle(countries, cycle).slice(pos * n, pos * n + n);
+}
+
+// The day's set for the UTC date of `date`.
 export function getDailyCountries(countries, date = new Date(), n = 10) {
-  return seededShuffle(countries, getDailySeed(date)).slice(0, n);
+  return getDailySetFor(countries, getDailyNumber(date.getTime()), n);
 }
 
 export function findMatch(raw, countries) {
