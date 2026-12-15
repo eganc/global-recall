@@ -145,3 +145,37 @@ export function countryAt(list, lng, lat) {
   for (const c of list) if (c.feat && pointInFeature(c.feat, lng, lat)) return c;
   return null;
 }
+
+// The miss line from a to b ({lng, lat}), as LineString coordinates along
+// the great circle: the short way round, the way the km is measured. A
+// straight two-point line goes the long way when the two ends straddle the
+// antimeridian (a pin east of the dateline, Majuro west of it), so the arc
+// is sampled every ~2° and each longitude is unwrapped against the last,
+// running past ±180 rather than jumping back; MapLibre draws that across.
+export function pinArc(a, b) {
+  const la1 = a.lat * toR, lo1 = a.lng * toR, la2 = b.lat * toR, lo2 = b.lng * toR;
+  const x1 = Math.cos(la1) * Math.cos(lo1), y1 = Math.cos(la1) * Math.sin(lo1), z1 = Math.sin(la1);
+  const x2 = Math.cos(la2) * Math.cos(lo2), y2 = Math.cos(la2) * Math.sin(lo2), z2 = Math.sin(la2);
+  const dot = Math.max(-1, Math.min(1, x1 * x2 + y1 * y2 + z1 * z2));
+  const ang = Math.acos(dot);
+  const n = Math.max(1, Math.ceil(ang / toR / 2));
+  const sinA = Math.sin(ang);
+  const out = [];
+  let prev = null;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    let x, y, z;
+    if (sinA < 1e-9) { x = x1; y = y1; z = z1; }
+    else {
+      const s1 = Math.sin((1 - t) * ang) / sinA, s2 = Math.sin(t * ang) / sinA;
+      x = s1 * x1 + s2 * x2; y = s1 * y1 + s2 * y2; z = s1 * z1 + s2 * z2;
+    }
+    // The ends are pinned exactly; only the far one may run past ±180.
+    let lng = i === 0 ? a.lng : i === n ? b.lng : Math.atan2(y, x) / toR;
+    const lat = i === 0 ? a.lat : i === n ? b.lat : Math.atan2(z, Math.hypot(x, y)) / toR;
+    if (i > 0) lng = prev + wrapLng(lng - prev);
+    out.push([lng, lat]);
+    prev = lng;
+  }
+  return out;
+}
