@@ -43,6 +43,6 @@ cpSync(GEOJSON, join(WWW, 'vendor', 'ne_50m_admin_0_countries.geojson'));
 cpSync(join(ROOT, 'water'), join(WWW, 'water'), { recursive: true });
 for (const f of ['sw.js', 'manifest.json']) cpSync(join(ROOT, f), join(WWW, f));
 for (const f of readdirSync(join(ROOT, 'icons'))) {
-  if (/\.(png|svg)$/.test(f)) cpSync(join(ROOT, 'icons', f), join(WWW, 'icons', f));
+  if (/\.(png|svg|woff2)$/.test(f)) cpSync(join(ROOT, 'icons', f), join(WWW, 'icons', f));
 }
 console.error(`cap-copy: www/ built with MapLibre ${MAPLIBRE_VERSION} and local country shapes`);

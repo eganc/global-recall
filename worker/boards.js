@@ -9,6 +9,10 @@
 //   POST { op: 'create', name }                 -> { id, name }
 //   POST { op: 'submit', day, kind, points, score, total, ms, name, boards: [{ id, member }] }
 //                                               -> { day, kind, results: [{ id, name, rank, of } | { id, error }] }
+//   POST { op: 'rename', name, boards: [{ id, member }] }  -> { updated }   name onto this player's existing rows
+//   GET  ?op=week&id=CODE&day=N&kind=K&me=TOK   -> { id, day, kind, days, players: [{ name, me, days: { N: { score, total, ms } } }],
+//                                                    count: { N: { n, avg } }, pins: { N: { n, avg: [...], right: [...] } } }
+//        the WEEK_DAYS Dailies up to N: every player on a private board, only you on World
 //   GET  ?op=mine&me=TOK&kind=K                 -> { days: [{ day, points, score, total, ms }] }  this World token's recent Dailies
 //   POST { op: 'transfer', bundle }             -> { code, expires }   (src/devices.js)
 //   POST { op: 'claim', code }                  -> { bundle }          one use, 15 minutes
@@ -17,7 +21,9 @@
 // Rows older than KEEP_DAYS are deleted on each submit.
 //
 // Privacy posture matches the leaderboard: no accounts, no IP or user-agent
-// stored. A "member" is a random token the device made when it joined that
+// stored. Each row keeps the country the score came from (Cloudflare's
+// request.cf.country, two letters) for the flag on the World board.
+// World names go through a blocklist (src/boards.js) and world_hidden. A "member" is a random token the device made when it joined that
 // board; it's the write key for that row and isn't shared between boards.
 // The only free text is the display name a player chose and the board name.
 //
@@ -29,7 +35,8 @@
 import { getDailyNumber } from '../src/core.js';
 import {
   WORLD, makeCode, cleanCode, cleanBoardName, cleanKind, isMember,
-  validateSubmit, boardRowName,
+  validateSubmit, validateRename, boardRowName, cleanCountry,
+  WEEK_DAYS, pinsVisible, pinTally,
 } from '../src/boards.js';
 import {
   makeTransferCode, cleanTransferCode, cleanBundle, sha256Hex, BUNDLE_MAX, TRANSFER_MINUTES,
@@ -90,11 +97,11 @@ async function createBoard(db, body) {
   return json(500, { error: 'code-collision' });
 }
 
-async function submit(db, body) {
+async function submit(db, body, country) {
   const today = getDailyNumber();
   const v = validateSubmit(body, today);
   if (!v.ok) return json(400, { error: v.error });
-  const { day, kind, points, score, total, ms, name, boards } = v.value;
+  const { day, kind, points, score, total, ms, name, boards, pins } = v.value;
 
   await db.prepare('DELETE FROM board_scores WHERE day < ?1').bind(today - KEEP_DAYS).run();
   const names = await boardNames(db, boards.map(b => b.id));
@@ -111,9 +118,9 @@ async function submit(db, body) {
     // OR IGNORE: the first score a member posts for a Daily is the one that
     // stands. A retried request or a replay can't overwrite it.
     const [, place, count] = await db.batch([
-      db.prepare(`INSERT OR IGNORE INTO board_scores (board, kind, day, member, name, points, score, total, ms)
-                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`)
-        .bind(id, kind, day, member, name, points, score, total, ms),
+      db.prepare(`INSERT OR IGNORE INTO board_scores (board, kind, day, member, name, points, score, total, ms, country, pins)
+                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`)
+        .bind(id, kind, day, member, name, points, score, total, ms, country, pins),
       ...placeStmts(db, id, kind, day, member),
     ]);
     const rank = place.results[0] ? place.results[0].rank : null;
@@ -135,13 +142,16 @@ async function readBoard(db, q) {
   const world = id === WORLD;
   const me = isMember(q.get('me')) ? q.get('me') : '';
   const [top, place, count] = await db.batch([
-    db.prepare(`SELECT member, name, score, total, ms FROM board_scores WHERE ${SLOT} ${ORDER} LIMIT ?4`)
+    db.prepare(`SELECT member, name, score, total, ms, country,
+        EXISTS (SELECT 1 FROM world_hidden h WHERE h.member = board_scores.member) AS hidden
+        FROM board_scores WHERE ${SLOT} ${ORDER} LIMIT ?4`)
       .bind(id, kind, day, world ? TOP_WORLD : TOP_PRIVATE),
     ...placeStmts(db, id, kind, day, me),
   ]);
   const entries = top.results.map((r, i) => ({
     rank: i + 1,
-    name: boardRowName(r.name, r.member, world),
+    name: boardRowName(world && r.hidden ? '' : r.name, r.member, world),
+    ...(world && r.country ? { country: r.country } : {}),
     score: r.score, total: r.total, ms: r.ms,
     me: !!me && r.member === me,
   }));
@@ -151,6 +161,60 @@ async function readBoard(db, q) {
     rank: place.results[0] ? place.results[0].rank : null,
     entries,
   });
+}
+
+// A board's last WEEK_DAYS Dailies, for the week strip and STATS. A private
+// board sends every player's scores, grouped by member token (the token
+// itself never leaves); World is thousands of strangers, so it sends only
+// the reader's own row. Pin averages come per question and per day, never
+// per player, and a day's only once the reader has played it or it's over
+// everywhere, so they can't spoil the Daily.
+async function readWeek(db, q) {
+  const id = cleanCode(q.get('id'));
+  const kind = cleanKind(q.get('kind'));
+  const day = Number(q.get('day'));
+  if (!id) return json(400, { error: 'invalid-id' });
+  if (!kind) return json(400, { error: 'invalid-kind' });
+  const today = getDailyNumber();
+  if (!Number.isInteger(day) || day < 1 || day > today + 1) return json(400, { error: 'invalid-day' });
+  const names = await boardNames(db, [id]);
+  if (!names.has(id)) return json(404, { error: 'no-board' });
+  const world = id === WORLD;
+  const me = isMember(q.get('me')) ? q.get('me') : '';
+  const first = day - WEEK_DAYS + 1;
+  const RANGE = 'board = ?1 AND kind = ?2 AND day BETWEEN ?3 AND ?4';
+
+  const [rows, count, pinRows] = await db.batch([
+    db.prepare(`SELECT member, name, day, score, total, ms FROM board_scores
+        WHERE ${RANGE} ${world ? 'AND member = ?5' : ''} ORDER BY day, rowid`)
+      .bind(id, kind, first, day, ...(world ? [me] : [])),
+    db.prepare(`SELECT day, COUNT(*) AS n, ROUND(AVG(score)) AS avg FROM board_scores WHERE ${RANGE} GROUP BY day`)
+      .bind(id, kind, first, day),
+    db.prepare(`SELECT day, pins FROM board_scores WHERE ${RANGE} AND pins <> ''`).bind(id, kind, first, day),
+  ]);
+
+  const byMember = new Map();
+  const mine = new Set();
+  for (const r of rows.results) {
+    let p = byMember.get(r.member);
+    if (!p) byMember.set(r.member, p = { name: '', me: !!me && r.member === me, days: {} });
+    p.name = boardRowName(r.name, r.member, false);   // latest row's name wins
+    p.days[r.day] = { score: r.score, total: r.total, ms: r.ms };
+    if (p.me) mine.add(r.day);
+  }
+  const perDay = {};
+  for (const r of pinRows.results) {
+    if (!pinsVisible(r.day, today, mine.has(r.day))) continue;
+    (perDay[r.day] = perDay[r.day] || []).push(r.pins);
+  }
+  const pins = {};
+  for (const [d, list] of Object.entries(perDay)) pins[d] = pinTally(list);
+  const counts = {};
+  for (const r of count.results) counts[r.day] = { n: r.n, avg: r.avg };
+
+  const days = [];
+  for (let d = first; d <= day; d++) days.push(d);
+  return json(200, { id, day, kind, days, players: [...byMember.values()], count: counts, pins });
 }
 
 // The Dailies a World token posted in the last KEEP_DAYS, so a second device
@@ -164,6 +228,20 @@ async function readMine(db, q) {
       WHERE board = ?1 AND kind = ?2 AND member = ?3 AND day >= ?4 ORDER BY day`)
     .bind(WORLD, kind, me, getDailyNumber() - KEEP_DAYS).all();
   return json(200, { days: results });
+}
+
+// A player's name lives on their device and is copied onto each row when they
+// post, so a name picked after posting (or a change) would leave old rows
+// behind: one player, two names. The client sends its current name and every
+// board token it holds; only the token's holder can write that row.
+async function rename(db, body) {
+  const v = validateRename(body);
+  if (!v.ok) return json(400, { error: v.error });
+  const { name, boards } = v.value;
+  const res = await db.batch(boards.map(({ id, member }) =>
+    db.prepare('UPDATE board_scores SET name = ?1 WHERE board = ?2 AND member = ?3 AND name <> ?1')
+      .bind(name, id, member)));
+  return json(200, { updated: res.reduce((n, r) => n + ((r.meta && r.meta.changes) || 0), 0) });
 }
 
 async function makeTransfer(db, body) {
@@ -215,6 +293,7 @@ export async function handleBoards(request, env) {
       if (op === 'board') return await readBoard(db, q);
       if (op === 'meta')  return await readMeta(db, q);
       if (op === 'mine')  return await readMine(db, q);
+      if (op === 'week')  return await readWeek(db, q);
       return json(400, { error: 'invalid-op' });
     }
     if (request.method === 'POST') {
@@ -223,7 +302,8 @@ export async function handleBoards(request, env) {
       catch { return json(400, { error: 'invalid-json' }); }
       const op = body && body.op;
       if (op === 'create') return await createBoard(db, body);
-      if (op === 'submit') return await submit(db, body);
+      if (op === 'submit') return await submit(db, body, cleanCountry(request.cf && request.cf.country));
+      if (op === 'rename') return await rename(db, body);
       if (op === 'transfer') return await makeTransfer(db, body);
       if (op === 'claim') return await claimTransfer(db, body);
       return json(400, { error: 'invalid-op' });
