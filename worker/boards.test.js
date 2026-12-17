@@ -181,11 +181,34 @@ describe('boards worker', () => {
     expect(w.pins[day - 1]).toEqual({ n: 1, avg: Array(10).fill(40), right: Array(10).fill(0) });
     expect(JSON.stringify(w)).not.toContain(me);
 
-    // World: only my own rows.
+    // World: the week's leaders, under their World names and flags.
     const [, ww] = await call('GET', { op: 'week', id: 'world', day, kind: 'pin100', me: wme });
-    expect(ww.players).toHaveLength(1);
-    expect(ww.players[0].me).toBe(true);
+    expect(ww.players).toHaveLength(3);
+    expect(ww.players.find(p => p.me)).toMatchObject({ name: 'Egan', country: 'CA' });
     expect(ww.count[day].n).toBe(2);
+    expect(JSON.stringify(ww)).not.toContain(wme);
+  });
+
+  it('World week: top 10 by total, plus each day\'s winner and me', async () => {
+    const me = makeMember(), lucky = makeMember();
+    const post = (pts, member, d, name) => call('POST', {
+      op: 'submit', day: d, kind: 'pin100', points: pts, score: pts, total: 1000, ms: 60000, name,
+      boards: [{ id: 'world', member }],
+    });
+    for (let i = 0; i < 12; i++) {
+      const m = makeMember();
+      await post(600 + i, m, day - 1, `Steady${i}`);
+      await post(600 + i, m, day, `Steady${i}`);
+    }
+    await post(990, lucky, day - 2, 'Lucky');   // one great day: not top 10 by total, but a day winner
+    await post(10, me, day, 'Me');
+    const [, w] = await call('GET', { op: 'week', id: 'world', day, kind: 'pin100', me });
+    const names = w.players.map(p => p.name);
+    expect(names).toHaveLength(12);
+    expect(names).toContain('Lucky');
+    expect(names).toContain('Me');
+    expect(names).not.toContain('Steady0');
+    expect(names).not.toContain('Steady1');
   });
 
   it('keeps a day\'s pin averages from anyone who has not played it', async () => {
