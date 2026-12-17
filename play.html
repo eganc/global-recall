@@ -532,6 +532,67 @@ body { font-family: var(--font-body); color: var(--text); }
   .hud-chip { font-size: 12px; padding: 3px 8px; }
 }
 
+/* ── WHO'S PLAYING ──
+   A name tag in the header on the home page (before and after the Daily),
+   so a returning player sees this device knows them, and a browser that has
+   never played says so. Tapping it opens #who-sheet. */
+#who-tag {
+  display: none; align-items: center; gap: 7px;
+  font-family: var(--font-head); font-weight: 700; font-size: 12px; line-height: 1.15;
+  letter-spacing: 1px; color: #fff; text-align: left; cursor: pointer;
+  background: #2a2766; border: 2px solid #000; box-shadow: var(--shadow-sm);
+  padding: 3px 9px 3px 4px; white-space: nowrap; visibility: visible;
+}
+body.home-live #who-tag, body.home-done #who-tag { display: flex; }
+#who-tag .who-av {
+  position: relative; flex-shrink: 0;
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid #000;
+  background: var(--amber); color: var(--header-bg);
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+}
+#who-tag .who-g {
+  position: absolute; right: -5px; bottom: -4px; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; color: #4285f4; border: 1px solid #000;
+  font-size: 8px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+}
+#who-tag .who-n { display: block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+#who-tag .who-s { display: block; font-size: 9px; font-weight: 600; color: var(--blue-light); }
+#who-tag.fresh { background: transparent; border: 2px dashed var(--amber); box-shadow: none; color: var(--amber); }
+#who-tag.fresh .who-av { background: transparent; border: 2px dashed var(--amber); color: var(--amber); }
+#who-tag.fresh .who-s { color: #fcd34d; }
+@media (hover: hover) { #who-tag:hover { filter: brightness(1.15); } }
+@media (orientation: portrait) {
+  #who-tag .who-n { max-width: 92px; }
+  #who-tag .who-wide { display: none; }
+}
+#who-sheet {
+  position: fixed; inset: 0; z-index: 95;
+  background: rgba(0,0,0,0.55);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 12px;
+}
+#who-inner {
+  width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto;
+  background: var(--surface); border: 3px solid #000; box-shadow: 6px 6px 0 #000;
+  font-family: var(--font-head); padding: 16px 18px 14px;
+}
+@media (min-width: 700px) {
+  #who-sheet { align-items: flex-start; justify-content: flex-end; padding: calc(var(--head-h) + 12px) 20px 20px; }
+}
+.who-lbl { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--text-muted); margin: 14px 0 6px; }
+.who-lbl:first-child { margin-top: 0; }
+.who-name { font-size: 24px; font-weight: 900; letter-spacing: 1px; color: #fff; overflow-wrap: anywhere; }
+.who-note { font-size: 11px; letter-spacing: 1px; line-height: 1.45; color: var(--text-muted); margin-top: 6px; }
+.who-note a { color: var(--amber); }
+.who-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-size: 14px; font-weight: 700; letter-spacing: 1px; color: var(--text); cursor: pointer;
+}
+.who-row span:last-child { color: var(--amber); font-weight: 900; }
+#who-inner .end-btn { width: 100%; margin-top: 12px; }
+.who-center { text-align: center; }
+
 /* ── HOME ──
    Two states. Before today's Daily the home IS the Daily: its first
    question is live on the globe, with today's board floating top-left and
@@ -606,7 +667,7 @@ body { font-family: var(--font-body); color: var(--text); }
 #home-live-extras { display: none; margin-top: 2px; }
 #home-live-extras .home-label { margin: 2px 0 6px; }
 body.home-live #home-live-extras { display: block; }
-body.home-live #timer-display { visibility: hidden; }
+body.home-live #timer-display, body.home-live #score-display { display: none; }
 /* After the Daily the sheet owns the screen: no stale HUD or pin panel. */
 body.home-done #hud, body.home-done #bottom { visibility: hidden; }
 #home-doors .home-door b { font-size: 12px; }
@@ -1175,6 +1236,7 @@ body.home-done #install-banner.show {
       <div id="mode-badge" style="display:none"></div>
       <div id="timer-display" class="hud-chip">00:00</div>
       <div id="score-display" class="hud-chip score-chip">0 / 0</div>
+      <button id="who-tag" onclick="openWho()"></button>
     </div>
   </div>
   <div id="globe-wrap">
@@ -1306,6 +1368,11 @@ body.home-done #install-banner.show {
     <div id="review-sub"></div>
   </div>
   <button id="review-next-btn" class="end-btn primary" onclick="reviewNext()">NEXT ▸</button>
+</div>
+
+<!-- Who's playing: opened from the name tag in the header -->
+<div id="who-sheet" style="display:none" onclick="if (event.target === this) closeWho()">
+  <div id="who-inner"></div>
 </div>
 
 <!-- Friend Boards Screen -->
@@ -2504,6 +2571,31 @@ const STRINGS = {
     'dev.googleFailed': 'SIGN-IN DIDN’T WORK. TRY AGAIN, OR USE A CODE.',
     'dev.googleTaken': 'YOU’RE ALREADY SIGNED IN WITH ANOTHER GOOGLE ACCOUNT',
     'dev.unlinked': 'GOOGLE UNLINKED. THIS DEVICE KEEPS PLAYING AS YOU.',
+    'who.new': 'NEW HERE?',
+    'who.newSub': 'PLAYED BEFORE? ▸',
+    'who.you': 'YOU',
+    'who.boardsN': { one: '{n} BOARD', other: '{n} BOARDS' },
+    'who.playingAs': 'PLAYING AS',
+    'who.streak': { one: '🔥 {n}-DAY STREAK', other: '🔥 {n}-DAY STREAK' },
+    'who.best': 'BEST {n}',
+    'who.noStreak': 'NO STREAK GOING · TODAY’S DAILY STARTS ONE',
+    'who.google': '✓ SIGNED IN WITH GOOGLE',
+    'who.animal': 'THAT’S YOUR NAME ON THE WORLD BOARD · ',
+    'who.changeName': 'CHANGE NAME',
+    'who.boards': 'YOUR BOARDS',
+    'who.allN': 'ONE PLAY OF THE DAILY COUNTS ON ALL {n}',
+    'who.startBoard': '＋ START A FRIEND BOARD',
+    'who.notYou': 'NOT YOU? ',
+    'who.enterCode': 'ENTER A CODE FROM YOUR OTHER DEVICE',
+    'who.thisBrowser': 'THIS BROWSER',
+    'who.thisApp': 'THIS APP',
+    'who.newTitle': 'DOESN’T KNOW YOU YET',
+    'who.newBody': 'NO NAME, BOARDS OR STREAK HERE YET. PLAYED ON ANOTHER PHONE, COMPUTER OR BROWSER? BRING THEM OVER BEFORE TODAY’S DAILY.',
+    'who.codeBtn': '🔑 ENTER A CODE FROM MY OTHER DEVICE',
+    'who.howCode': 'NO CODE? ON THE OTHER DEVICE, TAP YOUR NAME AT THE TOP, THEN “PLAY ON ANOTHER DEVICE”.',
+    'who.usedGoogle': 'USED GOOGLE BEFORE? ',
+    'who.signIn': 'SIGN IN',
+    'who.justPlay': 'FIRST TIME HERE · JUST PLAY ▸',
     'boards.expired': 'THAT INVITE LINK HAS EXPIRED',
     'boards.offlineLink': 'OFFLINE · OPEN THE LINK AGAIN LATER',
 
@@ -2837,6 +2929,31 @@ const STRINGS = {
     'dev.googleFailed': 'LA CONNEXION N’A PAS MARCHÉ. RÉESSAIE, OU UTILISE UN CODE.',
     'dev.googleTaken': 'TU ES DÉJÀ CONNECTÉ AVEC UN AUTRE COMPTE GOOGLE',
     'dev.unlinked': 'GOOGLE DÉLIÉ. CET APPAREIL CONTINUE DE JOUER EN TON NOM.',
+    'who.new': 'NOUVEAU ICI?',
+    'who.newSub': 'DÉJÀ JOUÉ? ▸',
+    'who.you': 'TOI',
+    'who.boardsN': { one: '{n} CLASSEMENT', other: '{n} CLASSEMENTS' },
+    'who.playingAs': 'TU JOUES EN TANT QUE',
+    'who.streak': { one: '🔥 {n} JOUR DE SUITE', other: '🔥 {n} JOURS DE SUITE' },
+    'who.best': 'RECORD {n}',
+    'who.noStreak': 'AUCUNE SÉRIE EN COURS · LE DÉFI DU JOUR EN LANCE UNE',
+    'who.google': '✓ CONNECTÉ AVEC GOOGLE',
+    'who.animal': 'C’EST TON NOM AU CLASSEMENT MONDIAL · ',
+    'who.changeName': 'CHANGER DE NOM',
+    'who.boards': 'TES CLASSEMENTS',
+    'who.allN': 'UN ESSAI DU DÉFI DU JOUR COMPTE SUR LES {n}',
+    'who.startBoard': '＋ CRÉER UN CLASSEMENT D’AMIS',
+    'who.notYou': 'PAS TOI? ',
+    'who.enterCode': 'ENTRE UN CODE DE TON AUTRE APPAREIL',
+    'who.thisBrowser': 'CE NAVIGATEUR',
+    'who.thisApp': 'CETTE APPLI',
+    'who.newTitle': 'NE TE CONNAÎT PAS ENCORE',
+    'who.newBody': 'PAS ENCORE DE NOM, DE CLASSEMENTS NI DE SÉRIE ICI. TU AS JOUÉ SUR UN AUTRE TÉLÉPHONE, ORDINATEUR OU NAVIGATEUR? RAMÈNE-LES AVANT LE DÉFI DU JOUR.',
+    'who.codeBtn': '🔑 ENTRER UN CODE DE MON AUTRE APPAREIL',
+    'who.howCode': 'PAS DE CODE? SUR L’AUTRE APPAREIL, TOUCHE TON NOM EN HAUT, PUIS «\u00a0JOUER SUR UN AUTRE APPAREIL\u00a0».',
+    'who.usedGoogle': 'TU AS DÉJÀ UTILISÉ GOOGLE? ',
+    'who.signIn': 'CONNECTE-TOI',
+    'who.justPlay': 'PREMIÈRE FOIS ICI · JOUE ▸',
     'boards.expired': 'CE LIEN D\'INVITATION A EXPIRÉ',
     'boards.offlineLink': 'HORS LIGNE · ROUVRE LE LIEN PLUS TARD',
 
@@ -5557,6 +5674,29 @@ async function sha256Hex(text, subtle = globalThis.crypto.subtle) {
   const buf = await subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+
+// Who this device plays as, for the name tag in the header. A device that
+// has never posted a Daily, joined a board or been linked is `fresh`: it
+// can't tell a new player from a returning one on a new browser, so it asks.
+// Without a chosen name, a device that has posted shows its World handle
+// (the animal), which is also how it appears on the World board.
+function whoIs(boards, daily, localToday) {
+  const b = boards || {}, d = daily || {};
+  const list = Array.isArray(b.list) ? b.list : [];
+  const name = typeof b.name === 'string' ? b.name : '';
+  const played = Number.isInteger(d.lastDay);
+  const fresh = !name && !b.world && !list.length && !played;
+  const alive = played && localToday - d.lastDay <= 1;
+  return {
+    fresh,
+    named: !!name,
+    name: name || (b.world ? handleFor(b.world) : ''),
+    streak: alive ? (d.streak || 0) : 0,
+    best: d.longestStreak || 0,
+    playedToday: played && d.lastDay === localToday,
+    boards: list.map(x => ({ id: x.id, name: String(x.name || '') })),
+  };
+}
 // ── end mirror of src/devices.js ──
 
 const DAILY_KIND = 'pin100';
@@ -5979,6 +6119,7 @@ async function renderBoards() {
       : '';
 
   renderGoogleNote();
+  renderWhoTag();
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list];
   if (!list.children.length) list.innerHTML = `<div class="board-empty">${T('boards.loading')}</div>`;
   const [datas, weeks] = await Promise.all([
@@ -6231,6 +6372,79 @@ async function devicesSync() {
   }
 }
 
+// ── Who's playing ────────────────────────────────────────────────────
+// The name tag in the header, and the sheet it opens. On a device that has
+// never played (whoIs().fresh) it's a dashed "NEW HERE?" that offers a
+// transfer code; otherwise it's the name, or the World animal, with the
+// streak. The sheet lists the boards one Daily counts on.
+function renderWhoTag() {
+  const el = document.getElementById('who-tag');
+  if (!el) return;
+  const w = whoIs(Storage.getBoards(), Storage.getDaily(), Storage.localToday());
+  el.classList.toggle('fresh', w.fresh);
+  if (w.fresh) {
+    el.innerHTML = `<span class="who-av">?</span><span><span class="who-n">${T('who.new')}</span><span class="who-s">${T('who.newSub')}</span></span>`;
+    return;
+  }
+  const name = w.name ? w.name.toUpperCase() : T('who.you');
+  const sub = [];
+  if (w.streak) sub.push(`🔥${w.streak}`);
+  if (w.boards.length) sub.push(`<span class="who-wide">${T('who.boardsN', { n: w.boards.length })}</span>`);
+  const subHtml = sub.length ? `<span class="who-s">${sub.join('<span class="who-wide"> · </span>')}</span>` : '';
+  el.innerHTML = `<span class="who-av">${esc([...name][0] || '?')}${googleLinked ? '<span class="who-g">G</span>' : ''}</span><span><span class="who-n">${esc(name)}</span>${subHtml}</span>`;
+}
+
+function openWho() {
+  const w = whoIs(Storage.getBoards(), Storage.getDaily(), Storage.localToday());
+  const go = (what) => `onclick="whoGo('${what}');return false"`;
+  let html;
+  if (w.fresh) {
+    html = `<div class="who-lbl">${T(IS_NATIVE ? 'who.thisApp' : 'who.thisBrowser')}</div>
+      <div class="who-name">${T('who.newTitle')}</div>
+      <div class="who-note">${T('who.newBody')}</div>
+      <button class="end-btn share" ${go('take')}>${T('who.codeBtn')}</button>
+      <div class="who-note who-center">${T('who.howCode')}</div>
+      ${googleOn ? `<div class="who-note who-center">${T('who.usedGoogle')}<a href="#" ${go('google')}>${T('who.signIn')}</a></div>` : ''}
+      <button class="end-btn secondary" onclick="closeWho()">${T('who.justPlay')}</button>`;
+  } else {
+    const name = w.name ? w.name.toUpperCase() : T('who.you');
+    const facts = [w.streak ? T('who.streak', { n: w.streak }) : T('who.noStreak')];
+    if (w.best > w.streak) facts.push(T('who.best', { n: w.best }));
+    if (googleLinked) facts.push(T('who.google'));
+    const nameNote = w.named
+      ? `<a href="#" ${go('name')}>${T('who.changeName')}</a>`
+      : `${w.name ? T('who.animal') : ''}<a href="#" ${go('name')}>${T('boards.pickName')}</a>`;
+    const row = (label) => `<div class="who-row" ${go('boards')}><span>${label}</span><span>›</span></div>`;
+    const rows = w.boards.map(b => row(`👥 ${esc(b.name.toUpperCase())}`)).join('')
+      + row(`🌍 ${esc(T('boards.worldName').toUpperCase())}`);
+    html = `<div class="who-lbl">${T('who.playingAs')}</div>
+      <div class="who-name">${esc(name)}</div>
+      <div class="who-note">${facts.join(' · ')}</div>
+      <div class="who-note">${nameNote}</div>
+      <div class="who-lbl">${T('who.boards')}</div>
+      ${rows}
+      <div class="who-note">${w.boards.length ? T('who.allN', { n: w.boards.length + 1 }) : `<a href="#" ${go('create')}>${T('who.startBoard')}</a>`}</div>
+      <button class="end-btn share" ${go('give')}>${T('dev.another')}</button>
+      <div class="who-note who-center">${T('who.notYou')}<a href="#" ${go('take')}>${T('who.enterCode')}</a></div>
+      <button class="end-btn secondary" onclick="closeWho()">${T('dev.done')}</button>`;
+  }
+  document.getElementById('who-inner').innerHTML = html;
+  document.getElementById('who-sheet').style.display = 'flex';
+}
+
+function closeWho() {
+  document.getElementById('who-sheet').style.display = 'none';
+}
+
+// Everything the sheet links to already lives on the boards screen.
+function whoGo(what) {
+  closeWho();
+  if (what === 'google') { googleSignIn(); return; }
+  openBoards('start');
+  if (what === 'take' || what === 'give') devicesOpen(what);
+  else if (what === 'name' || what === 'create') boardsFormOpen(what);
+}
+
 // ── Sign in with Google (web only; worker/signin.js) ─────────────────
 // Like a transfer code that doesn't expire: any device signed in to the same
 // Google account plays as the same player. Off in the store apps (Google
@@ -6268,6 +6482,7 @@ async function googleCheck() {
     googleLinked = !!(s.ok && s.data.linked);
   }
   renderGoogleNote();
+  renderWhoTag();
 }
 async function googleSignIn() {
   await retryDailyPosts();
@@ -8211,6 +8426,7 @@ if (WIDE_MQ.addEventListener) WIDE_MQ.addEventListener('change', placeHomeBoard)
 function setHomeLive(on) {
   homeLive = !!on;
   document.body.classList.toggle('home-live', homeLive);
+  renderWhoTag();
   const card = document.getElementById('home-live-board');
   if (card && !homeLive) card.style.display = 'none';
   if (!homeLive) document.getElementById('score-display').style.visibility = '';
