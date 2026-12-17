@@ -378,3 +378,19 @@ export function weekStats(week, { minPins = 2 } = {}) {
     .filter(q => !hardest.includes(q)).slice(0, 1);
   return { days, players, winners, rows, awards, hardest, easiest };
 }
+
+// Where a run would land on a board the player hasn't joined yet (a footsteps
+// link that carries the sharer's board): the board's top rows with "you"
+// slotted in the server's order, by score, then time. `of` is how many have
+// played; when the board has more than the rows sent and you'd fall below
+// them, your rank isn't known and comes back null.
+export function landPreview(entries, mine, of = 0, max = 5) {
+  const rows = (entries || []).map(e => ({ name: e.name, score: e.score, total: e.total, ms: e.ms, me: false }));
+  const you = { name: '', score: mine.score, total: mine.total, ms: mine.ms, me: true };
+  let i = rows.findIndex(e => e.score < you.score || (e.score === you.score && e.ms > you.ms));
+  if (i < 0) i = rows.length;
+  rows.splice(i, 0, you);
+  const out = rows.map((e, k) => ({ ...e, rank: k + 1 }));
+  if (i === rows.length - 1 && of > rows.length - 1) out[i].rank = null;
+  return i < max ? out.slice(0, max) : [...out.slice(0, max - 1), out[i]];
+}

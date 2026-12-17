@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   WORLD, makeCode, cleanCode, makeMember, isMember, cleanName, cleanBoardName,
   worldInitials, handleFor, boardRowName, nameIsClean, worldNameOk, cleanCountry, flagEmoji, validateRename, HANDLE_ADJ, HANDLE_NOUN, cleanKind, rankScore, dailyIdPoints, ordinal, validateSubmit,
-  cleanPins, pinsVisible, pinTally, weekStats,
+  cleanPins, pinsVisible, pinTally, weekStats, landPreview,
 } from './boards.js';
 
 describe('board codes', () => {
@@ -214,5 +214,37 @@ describe('board week', () => {
   });
   it('gives no awards to a board of one', () => {
     expect(weekStats({ days, players: [week.players[0]] }).awards).toEqual({});
+  });
+});
+
+describe('landPreview', () => {
+  const e = (name, score, ms = 90000) => ({ name, score, total: 1000, ms });
+  const board = [e('MUM', 912), e('EGAN', 812), e('JESS', 705)];
+  it('slots you in by score', () => {
+    const r = landPreview(board, { score: 744, total: 1000, ms: 80000 }, 3);
+    expect(r.map(x => x.name || 'YOU')).toEqual(['MUM', 'EGAN', 'YOU', 'JESS']);
+    expect(r[2]).toMatchObject({ me: true, rank: 3 });
+    expect(r[3].rank).toBe(4);
+  });
+  it('breaks a tie on time, like the server', () => {
+    const slow = landPreview([e('A', 800, 50000)], { score: 800, total: 1000, ms: 60000 }, 1);
+    expect(slow[1].me).toBe(true);
+    const fast = landPreview([e('A', 800, 50000)], { score: 800, total: 1000, ms: 40000 }, 1);
+    expect(fast[0].me).toBe(true);
+  });
+  it('works on an empty board', () => {
+    expect(landPreview([], { score: 500, total: 1000, ms: 1 }, 0)).toEqual([
+      { name: '', score: 500, total: 1000, ms: 1, me: true, rank: 1 },
+    ]);
+  });
+  it('keeps you in view past the cut', () => {
+    const many = [1000, 990, 980, 970, 960, 950].map((s, i) => e('P' + i, s));
+    const r = landPreview(many, { score: 100, total: 1000, ms: 1 }, 6, 5);
+    expect(r).toHaveLength(5);
+    expect(r[4]).toMatchObject({ me: true, rank: 7 });
+  });
+  it("doesn't guess a rank below rows it wasn't sent", () => {
+    const r = landPreview([e('A', 900)], { score: 100, total: 1000, ms: 1 }, 40);
+    expect(r[1]).toMatchObject({ me: true, rank: null });
   });
 });
