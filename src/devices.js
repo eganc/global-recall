@@ -15,7 +15,7 @@
 //
 // Mirrored inline in play.html ("Mirror of src/devices.js"); tests live here.
 
-import { CODE_ALPHABET, WORLD, isMember, cleanCode, cleanName, cleanBoardName } from './boards.js';
+import { CODE_ALPHABET, WORLD, isMember, cleanCode, cleanName, cleanBoardName, handleFor } from './boards.js';
 
 export const TRANSFER_CODE_LEN = 8;
 export const TRANSFER_MINUTES = 15;
@@ -143,4 +143,27 @@ export async function deriveMember(world, boardId, subtle = globalThis.crypto.su
 export async function sha256Hex(text, subtle = globalThis.crypto.subtle) {
   const buf = await subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Who this device plays as, for the name tag in the header. A device that
+// has never posted a Daily, joined a board or been linked is `fresh`: it
+// can't tell a new player from a returning one on a new browser, so it asks.
+// Without a chosen name, a device that has posted shows its World handle
+// (the animal), which is also how it appears on the World board.
+export function whoIs(boards, daily, localToday) {
+  const b = boards || {}, d = daily || {};
+  const list = Array.isArray(b.list) ? b.list : [];
+  const name = typeof b.name === 'string' ? b.name : '';
+  const played = Number.isInteger(d.lastDay);
+  const fresh = !name && !b.world && !list.length && !played;
+  const alive = played && localToday - d.lastDay <= 1;
+  return {
+    fresh,
+    named: !!name,
+    name: name || (b.world ? handleFor(b.world) : ''),
+    streak: alive ? (d.streak || 0) : 0,
+    best: d.longestStreak || 0,
+    playedToday: played && d.lastDay === localToday,
+    boards: list.map(x => ({ id: x.id, name: String(x.name || '') })),
+  };
 }

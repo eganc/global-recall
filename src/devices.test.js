@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   makeTransferCode, cleanTransferCode, formatTransferCode, packIdentity, cleanBundle,
-  adoptIdentity, mergeServerDays, deriveMember, TRANSFER_CODE_LEN,
+  adoptIdentity, mergeServerDays, deriveMember, whoIs, TRANSFER_CODE_LEN,
 } from './devices.js';
-import { isMember, makeMember } from './boards.js';
+import { isMember, makeMember, handleFor } from './boards.js';
 
 // Daily #215 is local day 20799 on this device.
 const NUM = 215, LOCAL = 20799;
@@ -104,5 +104,31 @@ describe('play.html mirror', () => {
       src = src.replace(new RegExp(`(?<![A-Za-z_])${a}(?![A-Za-z_])`, 'g'), b);
     }
     expect(block).toContain(src.trim());
+  });
+});
+
+describe('whoIs', () => {
+  const T0 = 20799;
+  it('calls a device fresh only when it knows nothing', () => {
+    expect(whoIs({ name: '', world: null, list: [] }, {}, T0).fresh).toBe(true);
+    expect(whoIs(undefined, undefined, T0).fresh).toBe(true);
+    expect(whoIs({ world }, {}, T0).fresh).toBe(false);
+    expect(whoIs({ list: [{ id: 'FDHWDJ', name: 'Six', member: fam }] }, {}, T0).fresh).toBe(false);
+    expect(whoIs({}, { lastDay: T0 - 30, streak: 1 }, T0).fresh).toBe(false);
+  });
+  it('shows the chosen name, else the World animal', () => {
+    expect(whoIs(boards, {}, T0)).toMatchObject({ named: true, name: 'Egger' });
+    const w = whoIs({ name: '', world, list: [] }, {}, T0);
+    expect(w.named).toBe(false);
+    expect(w.name).toBe(handleFor(world));
+    expect(whoIs({}, { lastDay: T0 }, T0).name).toBe('');
+  });
+  it('counts a streak only while it is alive', () => {
+    expect(whoIs(boards, { lastDay: T0 - 1, streak: 12, longestStreak: 20 }, T0)).toMatchObject({ streak: 12, best: 20, playedToday: false });
+    expect(whoIs(boards, { lastDay: T0, streak: 13 }, T0)).toMatchObject({ streak: 13, playedToday: true });
+    expect(whoIs(boards, { lastDay: T0 - 2, streak: 12, longestStreak: 20 }, T0)).toMatchObject({ streak: 0, best: 20 });
+  });
+  it('lists friend boards by id and name', () => {
+    expect(whoIs(boards, {}, T0).boards).toEqual([{ id: 'FDHWDJ', name: 'The Six of Us' }]);
   });
 });
