@@ -2439,11 +2439,11 @@ const STRINGS = {
     'boards.hardestWorld': '🧊 HARDEST FOR THE WORLD',
     'boards.easiest': '✅ EASIEST',
     'boards.hardCols': 'AVG PTS · RIGHT COUNTRY',
-    'boards.hardColsWorld': 'AVG PTS · % RIGHT',
     'boards.hardLocked': "TODAY'S TEN SHOW UP HERE ONCE YOU'VE PLAYED.",
     'boards.statsSoon': 'AWARDS START ONCE TWO PEOPLE HAVE PLAYED THIS WEEK.',
     'boards.pinsSoon': 'THE HARDEST COUNTRIES FILL IN AS PEOPLE PLAY.',
     'boards.youWeek': 'YOU THIS WEEK',
+    'boards.worldWeek': 'THIS WEEK ON THE WORLD BOARD',
     'boards.avg': 'AVG',
     'boards.youWeekLine': '{p} OF {d} PLAYED · BEST {b} ({wd})',
     'boards.beatAvg': 'ABOVE THE WORLD AVERAGE {n} OF {p} DAYS',
@@ -2772,11 +2772,11 @@ const STRINGS = {
     'boards.hardestWorld': '🧊 LES PLUS DURS POUR LE MONDE',
     'boards.easiest': '✅ LE PLUS FACILE',
     'boards.hardCols': 'PTS MOY. · BON PAYS',
-    'boards.hardColsWorld': 'PTS MOY. · % BON PAYS',
     'boards.hardLocked': 'LES DIX DU JOUR APPARAISSENT ICI UNE FOIS QUE TU AS JOUÉ.',
     'boards.statsSoon': 'LES PRIX COMMENCENT DÈS QUE DEUX PERSONNES ONT JOUÉ CETTE SEMAINE.',
     'boards.pinsSoon': 'LES PAYS LES PLUS DURS SE REMPLISSENT AU FIL DES PARTIES.',
     'boards.youWeek': 'TOI CETTE SEMAINE',
+    'boards.worldWeek': 'CETTE SEMAINE AU CLASSEMENT MONDIAL',
     'boards.avg': 'MOY.',
     'boards.youWeekLine': '{p} JOUÉS SUR {d} · MEILLEUR {b} ({wd})',
     'boards.beatAvg': 'AU-DESSUS DE LA MOYENNE MONDIALE {n} JOURS SUR {p}',
@@ -5393,7 +5393,7 @@ function weekStats(week, { minPins = 2 } = {}) {
   const awards = {};
   if (active.length >= 2) {
     const w = top(active.filter(r => r.wins), 'wins');
-    if (w) awards.wins = w;
+    if (w && (w.value >= 2 || w.names.length === 1)) awards.wins = w;   // not a five-way tie on one win each
     awards.played = top(active, 'played');
     let bestDay = null;
     for (const p of players) for (const d of days) {
@@ -5832,7 +5832,8 @@ function stripHtml(id, week, stats, selDay, { mineOnly = false, numbers = false 
       return `<button class="wk-c on${d === selDay ? ' sel' : ''}" style="${stripShade(s.score, s.total)}" onclick="boardsPickDay('${id}', ${d})" title="${esc(r.name)} · ${fmtN(s.score)}">${numbers ? s.score : crown}</button>`;
     }).join('');
     const tail = numbers ? (r.played ? fmtN(r.avg) : '') : (r.wins || '');
-    return `<div class="wk-row"><span class="wk-n${r.me ? ' me' : ''}">${esc(r.name)}</span>${cells}<span class="wk-t">${tail}</span></div>`;
+    const flag = p.country ? `<span class="board-flag">${flagEmoji(p.country)}</span>` : '';
+    return `<div class="wk-row"><span class="wk-n${r.me ? ' me' : ''}">${flag}${esc(r.name)}</span>${cells}<span class="wk-t">${tail}</span></div>`;
   }).join('');
   return `<div class="wk">${head}${rows}</div>`;
 }
@@ -5842,12 +5843,14 @@ function hardestHtml(stats, world) {
   const row = (q, good) => {
     const c = getDailySetFor(countries, q.day)[q.i];
     if (!c) return '';
-    const right = world ? `${Math.round(100 * q.right / q.n)}%` : `${q.right}/${q.n} ✓`;
+    // Out of how many, always: on a quiet day World is 2 or 3 players, and
+    // the sample should read as small.
+    const right = `${q.right}/${q.n} ✓`;
     return `<div class="hard-row"><span class="hard-n">${esc(cn(c))} <span class="hard-d">${wdOf(q.day, 'boards.wdShort')}</span></span>
       <span class="hard-bar${good ? ' good' : ''}"><i style="width:${Math.max(2, q.avg)}%"></i></span>
       <span class="hard-v">${q.avg}</span><span class="hard-r">${right}</span></div>`;
   };
-  let html = `<div class="wk-label">${T(world ? 'boards.hardestWorld' : 'boards.hardest')}<span>${T(world ? 'boards.hardColsWorld' : 'boards.hardCols')}</span></div>`;
+  let html = `<div class="wk-label">${T(world ? 'boards.hardestWorld' : 'boards.hardest')}<span>${T('boards.hardCols')}</span></div>`;
   if (!stats.hardest.length) return html + `<div class="board-empty">${T('boards.pinsSoon')}</div>`;
   html += stats.hardest.map(q => row(q)).join('');
   if (stats.easiest.length) html += `<div class="wk-label">${T('boards.easiest')}</div>` + stats.easiest.map(q => row(q, true)).join('');
@@ -5875,13 +5878,20 @@ function awardsHtml(stats) {
 
 // World's STATS: your own week against everyone's average, and the world's
 // hardest countries.
+// World's STATS: the week's leaders (and each day's winner) on the strip,
+// the same awards as a friend board, your own week, and the world's
+// hardest countries.
 function worldStatsHtml(week, stats) {
+  let html = '';
+  if (stats.rows.some(r => r.played)) {
+    html += `<div class="wk-label">${T('boards.worldWeek')}</div>${stripHtml(BOARD_WORLD, week, stats, null)}`;
+  }
+  html += awardsHtml(stats);
   const me = stats.rows.find(r => r.me);
-  let html = `<div class="wk-label">${T('boards.youWeek')}</div>`;
+  html += `<div class="wk-label">${T('boards.youWeek')}</div>`;
   if (!me || !me.played) {
     html += `<div class="board-empty">${T('boards.noWeek')}</div>`;
   } else {
-    html += stripHtml(BOARD_WORLD, week, stats, null, { mineOnly: true, numbers: true });
     const p = stats.players[me.idx];
     const played = stats.days.filter(d => p.days[d]);
     const beat = played.filter(d => week.count[d] && p.days[d].score > week.count[d].avg).length;
@@ -5895,7 +5905,7 @@ function boardCardHtml(b, data, week, post) {
   const today = getDailyNumber();
   const selDay = boardDaySel[b.id] || today;
   const tab = boardTab[b.id] === 'stats' && week ? 'stats' : 'today';
-  const stats = week ? weekStats(week, { minPins: isWorld ? 5 : 2 }) : null;
+  const stats = week ? weekStats(week, { minPins: 2 }) : null;
 
   let rank;
   if (data.error) rank = `<span class="board-rank muted">${T(data.error === 'gone' ? 'boards.notFound' : 'boards.offline')}</span>`;

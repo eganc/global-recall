@@ -350,7 +350,7 @@ export function weekStats(week, { minPins = 2 } = {}) {
   const awards = {};
   if (active.length >= 2) {
     const w = top(active.filter(r => r.wins), 'wins');
-    if (w) awards.wins = w;
+    if (w && (w.value >= 2 || w.names.length === 1)) awards.wins = w;   // not a five-way tie on one win each
     awards.played = top(active, 'played');
     let bestDay = null;
     for (const p of players) for (const d of days) {

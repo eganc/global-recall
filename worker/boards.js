@@ -12,7 +12,7 @@
 //   POST { op: 'rename', name, boards: [{ id, member }] }  -> { updated }   name onto this player's existing rows
 //   GET  ?op=week&id=CODE&day=N&kind=K&me=TOK   -> { id, day, kind, days, players: [{ name, me, days: { N: { score, total, ms } } }],
 //                                                    count: { N: { n, avg } }, pins: { N: { n, avg: [...], right: [...] } } }
-//        the WEEK_DAYS Dailies up to N: every player on a private board, only you on World
+//        the WEEK_DAYS Dailies up to N: every player on a private board; on World the week's top 10, each day's winner and you
 //   GET  ?op=mine&me=TOK&kind=K                 -> { days: [{ day, points, score, total, ms }] }  this World token's recent Dailies
 //   POST { op: 'transfer', bundle }             -> { code, expires }   (src/devices.js)
 //   POST { op: 'claim', code }                  -> { bundle }          one use, 15 minutes
@@ -46,6 +46,7 @@ const KEEP_DAYS = 10;
 const MAX_PER_DAY = 500;          // rows on one private board for one Daily
 const TOP_PRIVATE = 100;
 const TOP_WORLD = 25;
+const WORLD_WEEK_TOP = 10;      // players in World's week strip, plus day winners and you
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -165,8 +166,8 @@ async function readBoard(db, q) {
 
 // A board's last WEEK_DAYS Dailies, for the week strip and STATS. A private
 // board sends every player's scores, grouped by member token (the token
-// itself never leaves); World is thousands of strangers, so it sends only
-// the reader's own row. Pin averages come per question and per day, never
+// itself never leaves); World sends the week's leaders, day winners and the
+// reader, under the names the World board would show. Pin averages come per question and per day, never
 // per player, and a day's only once the reader has played it or it's over
 // everywhere, so they can't spoil the Daily.
 async function readWeek(db, q) {
@@ -184,10 +185,25 @@ async function readWeek(db, q) {
   const first = day - WEEK_DAYS + 1;
   const RANGE = 'board = ?1 AND kind = ?2 AND day BETWEEN ?3 AND ?4';
 
+  // World is thousands of strangers: send the week's top WORLD_WEEK_TOP by
+  // total, each day's winner (so the crowns and awards are right) and you.
+  let members = null;
+  if (world) {
+    const [top, winners] = await db.batch([
+      db.prepare(`SELECT member FROM board_scores WHERE ${RANGE}
+          GROUP BY member ORDER BY SUM(score) DESC, MIN(rowid) LIMIT ?5`).bind(id, kind, first, day, WORLD_WEEK_TOP),
+      db.prepare(`SELECT member FROM (SELECT member, ROW_NUMBER() OVER (PARTITION BY day ${ORDER}) AS n
+          FROM board_scores WHERE ${RANGE}) WHERE n = 1`).bind(id, kind, first, day),
+    ]);
+    members = [...new Set([...top.results, ...winners.results].map(r => r.member).concat(me ? [me] : []))];
+  }
+  const marks = members ? members.map((_, i) => `?${i + 5}`).join(',') : '';
   const [rows, count, pinRows] = await db.batch([
-    db.prepare(`SELECT member, name, day, score, total, ms FROM board_scores
-        WHERE ${RANGE} ${world ? 'AND member = ?5' : ''} ORDER BY day, rowid`)
-      .bind(id, kind, first, day, ...(world ? [me] : [])),
+    db.prepare(`SELECT member, name, day, score, total, ms, country,
+        EXISTS (SELECT 1 FROM world_hidden h WHERE h.member = board_scores.member) AS hidden
+        FROM board_scores
+        WHERE ${RANGE} ${members ? `AND member IN (${marks || "''"})` : ''} ORDER BY day, rowid`)
+      .bind(id, kind, first, day, ...(members || [])),
     db.prepare(`SELECT day, COUNT(*) AS n, ROUND(AVG(score)) AS avg FROM board_scores WHERE ${RANGE} GROUP BY day`)
       .bind(id, kind, first, day),
     db.prepare(`SELECT day, pins FROM board_scores WHERE ${RANGE} AND pins <> ''`).bind(id, kind, first, day),
@@ -198,7 +214,10 @@ async function readWeek(db, q) {
   for (const r of rows.results) {
     let p = byMember.get(r.member);
     if (!p) byMember.set(r.member, p = { name: '', me: !!me && r.member === me, days: {} });
-    p.name = boardRowName(r.name, r.member, false);   // latest row's name wins
+    // Latest row's name and flag win. World names go through the same
+    // blocklist and hide list as the World board.
+    p.name = boardRowName(world && r.hidden ? '' : r.name, r.member, world);
+    if (world && r.country) p.country = r.country;
     p.days[r.day] = { score: r.score, total: r.total, ms: r.ms };
     if (p.me) mine.add(r.day);
   }
