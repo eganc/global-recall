@@ -524,7 +524,7 @@ body { font-family: var(--font-body); color: var(--text); }
 #daily-recap.fs { background: none; border: 0; box-shadow: none; padding: 4px 0; max-width: 420px; max-height: none; overflow: visible; }
 /* The footsteps share leads the end-screen buttons in the Daily. */
 #share-daily-btn.share { order: -1; }
-#end-share-slot { display: flex; justify-content: center; }
+#end-share-slot { display: flex; flex-direction: column; align-items: center; }
 #end-share-slot:empty { display: none; }
 #end-share-slot .end-btn { width: 100%; max-width: 420px; margin: 4px 0 6px; font-size: 16px; padding: 16px 12px; }
 .fs-label { font-family: var(--font-head); font-weight: 900; font-size: 11px; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 10px; text-align: left; }
@@ -982,6 +982,23 @@ span.wk-h { cursor: default; text-align: right; }
 .end-board-pitch b { display: block; color: var(--amber); font-size: 13px; letter-spacing: 1.5px; }
 .end-board-pitch span { display: block; color: var(--text-muted); font-size: 10px; letter-spacing: 1.5px; padding: 3px 0 8px; }
 .end-board-pitch .board-btn { margin: 0 3px; }
+.end-board-row.me b, .end-board-row.me span { color: var(--amber); }
+.end-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 8px; }
+.end-groups .board-btn.end-group { margin: 0; font-size: 13px; padding: 11px 6px; background: var(--bg); }
+.end-groups .board-btn:disabled { opacity: 0.5; }
+.board-btn.wide { display: block; width: 100%; margin: 4px 0 0; font-size: 13px; padding: 11px 8px; }
+.board-btn.mint { background: var(--mint); color: #000; }
+.end-board-links { font-size: 10px; letter-spacing: 1.5px; color: var(--text-muted); padding-top: 8px; }
+.end-board-links a { text-decoration: underline; cursor: pointer; }
+.end-board-acts { display: flex; gap: 8px; margin-top: 8px; }
+.end-board-acts .board-btn { flex: 1; padding: 10px 4px; }
+.fs-invite { outline: 3px solid var(--amber); padding: 8px 8px 10px; margin: 2px 0 10px; text-align: center; }
+.fs-invite > b { display: block; color: var(--amber); font-size: 13px; letter-spacing: 1.5px; }
+.fs-invite #fs-invite-rows { text-align: left; padding: 6px 0; }
+#fs-board-pick { width: 100%; max-width: 420px; text-align: center; margin-bottom: 4px; }
+.fs-pick-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding-top: 4px; }
+.home-board-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.home-invite { background: var(--amber); color: #000; border: 2px solid #000; padding: 2px 6px; font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
 .home-board-pitch { color: var(--amber); }
 
 @media (orientation: portrait) {
@@ -1364,6 +1381,7 @@ body.home-done #install-banner.show {
 <!-- Hamburger menu -->
 <div id="menu-panel" style="display:none">
   <button class="menu-item" onclick="goHome()" data-i18n="menu.home">⌂ HOME</button>
+  <button class="menu-item" id="menu-boards-btn" onclick="menuBoards()" data-i18n="menu.boards">👥 FRIEND BOARDS · INVITE</button>
   <button class="menu-item" onclick="menuRestart()" data-i18n="menu.restart">↻ RESTART</button>
   <button class="menu-item" onclick="menuEndNow()" data-i18n="menu.end">■ END GAME</button>
   <button class="menu-item" id="menu-lite-btn" onclick="toggleRenderMode()">🗺 FLAT MAP</button>
@@ -1393,6 +1411,9 @@ body.home-done #install-banner.show {
     </div>
   </div>
   <div id="pb-banner" style="display:none">NEW PERSONAL BEST!</div>
+  <!-- Boards sit right under the score: one run already counts on all of
+       them, and the moment you've just played is when you'll invite. -->
+  <div id="end-boards"></div>
   <div id="end-share-slot"></div>
   <div id="daily-recap"></div>
   <div id="daily-rating" style="display:none">
@@ -1403,7 +1424,6 @@ body.home-done #install-banner.show {
       <button class="rating-btn" onclick="rateDaily(3)" aria-label="Good" data-i18n-aria="end.rateGood">👍</button>
     </div>
   </div>
-  <div id="end-boards"></div>
   <div class="end-btns">
     <button class="end-btn share" id="review-misses-btn" style="display:none" onclick="startMissReview()">◎ REVIEW MISSES</button>
     <button class="end-btn primary" id="end-again-btn" onclick="resetGame()" data-i18n="end.again">PLAY AGAIN</button>
@@ -2368,6 +2388,7 @@ const STRINGS = {
     'menu.install': '📲 INSTALL APP',
     'menu.about': 'ℹ ABOUT & PRIVACY',
     'menu.howto': '? HOW TO PLAY',
+    'menu.boards': '👥 FRIEND BOARDS · INVITE',
     'howto.kicker': 'HOW IT WORKS · WATCH ONE',
     'howto.t1': 'EVERY QUESTION NAMES A COUNTRY.\nFIND IT ON THE GLOBE.',
     'howto.s1': 'THIS ONE IS {name}. 10 A DAY, THE SAME FOR EVERYONE.',
@@ -2465,6 +2486,7 @@ const STRINGS = {
     'home.beFirst': 'BE THE FIRST TODAY',
     'home.rankOf': '{o} OF {n} · TAP FOR ALL BOARDS',
     'home.pitch': '👥 ONE PLAY, EVERY FRIEND BOARD · TAP TO START ONE',
+    'home.invite': '＋ INVITE',
 
     'practice.title': '🎓 PRACTICE · PICK ONE',
     'practice.startHere': 'START HERE',
@@ -2621,6 +2643,21 @@ const STRINGS = {
     'boards.left': 'LEFT {name}',
     'boards.inviteText': 'Join my Global Recall board “{name}”. Same 10 countries for everyone each day, see who wins.',
     'boards.inviteCopied': 'INVITE LINK COPIED!',
+    'boards.inviteScore': 'I got {s} on today’s Global Recall. Join my board “{name}” and see if you can beat it. Same 10 countries for everyone, about 2 minutes.',
+    'boards.pickTitle': '👥 WHO ELSE SHOULD PLAY THIS ONE?',
+    'boards.pickBody': 'PICK A GROUP. YOUR {s} IS ALREADY ON ITS BOARD, AND THEY GET TODAY’S SAME 10 COUNTRIES. NO SIGN-UP.',
+    'boards.presetFamily': '👪 FAMILY',
+    'boards.presetFriends': '🍻 FRIENDS',
+    'boards.presetWork': '💼 WORK',
+    'boards.presetClass': '🏫 CLASS',
+    'boards.presetName': '{name}’S {group}',
+    'boards.pickOwn': '✏️ NAME IT YOURSELF',
+    'boards.ready': '✓ {name} IS READY',
+    'boards.readyNote': 'ANYONE WITH THE LINK CAN JOIN. TODAY’S RUN IS ALREADY ON IT.',
+    'boards.sendInvite': '📨 SEND THE INVITE',
+    'boards.inviteTo': '＋ INVITE TO {name}',
+    'boards.inviteMore': '＋ INVITE',
+    'boards.anotherGroup': '＋ ANOTHER GROUP',
     'boards.codeToast': 'CODE: {id}',
     'dev.another': '📱 PLAY ON ANOTHER DEVICE',
     'dev.haveCode': 'HAVE A CODE?',
@@ -2710,6 +2747,12 @@ const STRINGS = {
     'fs.whose': "{name}'S",
     'fs.whoseAnon': "YOUR FRIEND'S",
     'fs.sentYou': "✉ {who} SENT YOU TODAY'S DAILY",
+    'fs.linkInvites': 'THE LINK ALSO INVITES THEM TO',
+    'fs.noBoard': 'NO BOARD',
+    'fs.invitedTitle': '✉ {who} INVITED YOU TO 👥 {name}',
+    'fs.invitedNote': 'HERE’S WHERE THIS RUN WOULD LAND TODAY',
+    'fs.invitedJoin': 'JOIN {name} · THIS RUN COUNTS',
+    'fs.notNow': 'NOT NOW',
     'fs.snapshots': '{whose} 10 SNAPSHOTS',
     'pc.tag': '📍 DAILY #{n} · {state}',
     'pc.done': 'DONE ✓',
@@ -2747,6 +2790,7 @@ const STRINGS = {
     'menu.install': '📲 INSTALLER L\'APPLI',
     'menu.about': 'ℹ À PROPOS ET CONFIDENTIALITÉ',
     'menu.howto': '? COMMENT JOUER',
+    'menu.boards': '👥 CLASSEMENTS · INVITER',
     'howto.kicker': 'COMMENT ÇA MARCHE · REGARDE',
     'howto.t1': 'CHAQUE QUESTION NOMME UN PAYS.\nTROUVE-LE SUR LE GLOBE.',
     'howto.s1': 'ICI : {name}. 10 PAR JOUR, LES MÊMES POUR TOUT LE MONDE.',
@@ -2844,6 +2888,7 @@ const STRINGS = {
     'home.beFirst': 'SOIS LE PREMIER AUJOURD\'HUI',
     'home.rankOf': '{o} SUR {n} · TOUCHE POUR TOUS LES CLASSEMENTS',
     'home.pitch': '👥 UN ESSAI, TOUS TES CLASSEMENTS D\'AMIS · TOUCHE POUR EN CRÉER UN',
+    'home.invite': '＋ INVITER',
 
     'practice.title': '🎓 PRATIQUE · CHOISIS',
     'practice.startHere': 'COMMENCE ICI',
@@ -3000,6 +3045,21 @@ const STRINGS = {
     'boards.left': 'TU AS QUITTÉ {name}',
     'boards.inviteText': 'Rejoins mon classement Global Recall « {name} ». Les mêmes 10 pays pour tout le monde chaque jour : on verra qui gagne.',
     'boards.inviteCopied': 'LIEN D\'INVITATION COPIÉ!',
+    'boards.inviteScore': 'J’ai fait {s} au défi Global Recall d’aujourd’hui. Rejoins mon classement « {name} » et essaie de me battre. Les mêmes 10 pays pour tout le monde, environ 2 minutes.',
+    'boards.pickTitle': '👥 QUI D’AUTRE DEVRAIT JOUER CELUI-CI?',
+    'boards.pickBody': 'CHOISIS UN GROUPE. TON {s} EST DÉJÀ DANS SON CLASSEMENT, ET ILS ONT LES MÊMES 10 PAYS AUJOURD’HUI. SANS INSCRIPTION.',
+    'boards.presetFamily': '👪 FAMILLE',
+    'boards.presetFriends': '🍻 AMIS',
+    'boards.presetWork': '💼 BOULOT',
+    'boards.presetClass': '🏫 CLASSE',
+    'boards.presetName': '{group} · {name}',
+    'boards.pickOwn': '✏️ CHOISIS LE NOM',
+    'boards.ready': '✓ {name} EST PRÊT',
+    'boards.readyNote': 'TOUTE PERSONNE QUI A LE LIEN PEUT S’Y JOINDRE. TA PARTIE D’AUJOURD’HUI Y EST DÉJÀ.',
+    'boards.sendInvite': '📨 ENVOIE L’INVITATION',
+    'boards.inviteTo': '＋ INVITER À {name}',
+    'boards.inviteMore': '＋ INVITER',
+    'boards.anotherGroup': '＋ UN AUTRE GROUPE',
     'boards.codeToast': 'CODE : {id}',
     'dev.another': '📱 JOUER SUR UN AUTRE APPAREIL',
     'dev.haveCode': 'TU AS UN CODE?',
@@ -3089,6 +3149,12 @@ const STRINGS = {
     'fs.whose': 'DE {name}',
     'fs.whoseAnon': 'DE TON AMI',
     'fs.sentYou': '✉ {who} T\'A ENVOYÉ LE DÉFI DU JOUR',
+    'fs.linkInvites': 'LE LIEN LES INVITE AUSSI À',
+    'fs.noBoard': 'AUCUN',
+    'fs.invitedTitle': '✉ {who} T’INVITE DANS 👥 {name}',
+    'fs.invitedNote': 'VOICI OÙ CETTE PARTIE SE CLASSERAIT AUJOURD’HUI',
+    'fs.invitedJoin': 'REJOINDRE {name} · CETTE PARTIE COMPTE',
+    'fs.notNow': 'PAS MAINTENANT',
     'fs.snapshots': '10 PHOTOS {whose}',
     'pc.tag': '📍 DÉFI #{n} · {state}',
     'pc.done': 'TERMINÉ ✓',
@@ -5295,7 +5361,11 @@ function endGame() {
     shareDailyBtn.style.display = 'none';
   }
 
-  if (!isDailyRun()) document.getElementById('end-boards').style.display = 'none';
+  if (!isDailyRun()) {
+    document.getElementById('end-boards').style.display = 'none';
+    const pick = document.getElementById('fs-board-pick');
+    if (pick) pick.remove();
+  }
   document.getElementById('end-boards-btn').style.display = isDailyRun() ? '' : 'none';
   document.getElementById('end-headline').textContent = headline;
   document.getElementById('end-count').textContent = countText;
@@ -5637,6 +5707,21 @@ function weekStats(week, { minPins = 2 } = {}) {
     .filter(q => !hardest.includes(q)).slice(0, 1);
   return { days, players, winners, rows, awards, hardest, easiest };
 }
+// Where a run would land on a board the player hasn't joined yet (a footsteps
+// link that carries the sharer's board): the board's top rows with "you"
+// slotted in the server's order, by score, then time. `of` is how many have
+// played; when the board has more than the rows sent and you'd fall below
+// them, your rank isn't known and comes back null.
+function landPreview(entries, mine, of = 0, max = 5) {
+  const rows = (entries || []).map(e => ({ name: e.name, score: e.score, total: e.total, ms: e.ms, me: false }));
+  const you = { name: '', score: mine.score, total: mine.total, ms: mine.ms, me: true };
+  let i = rows.findIndex(e => e.score < you.score || (e.score === you.score && e.ms > you.ms));
+  if (i < 0) i = rows.length;
+  rows.splice(i, 0, you);
+  const out = rows.map((e, k) => ({ ...e, rank: k + 1 }));
+  if (i === rows.length - 1 && of > rows.length - 1) out[i].rank = null;
+  return i < max ? out.slice(0, max) : [...out.slice(0, max - 1), out[i]];
+}
 // ── end mirror ──────────────────────────────────────────────────────
 
 // Today's Daily. 'id10' was the 10-country identify Daily; 'pin10' was the
@@ -5953,13 +6038,30 @@ async function syncBoardName() {
   if (r.ok && r.data.updated) for (const k of Object.keys(boardCache)) delete boardCache[k];
 }
 
+// The boards block under the Daily's score. With no friend board it asks who
+// else should play and makes one in a tap; once you're on one it offers to
+// invite to it. A friend who came in on a footsteps link that carries a
+// board sees that board first, with where this run would land.
+let endBoardsLast = null;    // [key, fresh] of the run on screen, to re-render
+let endBoardsPick = false;   // the group picker, opened from ANOTHER GROUP
+let endBoardsReady = null;   // board id just made from the picker
+let endBoardsBusy = false;
 function renderEndBoards(key, fresh) {
+  // No key: redraw the run already on screen, if the end screen still shows one.
+  if (key === undefined) {
+    if (!endBoardsLast || document.getElementById('end-boards').style.display === 'none') return;
+    [key, fresh] = endBoardsLast;
+  }
+  else if (!endBoardsLast || endBoardsLast[0] !== key) { endBoardsPick = false; endBoardsReady = null; }
+  endBoardsLast = [key, fresh];
   const box = document.getElementById('end-boards');
   const post = Storage.getDailyPost(key);
   if (!post) { box.style.display = 'none'; return; }
   const st = Storage.getBoards();
   const rows = [{ id: BOARD_WORLD, name: T('boards.world') }, ...st.list];
-  let html = rows.map(b => {
+  const inv = fsBoardPending(parseInt(key, 10));
+  let html = inv ? fsInviteHtml(inv) : '';
+  html += rows.map(b => {
     const s = post.sent[b.id];
     const right = s ? T('boards.rankOf', { o: ordinal2(s.rank), n: fmtN(s.of) }) : (boardsSending ? '…' : '—');
     return `<div class="end-board-row"><span>${esc(b.name)}</span><b>${right}</b></div>`;
@@ -5969,16 +6071,66 @@ function renderEndBoards(key, fresh) {
   if (boardsLastSendFailed && rows.some(b => !post.sent[b.id])) notes.push(T('boards.offlineLater'));
   if (st.list.length > 1) notes.push(T('boards.oneRun', { n: st.list.length + 1 }));
   if (notes.length) html += notes.map(n => `<div class="end-board-note">${n}</div>`).join('');
-  if (!st.list.length) {
+  const ready = endBoardsReady && st.list.find(b => b.id === endBoardsReady);
+  if (ready) {
     html += `<div class="end-board-pitch">
-      <b>${T('boards.pitchTitle')}</b>
-      <span>${T('boards.pitchBody')}</span>
-      <button class="board-btn go" onclick="boardsStartFromEnd('create')">${T('boards.start')}</button>
-      <button class="board-btn" onclick="boardsStartFromEnd('join')">${T('boards.joinCode')}</button>
+      <b>${esc(T('boards.ready', { name: ready.name.toUpperCase() }))}</b>
+      <span>${T('boards.readyNote')}</span>
+      <button class="board-btn go wide" onclick="boardsInvite('${ready.id}')">${T('boards.sendInvite')}</button>
+      <div class="end-board-links"><a onclick="endBoardsAnother()">${T('boards.anotherGroup')}</a></div>
     </div>`;
+  } else if ((!st.list.length && !inv) || endBoardsPick) {
+    const chip = (k) => `<button class="board-btn end-group" ${endBoardsBusy ? 'disabled' : ''} onclick="boardsQuickCreate('${k}')">${T('boards.preset' + k)}</button>`;
+    html += `<div class="end-board-pitch">
+      <b>${T('boards.pickTitle')}</b>
+      <span>${T('boards.pickBody', { s: boardScoreText(post.score, post.total) })}</span>
+      <div class="end-groups">${['Family', 'Friends', 'Work', 'Class'].map(chip).join('')}</div>
+      <div class="end-board-links"><a onclick="boardsStartFromEnd('create')">${T('boards.pickOwn')}</a> · <a onclick="boardsStartFromEnd('join')">${T('boards.joinCode')}</a></div>
+    </div>`;
+  } else if (st.list.length) {
+    const invite = st.list.length === 1
+      ? `<button class="board-btn go" onclick="boardsInvite('${st.list[0].id}')">${esc(T('boards.inviteTo', { name: st.list[0].name.toUpperCase() }))}</button>`
+      : `<button class="board-btn go" onclick="openBoards('end')">${T('boards.inviteMore')}</button>`;
+    html += `<div class="end-board-acts">${invite}<button class="board-btn" onclick="endBoardsAnother()">${T('boards.anotherGroup')}</button></div>`;
   }
   box.innerHTML = html;
   box.style.display = 'block';
+  if (inv) fsInviteFill(inv, post, parseInt(key, 10));
+  renderFsBoardPick();
+}
+
+function endBoardsAnother() {
+  endBoardsPick = true; endBoardsReady = null;
+  renderEndBoards();
+}
+
+// One tap from the end screen: "Egan's family", made, today's run posted to
+// it, and the share sheet. Without a name yet, the form asks for one first,
+// so friends see who it is and not an animal.
+async function boardsQuickCreate(group) {
+  if (endBoardsBusy) return;
+  const st = Storage.getBoards();
+  const label = T('boards.preset' + group).replace(/^\S+\s+/, '');
+  if (!st.name) { boardsStartFromEnd('create', { boardName: label }); return; }
+  if (st.list.length >= 12) { toast(T('boards.max')); return; }
+  const name = boardCleanBoardName(T('boards.presetName', { name: st.name.toUpperCase(), group: label }));
+  endBoardsBusy = true;
+  renderEndBoards();
+  try {
+    const r = await boardsApi('POST', { op: 'create', name });
+    if (!r.ok) { toast(T(r.status ? 'boards.createFailed' : 'boards.offlineRetry')); return; }
+    Storage.addBoard(r.data.id, r.data.name, await boardJoinMember(r.data.id));
+    endBoardsReady = r.data.id; endBoardsPick = false;
+    fsShareBoard = r.data.id;
+    // The tap's gesture may have run out while we waited; the READY card
+    // keeps a SEND THE INVITE button for that.
+    boardsInvite(r.data.id, true);
+  } finally {
+    endBoardsBusy = false;
+    renderEndBoards();
+  }
+  await retryDailyPosts();
+  renderEndBoards();
 }
 
 // Retry anything that didn't make it (offline at the end of a run), today
@@ -5992,9 +6144,9 @@ async function retryDailyPosts() {
 }
 
 // The end screen's nudge: straight to the form, not the list.
-function boardsStartFromEnd(mode) {
+function boardsStartFromEnd(mode, prefill) {
   openBoards('end');
-  boardsFormOpen(mode);
+  boardsFormOpen(mode, prefill);
 }
 
 // ── Screen ─────────────────────────────────────────────────────────
@@ -6011,7 +6163,7 @@ function closeBoards() {
   boardsFormClose();
   devicesClose();
   document.getElementById('boards-screen').style.display = 'none';
-  if (boardsReturnTo === 'end') document.getElementById('end-screen').style.display = 'flex';
+  if (boardsReturnTo === 'end') { document.getElementById('end-screen').style.display = 'flex'; renderEndBoards(); }
   else showStartMenu();
 }
 
@@ -6268,7 +6420,7 @@ function boardsFormOpen(mode, prefill) {
   document.getElementById('boards-form-a-label').style.display = showA ? '' : 'none';
   a.style.display = showA ? '' : 'none';
   a.maxLength = cfg[2] || 40;
-  a.value = prefill && prefill.id ? prefill.id : '';
+  a.value = prefill ? prefill.id || prefill.boardName || '' : '';
   document.getElementById('boards-form-b-label').style.display = needName ? '' : 'none';
   b.style.display = needName ? '' : 'none';
   b.value = st.name;
@@ -6355,16 +6507,24 @@ function boardsLeave(id, btn) {
   renderBoards();
 }
 
-async function boardsInvite(id) {
+// quiet: called after a wait (making a board), when the browser may refuse
+// the share sheet for want of a fresh tap. Then it says nothing; the caller
+// leaves a button to try again.
+async function boardsInvite(id, quiet) {
   const b = Storage.getBoards().list.find(x => x.id === id);
   if (!b) return;
   const url = `${SHARE_URL}?join=${id}&ref=invite`;
-  track('share', { mode: 'daily', tag: 'invite' });
-  const text = T('boards.inviteText', { name: b.name });
+  if (!quiet) track('share', { mode: 'daily', tag: 'invite' });
+  // Played today? Lead with the score: it's the reason to click.
+  const post = Storage.getDailyPost(boardPostKey(getDailyNumber(), DAILY_KIND));
+  const text = post
+    ? T('boards.inviteScore', { s: boardScoreText(post.score, post.total), name: b.name })
+    : T('boards.inviteText', { name: b.name });
   if (navigator.share) {
-    try { await navigator.share({ title: 'Global Recall', text, url }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'Global Recall', text, url }); if (quiet) track('share', { mode: 'daily', tag: 'invite' }); return; }
+    catch (e) { if (e.name === 'AbortError' || quiet) return; }
   }
+  if (quiet) return;
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast(T('boards.inviteCopied')); }
   catch { toast(T('boards.codeToast', { id })); }
 }
@@ -6964,6 +7124,12 @@ function toggleMenu() {
   m.style.display = m.style.display === 'none' ? 'flex' : 'none';
   // Not mid-run: the demo borrows the camera and the clock would keep going.
   document.getElementById('menu-howto-btn').style.display = isRunning && !homeLive ? 'none' : '';
+  // Boards take over the screen, so not mid-run either.
+  document.getElementById('menu-boards-btn').style.display = isRunning && !homeLive ? 'none' : '';
+}
+function menuBoards() {
+  toggleMenu();
+  openBoards('start');
 }
 function menuRestart() {
   toggleMenu();
@@ -7911,9 +8077,38 @@ function generateFootstepsCard(run) {
 let fsIncoming  = null;   // a friend's footsteps from ?fs=, decoded
 let lastDailyRun = null;  // your last finished Daily this session, for sharing and the postcard
 
+// The board your footsteps link invites to: undefined is "your first board",
+// null is none. In memory only; it resets with the page.
+let fsShareBoard;
+function fsShareBoardId() {
+  const list = Storage.getBoards().list;
+  if (fsShareBoard === null || !list.length) return null;
+  return list.some(b => b.id === fsShareBoard) ? fsShareBoard : list[0].id;
+}
+// &board= rides beside ?fs=, outside the footsteps payload, so version 1
+// links decode exactly as before and an old build just ignores it.
 function fsFooterUrl(run) {
   const payload = encodeFootsteps({ day: run.day, name: run.name, pins: run.outcomes.map(o => o.g) });
-  return `${SHARE_URL}?fs=${payload}&ref=footsteps`;
+  const board = fsShareBoardId();
+  return `${SHARE_URL}?fs=${payload}${board ? `&board=${board}` : ''}&ref=footsteps`;
+}
+
+// Under the Daily's share button: which board the link also invites to.
+function renderFsBoardPick() {
+  const slot = document.getElementById('end-share-slot');
+  let el = document.getElementById('fs-board-pick');
+  const list = Storage.getBoards().list;
+  const on = !!lastDailyRun && slot.querySelector('#share-daily-btn') && list.length;
+  if (!on) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'fs-board-pick'; slot.appendChild(el); }
+  const cur = fsShareBoardId();
+  const pill = (id, label) => `<button class="board-btn${cur === id ? ' go' : ''}" onclick="fsPickBoard(${id ? `'${id}'` : 'null'})">${label}</button>`;
+  el.innerHTML = `<div class="end-board-note">${T('fs.linkInvites')}</div>
+    <div class="fs-pick-row">${list.map(b => pill(b.id, `👥 ${esc(b.name.toUpperCase())}${cur === b.id ? ' ✓' : ''}`)).join('')}${pill(null, T('fs.noBoard'))}</div>`;
+}
+function fsPickBoard(id) {
+  fsShareBoard = id;
+  renderFsBoardPick();
 }
 
 // Build the image as soon as the run ends, so the share sheet opens straight
@@ -7977,10 +8172,59 @@ function fsUnlocked() {
   return fs.day === today && Storage.getDaily().lastDay === Storage.localToday();
 }
 
+// A board the footsteps link invites to: { id, name, dismissed }. Offered
+// after the friend's own run (the would-land card on the end screen), or as
+// the join form when the postcard closes if they'd already played.
+let fsBoardInvite = null;
+function fsBoardPending(day) {
+  const inv = fsBoardInvite;
+  if (!inv || inv.dismissed || !inv.name || !fsIncoming || fsIncoming.day !== day) return null;
+  return Storage.getBoards().list.some(b => b.id === inv.id) ? null : inv;
+}
+function fsInviteHtml(inv) {
+  return `<div class="fs-invite">
+    <b>${esc(T('fs.invitedTitle', { who: fsWho(fsIncoming), name: inv.name.toUpperCase() }))}</b>
+    <div class="end-board-note">${T('fs.invitedNote')}</div>
+    <div id="fs-invite-rows"></div>
+    <button class="board-btn go wide mint" onclick="fsInviteJoin()">${esc(T('fs.invitedJoin', { name: inv.name.toUpperCase() }))}</button>
+    <div class="end-board-links"><a onclick="fsInviteDismiss()">${T('fs.notNow')}</a></div>
+  </div>`;
+}
+async function fsInviteFill(inv, post, day) {
+  const data = await fetchBoard(inv.id, '', day);
+  const box = document.getElementById('fs-invite-rows');
+  if (!box || !data || !Array.isArray(data.entries)) return;
+  const you = T('boards.you');
+  box.innerHTML = landPreview(data.entries, { score: post.score, total: post.total, ms: post.ms }, data.of)
+    .map(e => `<div class="end-board-row${e.me ? ' me' : ''}"><span>${e.rank ?? '?'} · ${esc(e.me ? you : e.name)}</span><b>${boardScoreText(e.score, e.total)}</b></div>`).join('');
+}
+async function fsInviteJoin() {
+  const inv = fsBoardInvite;
+  if (!inv) return;
+  // No name yet: the join form asks for one, so the sharer sees who joined.
+  if (!Storage.getBoards().name) { boardsStartFromEnd('join', { id: inv.id, name: inv.name }); return; }
+  await boardsJoin(inv.id);
+  renderEndBoards();
+}
+function fsInviteDismiss() {
+  if (fsBoardInvite) fsBoardInvite.dismissed = true;
+  renderEndBoards();
+}
+async function fsBoardOnBoot(raw) {
+  const id = boardCleanCode(raw);
+  if (!id || id === BOARD_WORLD || Storage.getBoards().list.some(b => b.id === id)) return;
+  fsBoardInvite = { id, name: null, dismissed: false };
+  const r = await boardsApi('GET', { op: 'meta', id });
+  if (r.ok && r.data.name) { fsBoardInvite.name = r.data.name; renderEndBoards(); }
+  else fsBoardInvite = null;
+}
+
 function footstepsOnBoot() {
-  const fs = decodeFootsteps(new URLSearchParams(location.search).get('fs'));
+  const params = new URLSearchParams(location.search);
+  const fs = decodeFootsteps(params.get('fs'));
   if (!fs || fs.day > getDailyNumber() + 1 || !fsOutcomes(fs).length) return;
   fsIncoming = fs;
+  if (params.get('board')) fsBoardOnBoot(params.get('board'));
   if (fsUnlocked()) { openPostcard(); return; }
   setTimeout(() => toast(T('fs.sentYou', { who: fsWho(fs) })), 600);
 }
@@ -8098,6 +8342,15 @@ function openPostcard() {
 
 function closePostcard() {
   document.getElementById('postcard').style.display = 'none';
+  // Opened the link after playing that Daily: no end screen to offer the
+  // board on, so the join form follows the postcard instead.
+  const inv = fsBoardInvite;
+  const endUp = document.getElementById('end-screen').style.display !== 'none';
+  if (inv && inv.name && !inv.dismissed && !endUp && !Storage.getBoards().list.some(b => b.id === inv.id)) {
+    inv.dismissed = true;
+    openBoards('start');
+    boardsFormOpen('join', { id: inv.id, name: inv.name });
+  }
 }
 
 // Enter locks in / advances, so a desktop player can keep a hand on the mouse.
@@ -8936,7 +9189,11 @@ async function renderHomeBoard() {
   }
   // On no friend board yet, say what one gets you, since the card opens them.
   if (!st.list.length) body += `<div class="home-board-note home-board-pitch">${T('home.pitch')}</div>`;
-  el.innerHTML = `<div class="home-label" style="margin-bottom:2px">${title}</div>${body}`;
+  // A friend board gets an INVITE on its card: the home page is where a
+  // returning player looks for it. (A span, since the card is a button.)
+  const head = isWorld ? title
+    : `<span>${title}</span><span class="home-invite" role="button" onclick="event.stopPropagation(); boardsInvite('${board.id}')">${T('home.invite')}</span>`;
+  el.innerHTML = `<div class="home-label home-board-head" style="margin-bottom:2px">${head}</div>${body}`;
   el.style.display = 'block';
 }
 
