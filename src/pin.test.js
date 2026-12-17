@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
+import { pinArc,
   PIN_MAX, haversineKm, pointInFeature, distanceToFeature, pinScore, pinBand, pinFound, countryAt,
 } from './pin.js';
 
@@ -103,5 +103,24 @@ describe('countryAt', () => {
     const list = ['France', 'Spain', 'Kazakhstan'].map(n => ({ name: n, feat: byAdmin(n) }));
     expect(countryAt(list, -3.7, 40.4).name).toBe('Spain');
     expect(countryAt(list, -40, 30)).toBe(null);
+  });
+});
+
+describe('pinArc', () => {
+  it('crosses the antimeridian the short way (pin east of the dateline, Majuro west)', () => {
+    const pts = pinArc({ lng: -170, lat: -10 }, { lng: 171.38, lat: 7.09 });
+    for (let i = 1; i < pts.length; i++) expect(Math.abs(pts[i][0] - pts[i - 1][0])).toBeLessThan(5);
+    expect(pts[0]).toEqual([-170, -10]);
+    const [lng, lat] = pts[pts.length - 1];
+    expect(lng).toBeCloseTo(171.38 - 360, 6);
+    expect(lat).toBeCloseTo(7.09, 6);
+  });
+  it('stays a plain arc away from the dateline', () => {
+    const pts = pinArc({ lng: -75.7, lat: 45.4 }, { lng: -0.13, lat: 51.5 });
+    expect(pts[pts.length - 1][0]).toBeCloseTo(-0.13, 6);
+    for (const [lng] of pts) expect(lng).toBeGreaterThan(-76);
+  });
+  it('handles a zero-length line', () => {
+    expect(pinArc({ lng: 10, lat: 10 }, { lng: 10, lat: 10 })).toEqual([[10, 10], [10, 10]]);
   });
 });
