@@ -431,7 +431,15 @@ body { font-family: var(--font-body); color: var(--text); }
    (and from ☰ → HOW TO PLAY). #howto covers the whole screen so nothing
    underneath takes a tap; its hole is the globe, the rest dims. */
 #howto { position: fixed; inset: 0; z-index: 98; font-family: var(--font-head); }
-#howto .ht-hole { position: fixed; box-shadow: 0 0 0 200vmax rgba(10,5,3,0.62); pointer-events: none; }
+#howto .ht-dim { position: fixed; inset: 0; background: rgba(10,5,3,0.62); pointer-events: none; }
+#howto .ht-cap.down:after, #howto .ht-cap.right:after {
+  content: ''; position: absolute; width: 14px; height: 14px; background: #fef3c7;
+  border: solid #0a0503; border-width: 0 3px 3px 0;
+}
+#howto .ht-cap.down:after { left: 36px; bottom: -10px; transform: rotate(45deg); }
+#howto .ht-cap.right:after { right: -10px; top: 26px; transform: rotate(-45deg); }
+#pin-panel.ht-lit { outline: 3px solid var(--amber); outline-offset: 2px; animation: ht-glow .8s ease-in-out infinite alternate; }
+@keyframes ht-glow { from { outline-color: var(--amber); } to { outline-color: rgba(245,158,11,0.25); } }
 #howto .ht-cap {
   position: fixed; background: #fef3c7; color: #1e1b4b; border: 3px solid #0a0503;
   box-shadow: 5px 5px 0 #0a0503; padding: 11px 13px; transition: opacity .25s;
@@ -2361,7 +2369,9 @@ const STRINGS = {
     'menu.about': 'ℹ ABOUT & PRIVACY',
     'menu.howto': '? HOW TO PLAY',
     'howto.kicker': 'HOW IT WORKS · WATCH ONE',
-    'howto.s1': 'EVERY DAY WE NAME 10 COUNTRIES. FIND EACH ONE ON THE GLOBE.',
+    'howto.t1': 'EVERY QUESTION NAMES A COUNTRY.\nFIND IT ON THE GLOBE.',
+    'howto.s1': 'THIS ONE IS {name}. 10 A DAY, THE SAME FOR EVERYONE.',
+    'howto.demo': 'PRACTICE PIN · DEMO',
     'howto.t2': 'TAP TO DROP A PIN.\nHOLD TO LOCK IT IN.',
     'howto.s2': 'AIM FOR THE CAPITAL IF YOU KNOW IT.',
     'howto.t3': '50 FOR THE RIGHT COUNTRY.\nUP TO 50 MORE NEAR ITS CAPITAL.',
@@ -2738,7 +2748,9 @@ const STRINGS = {
     'menu.about': 'ℹ À PROPOS ET CONFIDENTIALITÉ',
     'menu.howto': '? COMMENT JOUER',
     'howto.kicker': 'COMMENT ÇA MARCHE · REGARDE',
-    'howto.s1': 'CHAQUE JOUR, 10 PAYS. TROUVE CHACUN SUR LE GLOBE.',
+    'howto.t1': 'CHAQUE QUESTION NOMME UN PAYS.\nTROUVE-LE SUR LE GLOBE.',
+    'howto.s1': 'ICI : {name}. 10 PAR JOUR, LES MÊMES POUR TOUT LE MONDE.',
+    'howto.demo': 'ÉPINGLE D’ESSAI · DÉMO',
     'howto.t2': 'TOUCHE POUR PLACER UNE ÉPINGLE.\nMAINTIENS POUR CONFIRMER.',
     'howto.s2': 'VISE LA CAPITALE SI TU LA CONNAIS.',
     'howto.t3': '50 POUR LE BON PAYS.\nJUSQU’À 50 DE PLUS PRÈS DE SA CAPITALE.',
@@ -6512,18 +6524,46 @@ function howtoScreen(ll) {
   return { x: r.left + p.x, y: r.top + p.y };
 }
 
-function howtoCaption(step, title, sub) {
+// The caption sits at the top of the globe, or (pos 'card') right by the
+// question card: above it on a phone, to its left on a wide screen.
+function howtoCaption(step, title, sub, pos) {
   let c = howto.layer.querySelector('.ht-cap');
-  if (!c) {
-    c = howtoEl('ht-cap');
-    const g = howtoGlobeRect();
-    c.style.left = `${g.left + 14}px`;
-    c.style.top = `${g.top + 14}px`;
-    c.style.width = `${Math.min(440, g.width - 28)}px`;
-  }
+  if (!c) c = howtoEl('ht-cap');
   const dots = [1, 2, 3].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
   c.innerHTML = `<div class="ht-k"><span>${esc(T('howto.kicker'))}</span><span class="ht-dots">${dots}</span></div>`
     + `<div class="ht-t">${esc(title)}</div>${sub ? `<div class="ht-s">${esc(sub)}</div>` : ''}`;
+  const g = howtoGlobeRect();
+  const w = Math.min(440, g.width - 28);
+  c.classList.remove('down', 'right');
+  Object.assign(c.style, { left: `${g.left + 14}px`, top: `${g.top + 14}px`, bottom: '', width: `${w}px` });
+  const card = pos === 'card' && howto.card && howto.card.getBoundingClientRect();
+  if (!card) return;
+  if (card.left >= g.right - 4) {          // side panel: point right at the card
+    c.classList.add('right');
+    Object.assign(c.style, { left: `${Math.max(g.left + 14, card.left - w - 26)}px`, top: `${card.top}px` });
+  } else {                                 // under the globe: point down at it
+    c.classList.add('down');
+    Object.assign(c.style, { top: '', bottom: `${window.innerHeight - card.top + 16}px` });
+  }
+}
+
+// On the live home the real question card plays along: it asks for France
+// while the demo runs, lit, and goes back to today's first country after.
+function howtoCard(q, result, btn, btnOn) {
+  if (!howto.card) return;
+  document.getElementById('pin-progress').textContent = T('howto.demo');
+  document.getElementById('pin-hint').textContent = '';
+  const prompt = document.getElementById('pin-prompt');
+  prompt.textContent = '';
+  const qs = document.createElement('span');
+  qs.className = 'pin-q';
+  qs.textContent = T('pin.where');
+  prompt.append(qs, q);
+  const res = document.getElementById('pin-result');
+  res.className = result.cls;
+  res.textContent = '';
+  res.append(...result.parts);
+  pinSetButton(btn, !btnOn);
 }
 
 // Its own fill and line, so the game's highlights and miss line are untouched.
@@ -6561,10 +6601,19 @@ function howtoStart(cam) {
     // The game's own pin and capital markers step aside while the demo's are up.
     hidden: [pinMarker, pinCapMarker].filter(mk => mk && mk.getElement().isConnected).map(mk => mk.getElement()),
   };
+  const board = document.getElementById('home-live-board');
+  if (board && board.style.display !== 'none') howto.hidden.push(board);
   howto.hidden.forEach(e => { e.style.visibility = 'hidden'; });
+  const panel = document.getElementById('pin-panel');
+  howto.card = homeLive && panel.offsetParent ? panel : null;
+  if (howto.card) howto.card.classList.add('ht-lit');
+  // Dim everything but the globe and the question card.
   const g = howtoGlobeRect();
-  const hole = howtoEl('ht-hole');
-  Object.assign(hole.style, { left: `${g.left}px`, top: `${g.top}px`, width: `${g.width}px`, height: `${g.height}px` });
+  const W = window.innerWidth, H = window.innerHeight;
+  const box = (r, pad) => `M${r.left - pad} ${r.top - pad}H${r.right + pad}V${r.bottom + pad}H${r.left - pad}Z`;
+  let d = `M0 0H${W}V${H}H0Z${box(g, 0)}`;
+  if (howto.card) d += box(howto.card.getBoundingClientRect(), 6);
+  howtoEl('ht-dim').style.clipPath = `path(evenodd, '${d}')`;
   const skip = document.createElement('button');
   skip.className = 'ht-skip';
   skip.textContent = T('howto.skip');
@@ -6582,16 +6631,19 @@ async function howtoPlay() {
   const capName = m.cap.name.toUpperCase();
 
   // 1 · The question. Frame France below the caption.
-  howtoCaption(1, `${T('pin.where')} ${T('pin.q', { name: cn(fr) })}`.toUpperCase(), T('howto.s1'));
-  const cap = howto.layer.querySelector('.ht-cap').getBoundingClientRect();
+  const rule = () => ({ cls: 'rule', parts: [T('pin.rule', { name: cn(fr) })] });
+  howtoCard(T('pin.q', { name: cn(fr) }), rule(), T('pin.place'), false);
+  howtoCaption(1, T('howto.t1'), T('howto.s1', { name: cn(fr).toUpperCase() }), howto.card ? 'card' : null);
+  // Frame France below where the top caption will sit (about 110px tall).
   const g = howtoGlobeRect();
   const cam = mapLibreMap.cameraForBounds([[-5, 41.3], [9.6, 51.1]], {
-    padding: { top: cap.bottom - g.top + 30, bottom: 70, left: 40, right: 40 },
+    padding: { top: Math.min(150, g.height * 0.3), bottom: 70, left: 40, right: 40 },
   });
   mapLibreMap.flyTo(Object.assign({ bearing: 0, pitch: 0 }, cam, { duration: 1800, essential: true }));
-  await howtoWait(2600);
+  await howtoWait(3400);
 
   // 2 · A finger glides in, presses, and the hold ring fills.
+  if (howto.card) howto.card.classList.remove('ht-lit');
   howtoCaption(2, T('howto.t2'), T('howto.s2'));
   const f = howtoEl('ht-finger', '👆');
   f.style.left = `${g.right - 40}px`;
@@ -6621,6 +6673,7 @@ async function howtoPlay() {
   howto.marks.push(new maplibregl.Marker({ element: pinEl, anchor: 'bottom' }).setLngLat([HOWTO_PIN.lng, HOWTO_PIN.lat]).addTo(mapLibreMap));
   f.classList.remove('press');
   f.style.opacity = '0';
+  howtoCard(T('pin.q', { name: cn(fr) }), rule(), T('pin.lock'), true);
   await howtoWait(350);
 
   // 3 · The reveal: France lights up, the capital and the line to it, and
@@ -6631,6 +6684,15 @@ async function howtoPlay() {
   capEl.innerHTML = `<span class="dot"></span><span class="lbl">★ ${esc(m.cap.name)}</span>`;
   howto.marks.push(new maplibregl.Marker({ element: capEl, anchor: 'bottom', offset: [0, 7] }).setLngLat([m.cap.lng, m.cap.lat]).addTo(mapLibreMap));
   howtoCaption(3, T('howto.t3'), T('howto.s3', { km: fmtKm(m.capKm), cap: capName }));
+  const pts = document.createElement('span');
+  pts.className = 'pts';
+  pts.textContent = `+${m.score}`;
+  const subl = document.createElement('span');
+  subl.className = 'pin-sub';
+  subl.textContent = T('pin.from', { km: fmtKm(m.capKm), cap: capName }) + T('pin.perKm');
+  howtoCard(T('pin.q', { name: cn(fr) }),
+    { cls: m.result, parts: [pts, ` = ${PIN_COUNTRY_PTS} ${cn(fr).toUpperCase()} + ${m.score - PIN_COUNTRY_PTS} ${capName}`, subl] },
+    T('pin.next'), false);
   await howtoWait(700);
   const bonus = m.score - PIN_COUNTRY_PTS;
   const cp = howtoScreen(m.cap);
@@ -6676,6 +6738,12 @@ function howtoStop(again) {
   h.marks.forEach(mk => mk.remove());
   h.hidden.forEach(e => { e.style.visibility = ''; });
   h.layer.remove();
+  if (h.card) {
+    // Back to today's question, and a moment's glow so the eye lands on it.
+    if (homeLive && pinTarget) pinRenderQuestion();
+    h.card.classList.toggle('ht-lit', !again);
+    if (!again) setTimeout(() => { if (!howto) h.card.classList.remove('ht-lit'); }, 2400);
+  }
   if (mapLibreMap) {
     howtoLayers(false);
     if (!again) mapLibreMap.flyTo(Object.assign({}, h.cam, { duration: 1200, essential: true }));
