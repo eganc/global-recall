@@ -6164,7 +6164,7 @@ function closeBoards() {
   devicesClose();
   document.getElementById('boards-screen').style.display = 'none';
   if (boardsReturnTo === 'end') { document.getElementById('end-screen').style.display = 'flex'; renderEndBoards(); }
-  else showStartMenu();
+  else { showStartMenu(); howtoAfterBoards(); }
 }
 
 async function fetchBoard(id, member, day) {
@@ -6491,6 +6491,9 @@ async function boardsJoin(id) {
   toast(T('boards.joined', { name: r.data.name.toUpperCase() }));
   await retryDailyPosts();   // already played today? post it to the new board
   renderBoards();
+  // Joined from an invite link: the point was today's Daily, so go back to it
+  // (and, for a new player, the how-to-play demo) rather than sit on boards.
+  if (howtoAfterJoin && boardsReturnTo === 'start') closeBoards();
 }
 
 function boardsLeave(id, btn) {
@@ -6652,6 +6655,7 @@ const HOWTO_PIN = { lng: 4.4, lat: 45.2 };   // near Lyon, a few hundred km from
 const HOWTO_COUNTRY = 'France';
 let howto = null;   // { run, timers, layer, marks, cam, hidden }
 let howtoAutoDone = false;
+let howtoAfterJoin = false;   // opened on an invite link: run the demo once the boards screen closes
 
 function howtoCanStart() {
   return !!(mapLibreMap && typeof mapLibreMap.getSource === 'function' && mapLibreMap.getSource('countries')
@@ -6663,13 +6667,27 @@ function howtoCanStart() {
 function howtoMaybeAuto() {
   if (howtoAutoDone || !mapLibreMap) return;
   if (!whoIs(Storage.getBoards(), Storage.getDaily(), Storage.localToday()).fresh) return;
-  howtoAutoDone = true;
   const go = () => setTimeout(() => {
     const open = (id) => { const e = document.getElementById(id); return e && e.style.display !== 'none' && e.style.display !== ''; };
-    if (!homeLive || pinGuess || howto || open('boards-screen') || open('postcard') || open('who-sheet')) return;
+    if (howtoAutoDone || !homeLive || pinGuess || howto || open('boards-screen') || open('postcard') || open('who-sheet')) return;
+    howtoAutoDone = true;
     howtoStart();
   }, 500);
   if (howtoCanStart() && mapLibreMap.loaded()) go(); else mapLibreMap.once('idle', go);
+}
+
+// A new player who came in on a board invite lands on the join form, which
+// blocks the first-visit demo, and joining makes them not "fresh" any more.
+// So once that screen closes, run it if this device has never played a Daily.
+function howtoAfterBoards() {
+  if (!howtoAfterJoin) return;
+  howtoAfterJoin = false;
+  if (howtoAutoDone || Number.isInteger(Storage.getDaily().lastDay)) return;
+  setTimeout(() => {
+    if (howtoAutoDone || !homeLive || pinGuess || howto || !howtoCanStart()) return;
+    howtoAutoDone = true;
+    howtoStart();
+  }, 500);
 }
 
 function howtoWait(ms) {
@@ -7079,6 +7097,7 @@ async function boardsOnBoot() {
     history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
     const id = boardCleanCode(raw);
     if (id && id !== BOARD_WORLD) {
+      howtoAfterJoin = true;
       openBoards('start');
       if (Storage.getBoards().list.some(b => b.id === id)) { toast(T('boards.already')); }
       else {
