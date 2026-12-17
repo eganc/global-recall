@@ -18,7 +18,7 @@
 // migration runner is in place so v2 (when we change the daily blob shape or
 // add per-country miss counts for spaced repetition) doesn't strand anyone.
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const STORAGE_KEYS = Object.freeze({
   schemaVersion:    'gr_schema_version',
@@ -77,6 +77,15 @@ const MIGRATIONS = {
     // to true for the first 100 runs of each mode without any guard.
     if (!store.getItem(STORAGE_KEYS.leaderboard)) {
       store.setItem(STORAGE_KEYS.leaderboard, JSON.stringify({ sprint: [], strict: [] }));
+    }
+  },
+  4: (store) => {
+    // Until Dec 2026 a first visit guessed "low-end" from ≤4 cores or ≤4 GB
+    // (which caught most Android phones) and saved Flat as if the player had
+    // picked it. Clear saved Flat once so those devices start on the globe;
+    // anyone who really wants Flat picks it again and that pick sticks.
+    if (store.getItem(STORAGE_KEYS.liteMode) === 'true') {
+      store.removeItem(STORAGE_KEYS.liteMode);
     }
   },
 };
@@ -275,8 +284,8 @@ export function createStorage(store) {
     },
 
     // ── Lite Mode (performance toggle for weak GPUs) ───────────────────
-    // null = "not yet decided" (caller should run auto-detect on first boot).
-    // true / false = user or auto-detect has made a choice; persists.
+    // null = no explicit pick (caller auto-picks each visit, unsaved).
+    // true / false = the player picked from the menu; persists.
     getLiteMode() {
       const v = store.getItem(STORAGE_KEYS.liteMode);
       if (v == null) return null;

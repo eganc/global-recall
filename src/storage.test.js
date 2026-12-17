@@ -484,7 +484,24 @@ describe('name all save (play in chunks)', () => {
     expect(createStorage(makeStore({ gr_nameall_save: 'not json' })).getNameAllSave()).toBe(null);
   });
   it('does not bump the schema version', () => {
-    expect(SCHEMA_VERSION).toBe(3);
+    expect(SCHEMA_VERSION).toBe(4);   // 4 is the render-mode reset, not this
+  });
+});
+
+describe('migration 4: render mode reset', () => {
+  it('clears a saved Flat map from a v3 device', () => {
+    const store = makeStore({ gr_schema_version: '3', [STORAGE_KEYS.liteMode]: 'true' });
+    const s = createStorage(store);
+    expect(s.getLiteMode()).toBe(null);
+    expect(s.getSchemaVersion()).toBe(4);
+  });
+  it('keeps a saved Globe pick', () => {
+    const s = createStorage(makeStore({ gr_schema_version: '3', [STORAGE_KEYS.liteMode]: 'false' }));
+    expect(s.getLiteMode()).toBe(false);
+  });
+  it('keeps a Flat pick made after the reset', () => {
+    const s = createStorage(makeStore({ gr_schema_version: '4', [STORAGE_KEYS.liteMode]: 'true' }));
+    expect(s.getLiteMode()).toBe(true);
   });
 });
 
