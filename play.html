@@ -3325,7 +3325,7 @@ const runMode = () => (currentMode === 'pin' && pinDaily ? 'daily' : currentMode
 // the day we want cloud sync, only this block has to change.
 // ═══════════════════════════════════════════════════════════════
 const Storage = (function() {
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const LEADERBOARD_CAP = 100;
   const BOARDS_CAP = 12, POSTS_KEEP = 7;
   const K = {
@@ -3365,6 +3365,11 @@ const Storage = (function() {
       if (!localStorage.getItem(K.leaderboard)) {
         localStorage.setItem(K.leaderboard, JSON.stringify({ sprint: [], strict: [] }));
       }
+    },
+    4: (_s) => {
+      // Clear the Flat map the old first-visit guess saved (≤4 cores/GB
+      // caught most Android phones); see src/storage.js migration 4.
+      if (localStorage.getItem(K.liteMode) === 'true') localStorage.removeItem(K.liteMode);
     },
   };
   // Local-calendar day number — see src/storage.js localDayNumber comment.
@@ -3765,22 +3770,46 @@ let geoFeatures = [];
 // ── Render Mode (FT-009 — 3D Globe / Flat Mercator) ────────────────
 // The boolean is still called `liteMode` and persists in `gr_lite_mode`
 // because returning users have it saved under that name. true = Flat
-// (mercator), false = 3D Globe. Auto-detected on first run: low-end
-// devices default to Flat because the globe projection has a measurable
-// per-pixel cost MapLibre incurs even when the country layer is cheap.
-// User can toggle live via the menu button — no reload needed.
+// (mercator), false = 3D Globe. Only an explicit pick from the menu is
+// saved. Until then everyone starts on the globe, except devices that say
+// outright they're very weak, and a globe that renders too slowly on its
+// first seconds drops to flat for that visit (watchGlobeFrameRate).
+//
+// The old check flagged ≤4 cores or ≤4 GB and saved its guess. Chrome rounds
+// deviceMemory down to a power of two, so every 4–7 GB Android phone read
+// as "4" and was quietly parked on flat for good.
 function detectLowEndDevice() {
   const cores = navigator.hardwareConcurrency || 8;
   const mem   = navigator.deviceMemory || 8;
-  return cores <= 4 || mem <= 4;
+  return cores <= 2 || mem <= 2;
 }
-let liteMode = (() => {
-  const saved = Storage.getLiteMode();
-  if (saved !== null) return saved;
-  const detected = detectLowEndDevice();
-  Storage.saveLiteMode(detected);  // freeze the detection so it doesn't flap
-  return detected;
-})();
+const liteModeSaved = Storage.getLiteMode();
+let liteMode = liteModeSaved !== null ? liteModeSaved : detectLowEndDevice();
+
+// When the projection was picked automatically, watch the first few seconds
+// on the globe. If frames come slower than ~20 fps, switch to flat for this
+// visit (not saved, so a later visit on a better connection or charger tries
+// again). The menu toggle still works either way and its pick is saved.
+const GLOBE_MIN_FPS = 20;
+function watchGlobeFrameRate() {
+  if (liteModeSaved !== null || liteMode) return;
+  const WINDOW_MS = 3000;
+  let frames = 0, start = 0;
+  const tick = (t) => {
+    if (liteMode) return;                       // player flipped it meanwhile
+    if (!start) start = t;
+    frames++;
+    if (t - start < WINDOW_MS) { requestAnimationFrame(tick); return; }
+    const fps = (frames - 1) * 1000 / (t - start);
+    if (fps < GLOBE_MIN_FPS && Storage.getLiteMode() === null) {
+      liteMode = true;
+      applyRenderMode();
+      refreshRenderModeLabel();
+      toast(T('toast.flat'));
+    }
+  };
+  requestAnimationFrame(tick);
+}
 
 // STYLE_SPECS is defined later in the file but its keys (the styles
 // that have authored MapLibre specs) are stable; if a user has an
@@ -4534,6 +4563,7 @@ function initGlobe(el) {
       ensureWaterLayers();
       maybeLoadWater();
       mapAdapter = createMapAdapter(mapLibreMap);
+      watchGlobeFrameRate();
     } catch (e) {
       console.error('[Global Recall] Country layer init failed:', e);
     }
@@ -7180,9 +7210,8 @@ function goHome() {
 }
 // Toggle between 3D Globe and Flat (Mercator) projection. The boolean
 // is still called `liteMode` and persists in `gr_lite_mode` — historical
-// name, kept so saved preferences survive. Auto-detection still defaults
-// low-end devices (Chromebook-class) to Flat on first run because globe
-// projection has a measurable per-pixel cost compared to mercator.
+// name, kept so saved preferences survive. Only this explicit pick is
+// saved; the automatic choice is made fresh each visit (see liteMode).
 function toggleRenderMode() {
   toggleMenu();
   liteMode = !liteMode;
