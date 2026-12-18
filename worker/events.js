@@ -12,7 +12,7 @@
 
 import { getDailyNumber } from '../src/core.js';
 
-export const EVENT_NAMES = ['open', 'start', 'finish', 'share'];
+export const EVENT_NAMES = ['open', 'start', 'finish', 'share', 'remind'];
 export const EVENT_MODES = ['daily', 'sprint', 'strict', 'kids', 'name-all', 'pin'];
 const TAG = /^[a-z0-9-]{1,24}$/;
 

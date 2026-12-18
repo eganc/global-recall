@@ -527,6 +527,43 @@ body { font-family: var(--font-body); color: var(--text); }
 #end-share-slot { display: flex; flex-direction: column; align-items: center; }
 #end-share-slot:empty { display: none; }
 #end-share-slot .end-btn { width: 100%; max-width: 420px; margin: 4px 0 6px; font-size: 16px; padding: 16px 12px; }
+/* The calendar reminder: a quiet row under the share, then a sheet. */
+#remind-row {
+  align-self: center; max-width: 420px; cursor: pointer;
+  font-family: var(--font-head); font-weight: 800; font-size: 13px; letter-spacing: 1.5px;
+  color: var(--text); background: transparent; border: 2px dashed rgba(255,218,212,0.35);
+  padding: 11px 28px; margin: 6px 0 4px;
+}
+#remind-row b { color: var(--amber); }
+#remind-row.sent { border-style: solid; color: var(--mint); }
+#remind-sheet {
+  position: fixed; inset: 0; z-index: 95; display: none;
+  align-items: flex-end; justify-content: center; padding: 12px;
+  background: rgba(0,0,0,0.6);
+}
+#remind-sheet.open { display: flex; }
+#remind-inner {
+  width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto;
+  background: var(--surface); border: 3px solid #000; box-shadow: 6px 6px 0 #000;
+  font-family: var(--font-head); padding: 16px 18px 14px; color: var(--text);
+}
+@media (min-width: 700px) { #remind-sheet { align-items: center; } }
+.rem-title { font-size: 22px; font-weight: 900; letter-spacing: 1px; color: #fff; }
+.rem-lbl { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: var(--text-muted); margin: 14px 0 6px; }
+.rem-note { font-size: 11px; letter-spacing: 0.5px; line-height: 1.5; color: var(--text-muted); margin-top: 8px; }
+.rem-note b { color: #fff; }
+.rem-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.rem-chip {
+  flex: 1; min-width: 70px; text-align: center; cursor: pointer;
+  padding: 10px 6px; border: 3px solid #000; box-shadow: 2px 2px 0 #000;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font-head); font-weight: 800; font-size: 13px; letter-spacing: 1px;
+}
+.rem-chip.on { background: var(--amber); color: #000; }
+#remind-inner .end-btn { width: 100%; margin-top: 10px; padding: 13px 8px; font-size: 14px; }
+.rem-cancel { display: block; margin: 12px auto 0; background: none; border: 0; cursor: pointer;
+  font-family: var(--font-head); font-size: 12px; font-weight: 700; letter-spacing: 2px;
+  color: var(--text-muted); text-decoration: underline; }
 .fs-label { font-family: var(--font-head); font-weight: 900; font-size: 11px; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 10px; text-align: left; }
 
 /* The postcard a friend's footsteps arrive as. Sealed until you've played
@@ -1415,6 +1452,8 @@ body.home-done #install-banner.show {
        them, and the moment you've just played is when you'll invite. -->
   <div id="end-boards"></div>
   <div id="end-share-slot"></div>
+  <!-- Daily only, web only: a repeating calendar event (see REMINDER). -->
+  <button id="remind-row" style="display:none" onclick="remindOpen()"></button>
   <div id="daily-recap"></div>
   <div id="daily-rating" style="display:none">
     <div id="rating-q" data-i18n="end.rate">HOW WAS TODAY'S DAILY?</div>
@@ -1437,6 +1476,9 @@ body.home-done #install-banner.show {
 
 <!-- Postcard: a friend's footsteps, opened (built in JS, see FOOTSTEPS) -->
 <div id="postcard"><div id="postcard-inner"></div></div>
+
+<!-- Calendar reminder sheet (built in JS, see REMINDER) -->
+<div id="remind-sheet" onclick="if (event.target === this) remindClose()"><div id="remind-inner"></div></div>
 
 <!-- MISS REVIEW BAR — shown while flying the globe through missed countries -->
 <div id="review-bar" style="display:none">
@@ -2543,6 +2585,20 @@ const STRINGS = {
     'end.best': 'BEST: {p}',
     'end.snapshots': '📷 YOUR 10 SNAPSHOTS',
 
+    'rem.row': '📅 REMIND ME TO PLAY <b>›</b>',
+    'rem.sent': '📅 SENT TO YOUR CALENDAR ✓',
+    'rem.title': '📅 A NUDGE TO PLAY',
+    'rem.sub': 'Adds a 5-minute event to your calendar that links back here. It shows as <b>Free</b>, so it never blocks your day.',
+    'rem.often': 'HOW OFTEN',
+    'rem.daily': 'EVERY DAY',
+    'rem.weekly': 'EVERY {day}',
+    'rem.at': 'AT',
+    'rem.atNote': '{t} is about when you played today. A new Daily is ready from midnight, your time.',
+    'rem.apple': 'ADD TO APPLE CALENDAR',
+    'rem.google': 'ADD TO GOOGLE CALENDAR',
+    'rem.ics': 'OUTLOOK / OTHER (.ICS)',
+    'rem.stop': 'To stop it, delete the event in your calendar.',
+
     'review.capital': ' · CAPITAL: {cap}',
     'review.done': '✓ DONE',
     'review.next': 'NEXT ▸',
@@ -2944,6 +3000,20 @@ const STRINGS = {
     'end.newBest': 'NOUVEAU RECORD!',
     'end.best': 'RECORD : {p}',
     'end.snapshots': '📷 TES 10 PHOTOS',
+
+    'rem.row': '📅 ME RAPPELER DE JOUER <b>›</b>',
+    'rem.sent': '📅 ENVOYÉ À TON AGENDA ✓',
+    'rem.title': '📅 UN PETIT RAPPEL',
+    'rem.sub': 'Ajoute à ton agenda un événement de 5 minutes avec un lien vers le jeu. Il s’affiche comme <b>Disponible</b>, donc il ne bloque jamais ta journée.',
+    'rem.often': 'À QUELLE FRÉQUENCE',
+    'rem.daily': 'CHAQUE JOUR',
+    'rem.weekly': 'CHAQUE {day}',
+    'rem.at': 'À',
+    'rem.atNote': '{t}, c’est à peu près l’heure où tu as joué aujourd’hui. Un nouveau défi est prêt dès minuit, chez toi.',
+    'rem.apple': 'AJOUTER AU CALENDRIER APPLE',
+    'rem.google': 'AJOUTER À GOOGLE AGENDA',
+    'rem.ics': 'OUTLOOK / AUTRE (.ICS)',
+    'rem.stop': 'Pour l’arrêter, supprime l’événement dans ton agenda.',
 
     'review.capital': ' · CAPITALE : {cap}',
     'review.done': '✓ TERMINÉ',
@@ -5274,6 +5344,7 @@ function endGame() {
   document.getElementById('daily-rating').style.display = 'none';
   document.getElementById('review-misses-btn').style.display = 'none';
   document.getElementById('end-postcard-btn').style.display = 'none';
+  document.getElementById('remind-row').style.display = 'none';
   document.getElementById('share-card-btn').style.display = '';
   shareDailyBtn.textContent = T('end.shareResult');
   shareDailyBtn.className = 'end-btn secondary';
@@ -5339,6 +5410,7 @@ function endGame() {
     // Sharing is the Daily's next step, so it sits right under the score.
     // Replaying is allowed but doesn't touch the boards, so it says so.
     document.getElementById('end-share-slot').appendChild(shareDailyBtn);
+    remindShowRow();
     againBtn.textContent = T('end.replayNoCount');
     againBtn.className = 'end-btn secondary';
     document.getElementById('share-card-btn').style.display = 'none';
@@ -7715,6 +7787,217 @@ function sharePin(max) {
 // when they finish (or once the day is over) the postcard opens on the
 // sharer's best pin and their ten snapshots develop. The pins ride in the
 // link, so nothing new is stored on the server.
+
+// ── Mirror of src/reminder.js (tests live there; src/reminder.test.js checks this copy) ──
+const REMIND_MINUTES = 5;
+const REMIND_URL = 'https://globalrecall.app/play';
+const REMIND_FREQS = ['daily', 'weekly'];
+const REM_BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+// What the calendar shows. This is the event's text, not game UI, so it lives
+// here rather than in STRINGS: the Worker writes it into the .ics.
+const REMIND_TEXT = {
+  en: {
+    title: '🌍 Global Recall Daily',
+    notes: "Today's 10 pins are waiting: " + REMIND_URL + '\n\nTo stop these reminders, delete this event.',
+    alarm: "Today's Global Recall Daily is ready",
+  },
+  fr: {
+    title: '🌍 Défi Global Recall',
+    notes: 'Les 10 épingles du jour t’attendent : ' + REMIND_URL + '\n\nPour arrêter ces rappels, supprime cet événement.',
+    alarm: 'Le défi Global Recall du jour est prêt',
+  },
+};
+
+const remPad = (n, w = 2) => String(n).padStart(w, '0');
+const remYmd = (dt) => `${dt.getFullYear()}${remPad(dt.getMonth() + 1)}${remPad(dt.getDate())}`;
+
+// The first reminder, as a local YYYYMMDD. The player has just played today,
+// so a daily one starts tomorrow and a weekly one a week from today (same
+// weekday, which is the one the sheet offers).
+function remindFirstDate(now, freq) {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (freq === 'weekly' ? 7 : 1));
+  return remYmd(d);
+}
+
+// Checks a reminder from a query string or the sheet. Returns
+// { freq, at, date, lang } or null.
+//   freq: 'daily' | 'weekly'
+//   at:   'HHMM', 24-hour, on a 5-minute step
+//   date: 'YYYYMMDD', the first occurrence (a real date)
+function cleanRemind(q) {
+  if (!q) return null;
+  const freq = q.freq, at = String(q.at || ''), date = String(q.date || '');
+  if (!REMIND_FREQS.includes(freq)) return null;
+  const t = /^([01]\d|2[0-3])([0-5]\d)$/.exec(at);
+  if (!t || Number(t[2]) % 5) return null;
+  const m = /^(20\d\d)(\d\d)(\d\d)$/.exec(date);
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
+  const lang = q.lang === 'fr' ? 'fr' : 'en';
+  return { freq, at, date, lang };
+}
+
+function remindQuery(r) {
+  return `freq=${r.freq}&at=${r.at}&date=${r.date}&lang=${r.lang}`;
+}
+
+function remRrule(r) {
+  if (r.freq === 'daily') return 'FREQ=DAILY';
+  const y = +r.date.slice(0, 4), mo = +r.date.slice(4, 6), d = +r.date.slice(6, 8);
+  return `FREQ=WEEKLY;BYDAY=${REM_BYDAY[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()]}`;
+}
+
+// Start and end as floating local times, YYYYMMDDTHHMMSS.
+function remSpan(r) {
+  const y = +r.date.slice(0, 4), mo = +r.date.slice(4, 6), d = +r.date.slice(6, 8);
+  const s = new Date(Date.UTC(y, mo - 1, d, +r.at.slice(0, 2), +r.at.slice(2)));
+  const e = new Date(s.getTime() + REMIND_MINUTES * 60000);
+  const f = (x) => `${x.getUTCFullYear()}${remPad(x.getUTCMonth() + 1)}${remPad(x.getUTCDate())}T${remPad(x.getUTCHours())}${remPad(x.getUTCMinutes())}00`;
+  return [f(s), f(e)];
+}
+
+// Google Calendar's "add event" link. No time zone on the dates means the
+// player's own; recur, crm (AVAILABLE = Free) and icc (visibility) are all
+// honoured.
+function googleRemindUrl(r) {
+  const tx = REMIND_TEXT[r.lang];
+  const [s, e] = remSpan(r);
+  const p = new URLSearchParams({
+    action: 'TEMPLATE', text: tx.title, dates: `${s}/${e}`, details: tx.notes,
+    recur: `RRULE:${remRrule(r)}`, crm: 'AVAILABLE', icc: 'PRIVATE',
+  });
+  return `https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+
+// RFC 5545 text escaping and 75-octet line folding.
+function remIcsText(s) {
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+function remFold(line) {
+  const bytes = new TextEncoder().encode(line);
+  if (bytes.length <= 75) return line;
+  const out = [];
+  let cur = '', len = 0, limit = 75;
+  for (const ch of line) {
+    const n = new TextEncoder().encode(ch).length;
+    if (len + n > limit) { out.push(cur); cur = ''; len = 0; limit = 74; }
+    cur += ch; len += n;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+
+// The .ics file. stamp is the moment it's made (DTSTAMP, UTC).
+function remindIcs(r, stamp) {
+  const tx = REMIND_TEXT[r.lang];
+  const [s] = remSpan(r);
+  const z = (x) => `${x.getUTCFullYear()}${remPad(x.getUTCMonth() + 1)}${remPad(x.getUTCDate())}T${remPad(x.getUTCHours())}${remPad(x.getUTCMinutes())}${remPad(x.getUTCSeconds())}Z`;
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Millrace//Global Recall//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:remind-${r.freq}-${r.date}-${r.at}@globalrecall.app`,
+    `DTSTAMP:${z(stamp)}`,
+    `DTSTART:${s}`,
+    `DURATION:PT${REMIND_MINUTES}M`,
+    `RRULE:${remRrule(r)}`,
+    `SUMMARY:${remIcsText(tx.title)}`,
+    `DESCRIPTION:${remIcsText(tx.notes)}`,
+    `URL:${REMIND_URL}`,
+    'TRANSP:TRANSPARENT',
+    'CLASS:PRIVATE',
+    'X-MICROSOFT-CDO-BUSYSTATUS:FREE',
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${remIcsText(tx.alarm)}`,
+    'TRIGGER:PT0S',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lines.map(remFold).join('\r\n') + '\r\n';
+}
+// ── end reminder mirror
+
+// ── REMINDER ── after the Daily, a repeating calendar event that links back
+// here. Web only: the store apps' web view won't open an .ics, and a native
+// reminder there wants local notifications instead. Nothing is stored; the
+// player stops it by deleting the event.
+const REMIND_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+let remindPick = null;
+
+function remindShowRow() {
+  const row = document.getElementById('remind-row');
+  if (IS_NATIVE) { row.style.display = 'none'; return; }
+  row.className = '';
+  row.innerHTML = T('rem.row');
+  row.style.display = '';
+}
+
+// "About when you played", on a quarter hour, as HHMM.
+function remindNowAt(now) {
+  let m = Math.round((now.getHours() * 60 + now.getMinutes()) / 15) * 15;
+  if (m >= 24 * 60) m = 23 * 60 + 45;
+  return String(Math.floor(m / 60)).padStart(2, '0') + String(m % 60).padStart(2, '0');
+}
+function remindFmtAt(at) {
+  const d = new Date(2000, 0, 1, +at.slice(0, 2), +at.slice(2));
+  return d.toLocaleTimeString(LANG === 'fr' ? 'fr-CA' : 'en-US', { hour: 'numeric', minute: '2-digit' }).toUpperCase();
+}
+
+function remindOpen() {
+  const now = new Date();
+  remindPick = { freq: 'daily', at: remindNowAt(now), played: remindNowAt(now) };
+  remindRender();
+  document.getElementById('remind-sheet').classList.add('open');
+}
+function remindClose() { document.getElementById('remind-sheet').classList.remove('open'); }
+function remindSet(k, v) { remindPick[k] = v; remindRender(); }
+
+function remindRender() {
+  const p = remindPick;
+  const day = new Date().toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA', { weekday: 'long' }).toUpperCase();
+  const times = [...new Set([p.played, '0800', '1230'])].sort();
+  const chip = (on, label, call) => `<button class="rem-chip${on ? ' on' : ''}" onclick="${call}">${label}</button>`;
+  const btn = (t) => `<button class="end-btn ${t === 'apple' || (!REMIND_APPLE && t === 'google') ? 'share' : 'secondary'}" onclick="remindAdd('${t}')">${T('rem.' + t)}</button>`;
+  // Apple devices get the .ics as "Apple Calendar"; everyone else gets
+  // Google first and the same .ics as "Outlook / other".
+  const targets = REMIND_APPLE ? ['apple', 'google'] : ['google', 'ics'];
+  document.getElementById('remind-inner').innerHTML = `
+    <div class="rem-title">${T('rem.title')}</div>
+    <div class="rem-note">${T('rem.sub')}</div>
+    <div class="rem-lbl">${T('rem.often')}</div>
+    <div class="rem-chips">${chip(p.freq === 'daily', T('rem.daily'), "remindSet('freq','daily')")}${chip(p.freq === 'weekly', T('rem.weekly', { day }), "remindSet('freq','weekly')")}</div>
+    <div class="rem-lbl">${T('rem.at')}</div>
+    <div class="rem-chips">${times.map(t => chip(p.at === t, remindFmtAt(t), `remindSet('at','${t}')`)).join('')}</div>
+    <div class="rem-note">${T('rem.atNote', { t: remindFmtAt(p.played) })}</div>
+    ${targets.map(btn).join('')}
+    <div class="rem-note" style="text-align:center">${T('rem.stop')}</div>
+    <button class="rem-cancel" onclick="remindClose()">${T('boards.cancel')}</button>`;
+}
+
+function remindAdd(target) {
+  const r = cleanRemind({ freq: remindPick.freq, at: remindPick.at, date: remindFirstDate(new Date(), remindPick.freq), lang: LANG });
+  if (!r) return;
+  track('remind', { mode: 'daily', tag: `${target}-${r.freq}` });
+  if (target === 'google') {
+    window.open(googleRemindUrl(r), '_blank', 'noopener');
+  } else {
+    // A real navigation to the Worker's text/calendar response: that's what
+    // makes iOS Safari show "Add to Calendar". Desktop browsers download it.
+    location.href = `/api/remind?${remindQuery(r)}`;
+  }
+  remindClose();
+  const row = document.getElementById('remind-row');
+  row.className = 'sent';
+  row.innerHTML = T('rem.sent');
+}
 
 // ── Mirror of src/footsteps.js (tests live there) ──────────────
 const FS_VERSION = '1';
