@@ -91,7 +91,7 @@ export function getLocalDailySeed(now = Date.now()) {
 }
 
 // ── The day's ten ────────────────────────────────────────────────────────
-// Up to Daily #223 the ten were seededShuffle(countries, YYYYMMDD).slice(0, 10).
+// Up to Daily #221 the ten were seededShuffle(countries, YYYYMMDD).slice(0, 10).
 // Consecutive dates are consecutive seeds, and that LCG's first few steps
 // barely separate them, so the shuffle leaned hard on the top of the list:
 // over the first year Argentina, Albania and Armenia each came up ~53 times
@@ -101,7 +101,7 @@ export function getLocalDailySeed(now = Date.now()) {
 // From DAILY_RESHUFFLE on, the Daily deals through the whole list: each
 // cycle is one well-mixed shuffle of every country, cut into tens, so every
 // country comes up exactly once per cycle (20 days at 200 countries).
-export const DAILY_RESHUFFLE = 224; // Daily #224, 2026-12-21. Locked once live.
+export const DAILY_RESHUFFLE = 222; // Daily #222, 2026-12-19. Locked once live.
 
 // murmur3's finaliser: spreads neighbouring integers across all 32 bits.
 export function mix32(x) {
