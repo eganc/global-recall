@@ -8,6 +8,9 @@
 //   - /api/event is the web beta's event log (worker/events.js)
 //   - /api/remind is the calendar reminder's .ics (worker/reminder.js)
 //   - /api/auth/* is the optional Google sign-in (worker/signin.js)
+//   - /api/social shows the next daily Bluesky post, and
+//     /.well-known/atproto-did proves the account owns this domain
+//     (worker/social.js). The cron below posts it.
 //   - /, /play and /index.html all serve play.html (the game). /index.html
 //     is where the native shells keep it, so the service worker's precache
 //     list works the same on the web. /about serves about.html, the page
@@ -28,6 +31,7 @@ import { handleFeedback } from './feedback.js';
 import { handleAuth } from './signin.js';
 import { handleEvent } from './events.js';
 import { handleRemind } from './reminder.js';
+import { handleSocial, handleAtprotoDid, postDaily } from './social.js';
 
 const NO_STORE = 'no-cache, no-store, must-revalidate';
 
@@ -60,6 +64,8 @@ export default {
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
     if (url.pathname === '/api/event') return handleEvent(request, env);
     if (url.pathname === '/api/remind') return handleRemind(request);
+    if (url.pathname === '/api/social') return handleSocial(request);
+    if (url.pathname === '/.well-known/atproto-did') return handleAtprotoDid(env);
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) return handleAuth(request, env);
 
     const assetUrl = new URL(url);
@@ -71,5 +77,10 @@ export default {
     const out = new Response(res.body, res);
     out.headers.set('Cache-Control', cc);
     return out;
+  },
+
+  // The daily Bluesky post, on the cron in wrangler.jsonc.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(postDaily(env, event.scheduledTime).catch(e => console.error('social: post failed', e)));
   },
 };

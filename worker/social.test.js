@@ -1,0 +1,85 @@
+import { describe, it, expect } from 'vitest';
+import { postDaily, handleSocial, handleAtprotoDid } from './social.js';
+
+const NOW = Date.UTC(2026, 11, 19, 13); // Daily #222
+
+// A stand-in for the Bluesky API that records every call.
+function fakeBsky({ feed = [] } = {}) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    const name = new URL(url).pathname.split('/').pop();
+    calls.push({ name, init, url });
+    const reply = {
+      'com.atproto.server.createSession': { accessJwt: 'jwt', did: 'did:plc:test' },
+      'app.bsky.feed.getAuthorFeed': { feed },
+      'com.atproto.repo.uploadBlob': { blob: { $type: 'blob', ref: { $link: 'b' }, mimeType: 'image/jpeg', size: 3 } },
+      'com.atproto.repo.createRecord': { uri: 'at://did:plc:test/app.bsky.feed.post/1' },
+    }[name];
+    return new Response(JSON.stringify(reply), { status: reply ? 200 : 400 });
+  };
+  return { calls, fetchImpl };
+}
+const ASSETS = { fetch: async () => new Response(new Uint8Array([1, 2, 3])) };
+const ENV = { BSKY_DID: 'did:plc:test', BSKY_APP_PASSWORD: 'xxxx-xxxx-xxxx-xxxx', ASSETS };
+
+describe('daily Bluesky post', () => {
+  it('does nothing until both secrets are set', async () => {
+    const { calls, fetchImpl } = fakeBsky();
+    expect(await postDaily({ ASSETS }, NOW, fetchImpl)).toEqual({ skipped: 'not configured' });
+    expect(await postDaily({ BSKY_DID: 'did:plc:test', ASSETS }, NOW, fetchImpl)).toEqual({ skipped: 'not configured' });
+    expect(calls).toEqual([]);
+  });
+
+  it('signs in, uploads the card and posts with it', async () => {
+    const { calls, fetchImpl } = fakeBsky();
+    expect(await postDaily(ENV, NOW, fetchImpl)).toEqual({ posted: 'at://did:plc:test/app.bsky.feed.post/1', day: 222 });
+    expect(calls.map(c => c.name)).toEqual([
+      'com.atproto.server.createSession', 'app.bsky.feed.getAuthorFeed',
+      'com.atproto.repo.uploadBlob', 'com.atproto.repo.createRecord',
+    ]);
+    expect(JSON.parse(calls[0].init.body)).toEqual({ identifier: 'did:plc:test', password: 'xxxx-xxxx-xxxx-xxxx' });
+    const { record } = JSON.parse(calls[3].init.body);
+    expect(record.text.startsWith('📍 Daily #222 is up.')).toBe(true);
+    expect(record.embed.external.uri).toBe('https://globalrecall.app/');
+    expect(record.embed.external.thumb.mimeType).toBe('image/jpeg');
+    expect(calls[3].init.headers.Authorization).toBe('Bearer jwt');
+  });
+
+  it('never posts the same day twice', async () => {
+    const mine = { post: { author: { did: 'did:plc:test' }, record: { text: '📍 Daily #222 is up. …' } } };
+    const { calls, fetchImpl } = fakeBsky({ feed: [mine] });
+    expect(await postDaily(ENV, NOW, fetchImpl)).toEqual({ skipped: 'already posted', day: 222 });
+    expect(calls.map(c => c.name)).not.toContain('com.atproto.repo.createRecord');
+  });
+
+  it('still posts, without the picture, if the card image is missing', async () => {
+    const { calls, fetchImpl } = fakeBsky();
+    const env = { ...ENV, ASSETS: { fetch: async () => new Response('nope', { status: 404 }) } };
+    expect((await postDaily(env, NOW, fetchImpl)).posted).toBeTruthy();
+    expect(JSON.parse(calls.at(-1).init.body).record.embed.external.thumb).toBeUndefined();
+  });
+
+  it('throws when Bluesky refuses the sign-in, so the cron logs it', async () => {
+    const fetchImpl = async () => new Response('{"error":"AuthenticationRequired"}', { status: 401 });
+    await expect(postDaily(ENV, NOW, fetchImpl)).rejects.toThrow(/createSession 401/);
+  });
+});
+
+describe('/api/social preview', () => {
+  it('shows the next post and when it goes out', async () => {
+    const text = await handleSocial(new Request('https://x/api/social'), Date.UTC(2026, 11, 19, 9)).text();
+    expect(text.startsWith('Goes out 2026-12-19T13:00:00Z\n\n📍 Daily #222 is up.')).toBe(true);
+    const later = await handleSocial(new Request('https://x/api/social'), Date.UTC(2026, 11, 19, 14)).text();
+    expect(later).toContain('Daily #223 is up.');
+  });
+  it('shows any day on request', async () => {
+    expect(await handleSocial(new Request('https://x/api/social?day=230')).text()).toMatch(/^📍 Daily #230 is up\./);
+  });
+});
+
+describe('/.well-known/atproto-did', () => {
+  it('serves the DID once it is set, and 404s before', async () => {
+    expect((await handleAtprotoDid({})).status).toBe(404);
+    expect(await handleAtprotoDid({ BSKY_DID: 'did:plc:abc ' }).text()).toBe('did:plc:abc');
+  });
+});
