@@ -10,7 +10,9 @@
 // player travels. That matches the Daily, which follows the local date.
 //
 // The event shows as Free: TRANSP:TRANSPARENT plus Outlook's own busy-status
-// property in the .ics, and crm=AVAILABLE on the Google link.
+// property in the .ics, and crm=AVAILABLE on the Google link. It's also
+// private (CLASS:PRIVATE, icc=PRIVATE), so anyone who can see the player's
+// calendar, at work say, sees a free slot and not "Global Recall".
 
 export const REMIND_MINUTES = 5;
 export const REMIND_URL = 'https://globalrecall.app/play';
@@ -83,13 +85,14 @@ function remSpan(r) {
 }
 
 // Google Calendar's "add event" link. No time zone on the dates means the
-// player's own; recur and crm (AVAILABLE = Free) are both honoured.
+// player's own; recur, crm (AVAILABLE = Free) and icc (visibility) are all
+// honoured.
 export function googleRemindUrl(r) {
   const tx = REMIND_TEXT[r.lang];
   const [s, e] = remSpan(r);
   const p = new URLSearchParams({
     action: 'TEMPLATE', text: tx.title, dates: `${s}/${e}`, details: tx.notes,
-    recur: `RRULE:${remRrule(r)}`, crm: 'AVAILABLE',
+    recur: `RRULE:${remRrule(r)}`, crm: 'AVAILABLE', icc: 'PRIVATE',
   });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
@@ -133,6 +136,7 @@ export function remindIcs(r, stamp) {
     `DESCRIPTION:${remIcsText(tx.notes)}`,
     `URL:${REMIND_URL}`,
     'TRANSP:TRANSPARENT',
+    'CLASS:PRIVATE',
     'X-MICROSOFT-CDO-BUSYSTATUS:FREE',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',

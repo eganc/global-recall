@@ -46,12 +46,13 @@ describe('cleanRemind', () => {
 });
 
 describe('googleRemindUrl', () => {
-  it('repeats, shows as Free and uses the player\'s own time zone', () => {
+  it('repeats, shows as Free and private, and uses the player\'s own time zone', () => {
     const u = new URL(R.googleRemindUrl(daily));
     expect(u.origin + u.pathname).toBe('https://calendar.google.com/calendar/render');
     expect(u.searchParams.get('dates')).toBe('20261219T193000/20261219T193500');
     expect(u.searchParams.get('recur')).toBe('RRULE:FREQ=DAILY');
     expect(u.searchParams.get('crm')).toBe('AVAILABLE');
+    expect(u.searchParams.get('icc')).toBe('PRIVATE');
     expect(u.searchParams.get('details')).toContain('https://globalrecall.app/play');
   });
   it('repeats weekly on the first date\'s weekday', () => {
@@ -67,13 +68,14 @@ describe('googleRemindUrl', () => {
 describe('remindIcs', () => {
   const ics = R.remindIcs(daily, new Date(Date.UTC(2026, 11, 18, 6, 0, 0)));
   const lines = ics.split('\r\n');
-  it('is a free, repeating, floating-time event with an alarm', () => {
+  it('is a free, private, repeating, floating-time event with an alarm', () => {
     expect(lines[0]).toBe('BEGIN:VCALENDAR');
     expect(lines).toContain('DTSTART:20261219T193000');
     expect(lines).toContain('DURATION:PT5M');
     expect(lines).toContain('RRULE:FREQ=DAILY');
     expect(lines).toContain('TRANSP:TRANSPARENT');
     expect(lines).toContain('X-MICROSOFT-CDO-BUSYSTATUS:FREE');
+    expect(lines).toContain('CLASS:PRIVATE');
     expect(lines).toContain('TRIGGER:PT0S');
     expect(lines).toContain('URL:https://globalrecall.app/play');
     expect(lines).toContain('DTSTAMP:20261218T060000Z');
