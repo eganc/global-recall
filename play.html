@@ -3759,10 +3759,10 @@ function getDailyNumber() {
 }
 
 // Mirror of src/core.js DAILY_RESHUFFLE / mix32 / fairShuffle / getDailySetFor.
-// Before Daily #224 the ten come from the old seededShuffle path (kept so past
-// days re-derive exactly); from #224 on, the Daily deals through a well-mixed
+// Before Daily #222 the ten come from the old seededShuffle path (kept so past
+// days re-derive exactly); from #222 on, the Daily deals through a well-mixed
 // shuffle of every country, ten a day, so each comes up once per cycle.
-const DAILY_RESHUFFLE = 224; // Daily #224, 2026-12-21. Locked once live.
+const DAILY_RESHUFFLE = 222; // Daily #222, 2026-12-19. Locked once live.
 
 function mix32(x) {
   x = x >>> 0;
