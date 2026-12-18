@@ -1425,6 +1425,7 @@ body.home-done #install-banner.show {
   <button class="menu-item" id="menu-install-btn" onclick="menuInstall()" data-i18n="menu.install">📲 INSTALL APP</button>
   <button class="menu-item" id="menu-howto-btn" onclick="menuHowto()" data-i18n="menu.howto">? HOW TO PLAY</button>
   <button class="menu-item" id="menu-about-btn" onclick="location.href='/about'" data-i18n="menu.about">ℹ ABOUT &amp; PRIVACY</button>
+  <button class="menu-item" id="menu-bsky-btn" onclick="window.open('https://bsky.app/profile/globalrecall.app', '_blank', 'noopener')" data-i18n="menu.bsky">🦋 DAILY ON BLUESKY</button>
   <div class="menu-lang">
     <span data-i18n="menu.lang">🌐 LANGUAGE</span>
     <button data-lang="en" onclick="setLang('en')" lang="en">ENGLISH</button>
@@ -2429,6 +2430,7 @@ const STRINGS = {
     'menu.globe': '🌐 3D GLOBE',
     'menu.install': '📲 INSTALL APP',
     'menu.about': 'ℹ ABOUT & PRIVACY',
+    'menu.bsky': '🦋 DAILY ON BLUESKY',
     'menu.howto': '? HOW TO PLAY',
     'menu.boards': '👥 FRIEND BOARDS · INVITE',
     'howto.kicker': 'HOW IT WORKS · WATCH ONE',
@@ -2845,6 +2847,7 @@ const STRINGS = {
     'menu.globe': '🌐 GLOBE 3D',
     'menu.install': '📲 INSTALLER L\'APPLI',
     'menu.about': 'ℹ À PROPOS ET CONFIDENTIALITÉ',
+    'menu.bsky': '🦋 LE DÉFI SUR BLUESKY',
     'menu.howto': '? COMMENT JOUER',
     'menu.boards': '👥 CLASSEMENTS · INVITER',
     'howto.kicker': 'COMMENT ÇA MARCHE · REGARDE',
@@ -9323,7 +9326,9 @@ async function boot() {
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   if (isStandalone || IS_NATIVE) { const b = document.getElementById('menu-install-btn'); if (b) b.style.display = 'none'; }
   // /about is a web page; the store builds have no copy of it.
-  if (IS_NATIVE) { const a = document.getElementById('menu-about-btn'); if (a) a.style.display = 'none'; }
+  if (IS_NATIVE) {
+    for (const id of ['menu-about-btn', 'menu-bsky-btn']) { const a = document.getElementById(id); if (a) a.style.display = 'none'; }
+  }
 }
 
 boot().catch(e => {

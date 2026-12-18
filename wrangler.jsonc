@@ -51,5 +51,9 @@
   "vars": {
     "GOOGLE_CLIENT_ID": "850927995603-dajl3q9872r248f8a33hauqcc1k1df20.apps.googleusercontent.com"
   },
+  // The daily Bluesky post (worker/social.js). 13:00 UTC is the first hour
+  // no time zone is still playing yesterday's Daily, which the post names.
+  // It does nothing until BSKY_DID and BSKY_APP_PASSWORD are set as secrets.
+  "triggers": { "crons": ["0 13 * * *"] },
   "observability": { "enabled": true }
 }
