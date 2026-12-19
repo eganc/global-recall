@@ -464,6 +464,25 @@ describe('daily run in progress', () => {
   });
 });
 
+describe('dailies played', () => {
+  it('starts empty and keeps the first result for a day', () => {
+    const store = makeStore();
+    const s = createStorage(store);
+    expect(s.getDailyPast()).toEqual({});
+    expect(s.recordDailyPlayed(219, 640, 1000)).toEqual({ score: 640, total: 1000 });
+    expect(s.recordDailyPlayed(219, 990, 1000)).toEqual({ score: 640, total: 1000 });
+    s.recordDailyPlayed(12, 300, 1000);
+    expect(s.getDailyPast()).toEqual({ 12: { score: 300, total: 1000 }, 219: { score: 640, total: 1000 } });
+    expect(store._mem.has(STORAGE_KEYS.dailyPast)).toBe(true);
+  });
+  it('treats a corrupt or wrong-shaped key as nothing played', () => {
+    const get = raw => createStorage(makeStore({ gr_daily_past: raw })).getDailyPast();
+    expect(get('nope')).toEqual({});
+    expect(get('[1,2]')).toEqual({});
+    expect(get('null')).toEqual({});
+  });
+});
+
 describe('name all save (play in chunks)', () => {
   it('has nothing to resume on a fresh store', () => {
     expect(createStorage(makeStore()).getNameAllSave()).toBe(null);

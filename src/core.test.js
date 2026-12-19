@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { norm, lev, fmt, buildCountries, findMatch, seededShuffle,
          DAILY_LAUNCH, getDailySeed, getDailyNumber, getDailyCountries,
          getLocalDailyNumber, getLocalDailySeed, getDailySetFor, fairShuffle,
-         DAILY_RESHUFFLE } from './core.js';
+         DAILY_RESHUFFLE, nextCatchUpDay } from './core.js';
 
 describe('norm', () => {
   it('lowercases and trims', () => {
@@ -307,5 +307,27 @@ describe('daily reshuffle', () => {
     expect(+cut).toBe(DAILY_RESHUFFLE);
     const m = new Function(`const DAILY_RESHUFFLE = ${cut};\n${src}; return getDailySetFor;`)();
     for (let num = 200; num < 300; num++) expect(m(list, num)).toEqual(getDailySetFor(list, num));
+  });
+});
+
+describe('nextCatchUpDay', () => {
+  it('offers the newest past day not played', () => {
+    expect(nextCatchUpDay(222, new Set([222]))).toBe(221);
+    expect(nextCatchUpDay(222, new Set([222, 221, 220]))).toBe(219);
+    expect(nextCatchUpDay(222, new Set([221, 219]))).toBe(220);
+  });
+  it('goes back to Daily #1 and stops there', () => {
+    const all = new Set(Array.from({ length: 221 }, (_, i) => i + 1));
+    expect(nextCatchUpDay(222, all)).toBe(0);
+    all.delete(1);
+    expect(nextCatchUpDay(222, all)).toBe(1);
+    expect(nextCatchUpDay(1, new Set())).toBe(0);
+  });
+  it('matches the inline copy in play.html', () => {
+    const HTML = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'play.html'), 'utf8');
+    const src = HTML.match(/function nextCatchUpDay\(today, done\) \{[\s\S]*?\n\}/)[0];
+    const f = new Function(`${src}; return nextCatchUpDay;`)();
+    expect(f(10, new Set([9, 8]))).toBe(7);
+    expect(src.replace(/\s+/g, ' ')).toContain('for (let d = today - 1; d >= 1; d--) if (!done.has(d)) return d;');
   });
 });
