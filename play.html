@@ -999,6 +999,10 @@ span.wk-h { cursor: default; text-align: right; }
 #dev-title { font-family: var(--font-head); font-weight: 900; font-size: 13px; letter-spacing: 2px; color: var(--amber); text-align: center; }
 #dev-code { font-family: var(--font-head); font-weight: 900; font-size: 34px; letter-spacing: 5px; color: var(--text); text-align: center; }
 #boards-device-note a, #boards-google-note a { color: var(--amber); }
+#boards-form-b-hint {
+  font-family: var(--font-head); font-size: 10px; letter-spacing: 1px; color: var(--amber);
+  margin-top: -4px;
+}
 #boards-form-title {
   font-family: var(--font-head); font-weight: 900; font-size: 15px;
   letter-spacing: 2px; color: var(--amber);
@@ -1505,7 +1509,8 @@ body.home-done #install-banner.show {
       <label for="boards-form-a" id="boards-form-a-label"></label>
       <input id="boards-form-a" type="text" autocomplete="off" autocorrect="off" spellcheck="false" />
       <label for="boards-form-b" id="boards-form-b-label" data-i18n="boards.yourName">YOUR NAME ON BOARDS</label>
-      <input id="boards-form-b" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <input id="boards-form-b" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="boardsNameFocus()" oninput="boardsNameHint()" />
+      <div id="boards-form-b-hint" style="display:none"></div>
       <div class="boards-actions">
         <button class="end-btn primary" id="boards-form-ok" onclick="boardsFormSubmit()">OK</button>
         <button class="end-btn secondary" onclick="boardsFormClose()" data-i18n="boards.cancel">CANCEL</button>
@@ -2689,6 +2694,7 @@ const STRINGS = {
     'boards.formName': 'YOUR NAME',
     'boards.formSave': 'SAVE',
     'boards.needName': 'PICK A NAME YOUR FRIENDS WILL KNOW',
+    'boards.nameHint': '✎ YOUR ANIMAL NAME FOR NOW. TYPE TO CHANGE IT.',
     'boards.nameNotWorld': "FRIEND BOARDS WILL SHOW THAT NAME. THE WORLD BOARD WON'T.",
     'boards.needBoardName': 'NAME THE BOARD',
     'boards.createFailed': 'COULD NOT CREATE BOARD',
@@ -3106,6 +3112,7 @@ const STRINGS = {
     'boards.formName': 'TON NOM',
     'boards.formSave': 'ENREGISTRER',
     'boards.needName': 'CHOISIS UN NOM QUE TES AMIS RECONNAÎTRONT',
+    'boards.nameHint': '✎ TON NOM D’ANIMAL POUR L’INSTANT. ÉCRIS POUR LE CHANGER.',
     'boards.nameNotWorld': 'TES AMIS VERRONT CE NOM. PAS LE CLASSEMENT MONDIAL.',
     'boards.needBoardName': 'DONNE UN NOM AU CLASSEMENT',
     'boards.createFailed': 'IMPOSSIBLE DE CRÉER LE CLASSEMENT',
@@ -6528,11 +6535,30 @@ function boardsFormOpen(mode, prefill) {
   a.value = prefill ? prefill.id || prefill.boardName || '' : '';
   document.getElementById('boards-form-b-label').style.display = needName ? '' : 'none';
   b.style.display = needName ? '' : 'none';
-  b.value = st.name;
+  // No name yet but already on World: start from the animal handle the boards
+  // already show, so keeping it is one tap and typing replaces it whole.
+  b.dataset.handle = needName && !st.name && st.world ? handleFor(st.world) : '';
+  b.value = st.name || b.dataset.handle;
+  boardsNameHint();
   document.getElementById('boards-form-ok').textContent = cfg[3];
   document.getElementById('boards-form').style.display = 'flex';
   document.getElementById('boards-actions').style.display = 'none';
   setTimeout(() => (showA ? a : b).focus(), 50);
+}
+
+function boardsNameHint() {
+  const b = document.getElementById('boards-form-b');
+  const hint = document.getElementById('boards-form-b-hint');
+  const show = b.style.display !== 'none' && !!b.dataset.handle && b.value === b.dataset.handle;
+  hint.textContent = show ? T('boards.nameHint') : '';
+  hint.style.display = show ? '' : 'none';
+}
+
+// Select the prefilled handle on focus so the first keystroke replaces it.
+// The timeout beats mobile Safari, which places the caret after focus fires.
+function boardsNameFocus() {
+  const b = document.getElementById('boards-form-b');
+  if (b.dataset.handle && b.value === b.dataset.handle) setTimeout(() => b.select(), 0);
 }
 
 function boardsFormClose() {
