@@ -1505,7 +1505,7 @@ body.home-done #install-banner.show {
       <label for="boards-form-a" id="boards-form-a-label"></label>
       <input id="boards-form-a" type="text" autocomplete="off" autocorrect="off" spellcheck="false" />
       <label for="boards-form-b" id="boards-form-b-label" data-i18n="boards.yourName">YOUR NAME ON BOARDS</label>
-      <input id="boards-form-b" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" />
+      <input id="boards-form-b" type="text" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="boardsNameFocus()" />
       <div class="boards-actions">
         <button class="end-btn primary" id="boards-form-ok" onclick="boardsFormSubmit()">OK</button>
         <button class="end-btn secondary" onclick="boardsFormClose()" data-i18n="boards.cancel">CANCEL</button>
@@ -6528,11 +6528,21 @@ function boardsFormOpen(mode, prefill) {
   a.value = prefill ? prefill.id || prefill.boardName || '' : '';
   document.getElementById('boards-form-b-label').style.display = needName ? '' : 'none';
   b.style.display = needName ? '' : 'none';
-  b.value = st.name;
+  // No name yet but already on World: start from the animal handle the boards
+  // already show, so keeping it is one tap and typing replaces it whole.
+  b.dataset.handle = needName && !st.name && st.world ? handleFor(st.world) : '';
+  b.value = st.name || b.dataset.handle;
   document.getElementById('boards-form-ok').textContent = cfg[3];
   document.getElementById('boards-form').style.display = 'flex';
   document.getElementById('boards-actions').style.display = 'none';
   setTimeout(() => (showA ? a : b).focus(), 50);
+}
+
+// Select the prefilled handle on focus so the first keystroke replaces it.
+// The timeout beats mobile Safari, which places the caret after focus fires.
+function boardsNameFocus() {
+  const b = document.getElementById('boards-form-b');
+  if (b.dataset.handle && b.value === b.dataset.handle) setTimeout(() => b.select(), 0);
 }
 
 function boardsFormClose() {
