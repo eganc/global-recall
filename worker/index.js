@@ -64,8 +64,11 @@ export default {
     if (url.pathname === '/api/feedback') return handleFeedback(request, env);
     if (url.pathname === '/api/event') return handleEvent(request, env);
     if (url.pathname === '/api/remind') return handleRemind(request);
-    if (url.pathname === '/api/social') return handleSocial(request);
+    if (url.pathname === '/api/social') return handleSocial(request, env);
     if (url.pathname === '/.well-known/atproto-did') return handleAtprotoDid(env);
+    // The post's maps: tomorrow's shows today's ten, so only the cron (through
+    // the assets binding) reads them.
+    if (url.pathname.startsWith('/social/')) return new Response('Not found', { status: 404 });
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) return handleAuth(request, env);
 
     const assetUrl = new URL(url);

@@ -10,3 +10,5 @@
 !/sitemap.xml
 !/water/
 !/icons/
+# Rendered at build time; the Worker keeps it private (worker/index.js).
+!/social/

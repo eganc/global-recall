@@ -19,7 +19,15 @@ function fakeBsky({ feed = [] } = {}) {
   };
   return { calls, fetchImpl };
 }
-const ASSETS = { fetch: async () => new Response(new Uint8Array([1, 2, 3])) };
+// Assets: the card always; a map only for the days listed.
+const assets = (mapDays = [222]) => ({ fetch: async req => {
+  const path = new URL(req.url).pathname;
+  if (path === '/icons/social-card.jpg') return new Response(new Uint8Array([1, 2, 3]));
+  const m = /^\/social\/(\d+)\.png$/.exec(path);
+  if (m && mapDays.includes(Number(m[1]))) return new Response(new Uint8Array([4, 5, 6]));
+  return new Response('Not found', { status: 404 });
+} });
+const ASSETS = assets();
 const ENV = { BSKY_DID: 'did:plc:test', BSKY_APP_PASSWORD: 'xxxx-xxxx-xxxx-xxxx', ASSETS };
 
 describe('daily Bluesky post', () => {
@@ -30,9 +38,25 @@ describe('daily Bluesky post', () => {
     expect(calls).toEqual([]);
   });
 
-  it('signs in, uploads the card and posts with it', async () => {
+  it('signs in, uploads the day\'s map and posts it with a clickable link', async () => {
     const { calls, fetchImpl } = fakeBsky();
     expect(await postDaily(ENV, NOW, fetchImpl)).toEqual({ posted: 'at://did:plc:test/app.bsky.feed.post/1', day: 222 });
+    expect(calls.map(c => c.name)).toEqual([
+      'com.atproto.server.createSession', 'app.bsky.feed.getAuthorFeed',
+      'com.atproto.repo.uploadBlob', 'com.atproto.repo.createRecord',
+    ]);
+    expect(calls[2].init.headers['Content-Type']).toBe('image/png');
+    const { record } = JSON.parse(calls[3].init.body);
+    expect(record.text.startsWith('📍 Daily #222 is up.')).toBe(true);
+    expect(record.embed.$type).toBe('app.bsky.embed.images');
+    expect(record.embed.images[0].alt).toMatch(/^World map of Daily #221's ten countries, numbered in order: 1 Czech Republic, 2 Laos/);
+    expect(record.embed.images[0].aspectRatio).toEqual({ width: 1200, height: 675 });
+    expect(record.facets[0].features[0].uri).toBe('https://globalrecall.app/');
+  });
+
+  it('falls back to the link card when the deploy has no map for the day', async () => {
+    const { calls, fetchImpl } = fakeBsky();
+    expect((await postDaily({ ...ENV, ASSETS: assets([]) }, NOW, fetchImpl)).posted).toBeTruthy();
     expect(calls.map(c => c.name)).toEqual([
       'com.atproto.server.createSession', 'app.bsky.feed.getAuthorFeed',
       'com.atproto.repo.uploadBlob', 'com.atproto.repo.createRecord',
@@ -56,7 +80,9 @@ describe('daily Bluesky post', () => {
     const { calls, fetchImpl } = fakeBsky();
     const env = { ...ENV, ASSETS: { fetch: async () => new Response('nope', { status: 404 }) } };
     expect((await postDaily(env, NOW, fetchImpl)).posted).toBeTruthy();
-    expect(JSON.parse(calls.at(-1).init.body).record.embed.external.thumb).toBeUndefined();
+    const { record } = JSON.parse(calls.at(-1).init.body);
+    expect(record.embed.$type).toBe('app.bsky.embed.external');
+    expect(record.embed.external.thumb).toBeUndefined();
   });
 
   it('throws when Bluesky refuses the sign-in, so the cron logs it', async () => {
@@ -67,13 +93,14 @@ describe('daily Bluesky post', () => {
 
 describe('/api/social preview', () => {
   it('shows the next post and when it goes out', async () => {
-    const text = await handleSocial(new Request('https://x/api/social'), Date.UTC(2026, 11, 19, 9)).text();
-    expect(text.startsWith('Goes out 2026-12-19T13:00:00Z\n\n📍 Daily #222 is up.')).toBe(true);
-    const later = await handleSocial(new Request('https://x/api/social'), Date.UTC(2026, 11, 19, 14)).text();
+    const text = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 9))).text();
+    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nWith the map of Daily #221's ten\n\n📍 Daily #222 is up.")).toBe(true);
+    const later = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 14))).text();
+    expect(later).toContain('No map rendered for this day');
     expect(later).toContain('Daily #223 is up.');
   });
   it('shows any day on request', async () => {
-    expect(await handleSocial(new Request('https://x/api/social?day=230')).text()).toMatch(/^📍 Daily #230 is up\./);
+    expect(await (await handleSocial(new Request('https://x/api/social?day=230'))).text()).toMatch(/📍 Daily #230 is up\./);
   });
 });
 
@@ -81,5 +108,13 @@ describe('/.well-known/atproto-did', () => {
   it('serves the DID once it is set, and 404s before', async () => {
     expect((await handleAtprotoDid({})).status).toBe(404);
     expect(await handleAtprotoDid({ BSKY_DID: 'did:plc:abc ' }).text()).toBe('did:plc:abc');
+  });
+});
+
+describe('routing', () => {
+  it('keeps the rendered maps private: tomorrow\'s shows today\'s ten', async () => {
+    const { default: worker } = await import('./index.js');
+    const env = { ASSETS: { fetch: async () => new Response('png') } };
+    expect((await worker.fetch(new Request('https://globalrecall.app/social/223.png'), env)).status).toBe(404);
   });
 });

@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { COUNTRY_NAMES } from './countries.js';
 import { getDailySetFor, getDailyNumber } from './core.js';
 import { listJoin, dailyNames, dailyPostText, dailyPostFor, postedDayOf, nextPostTime,
-         graphemes, MAX_GRAPHEMES } from './social.js';
+         graphemes, MAX_GRAPHEMES, linkFacets, mapAltText } from './social.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const HTML = readFileSync(join(__dirname, '..', 'play.html'), 'utf8');
@@ -36,7 +36,8 @@ describe('daily post text', () => {
     expect(day).toBe(222);
     expect(text).toBe(
       "📍 Daily #222 is up. Ten countries, one pin each, 100 points a pin.\n\n" +
-      "Yesterday's ten were Czech Republic, Laos, Malawi, Slovakia, Haiti, Cameroon, Lebanon, Bahrain, Brunei and Burkina Faso. How many could you have pinned?");
+      "Yesterday's ten were Czech Republic, Laos, Malawi, Slovakia, Haiti, Cameroon, Lebanon, Bahrain, Brunei and Burkina Faso. How many could you have pinned?\n\n" +
+      "Play at globalrecall.app");
     for (const name of dailyNames(222)) {
       if (!dailyNames(221).includes(name)) expect(text).not.toContain(name);
     }
@@ -55,6 +56,20 @@ describe('daily post text', () => {
     expect(text).not.toContain('100 points a pin');
   });
 
+  it('makes the site name a link, counting the pin emoji in bytes', () => {
+    const text = dailyPostText(222, dailyNames(221));
+    const [f] = linkFacets(text);
+    const bytes = new TextEncoder().encode(text);
+    expect(new TextDecoder().decode(bytes.slice(f.index.byteStart, f.index.byteEnd))).toBe('globalrecall.app');
+    expect(f.features[0].uri).toBe('https://globalrecall.app/');
+    expect(linkFacets('no link here')).toEqual([]);
+  });
+
+  it('describes the map for screen readers', () => {
+    expect(mapAltText(221, ['Czech Republic', 'Laos'])).toBe(
+      "World map of Daily #221's ten countries, numbered in order: 1 Czech Republic, 2 Laos.");
+  });
+
   it('reads the day back off a post', () => {
     expect(postedDayOf(dailyPostText(222, dailyNames(221)))).toBe(222);
     expect(postedDayOf(dailyPostText(9, ['A']).replace('#9 is up. Ten', '#9 is up.'))).toBe(9);
@@ -71,5 +86,16 @@ describe('post time', () => {
     expect(getDailyNumber(at - 12 * 3600000)).toBe(getDailyNumber(at));
     expect(nextPostTime(Date.UTC(2026, 11, 19, 12, 59))).toBe(at);
     expect(nextPostTime(at)).toBe(at + 86400000);
+  });
+});
+
+describe('the post map (scripts/render-social-maps.mjs)', () => {
+  it('finds a shape for every country and numbers all ten', async () => {
+    const { shapesByName, mapSvg } = await import('../scripts/render-social-maps.mjs');
+    const shapes = shapesByName();
+    expect(COUNTRY_NAMES.filter(n => !shapes.map.has(n))).toEqual([]);
+    const svg = mapSvg(221, dailyNames(221), shapes, 'Space Grotesk');
+    expect(svg).toContain("DAILY #221 · YESTERDAY'S TEN");
+    for (let i = 1; i <= 10; i++) expect(svg).toContain(`>${i}</text>`);
   });
 });
