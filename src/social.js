@@ -32,15 +32,35 @@ export function dailyNames(num) {
 }
 
 const PREFIX = '📍 Daily #';
+export const SITE_HOST = 'globalrecall.app';
+const LINK_LINE = `Play at ${SITE_HOST}`;
 
-// Format A: today's number, yesterday's ten. Drops the rules line if a long
-// set of names would push it past the limit.
+// Format A: today's number, yesterday's ten, a link. Drops the rules line if
+// a long set of names would push it past the limit.
 export function dailyPostText(day, yesterday) {
   const head = `${PREFIX}${day} is up.`;
   const rules = 'Ten countries, one pin each, 100 points a pin.';
   const tail = `Yesterday's ten were ${listJoin(yesterday)}. How many could you have pinned?`;
-  const full = `${head} ${rules}\n\n${tail}`;
-  return graphemes(full) <= MAX_GRAPHEMES ? full : `${head}\n\n${tail}`;
+  const full = `${head} ${rules}\n\n${tail}\n\n${LINK_LINE}`;
+  return graphemes(full) <= MAX_GRAPHEMES ? full : `${head}\n\n${tail}\n\n${LINK_LINE}`;
+}
+
+// Bluesky only makes a link clickable if the post says where it is, in UTF-8
+// byte offsets (the 📍 is four bytes).
+export function linkFacets(text) {
+  const at = text.lastIndexOf(SITE_HOST);
+  if (at < 0) return [];
+  const enc = new TextEncoder();
+  const byteStart = enc.encode(text.slice(0, at)).length;
+  return [{
+    index: { byteStart, byteEnd: byteStart + enc.encode(SITE_HOST).length },
+    features: [{ $type: 'app.bsky.richtext.facet#link', uri: `https://${SITE_HOST}/` }],
+  }];
+}
+
+// Alt text for the map (scripts/render-social-maps.mjs draws it).
+export function mapAltText(setDay, names) {
+  return `World map of Daily #${setDay}'s ten countries, numbered in order: ${names.map((n, i) => `${i + 1} ${n}`).join(', ')}.`;
 }
 
 // The day a post we made is about, from its text, or null. The cron uses it
@@ -53,7 +73,8 @@ export function postedDayOf(text) {
 // The post for the UTC day of `now`.
 export function dailyPostFor(now = Date.now()) {
   const day = getDailyNumber(now);
-  return { day, text: dailyPostText(day, dailyNames(day - 1)) };
+  const names = dailyNames(day - 1);
+  return { day, names, text: dailyPostText(day, names) };
 }
 
 // The next post the cron will make after `now`: today's if 13:00 UTC hasn't
