@@ -1466,6 +1466,7 @@ body.home-done #install-banner.show {
   </div>
   <div class="end-btns">
     <button class="end-btn share" id="review-misses-btn" style="display:none" onclick="startMissReview()">◎ REVIEW MISSES</button>
+    <button class="end-btn share" id="end-next-past-btn" style="display:none" onclick="launchPast(nextPastDaily())"></button>
     <button class="end-btn primary" id="end-again-btn" onclick="resetGame()" data-i18n="end.again">PLAY AGAIN</button>
     <button class="end-btn share" id="end-postcard-btn" style="display:none" onclick="openPostcard()">✉ OPEN POSTCARD</button>
     <button class="end-btn share" id="share-card-btn" onclick="shareResultCard()" data-i18n="end.shareCard">📸 SHARE CARD</button>
@@ -1555,7 +1556,7 @@ body.home-done #install-banner.show {
     <button class="home-board" id="home-done-board" style="display:none" onclick="openBoards('start')"></button>
     <button class="home-board" id="home-postcard-btn" style="display:none" onclick="openPostcard()"></button>
     <div class="home-doors" id="home-doors">
-      <button class="home-door replay" onclick="launchMode('daily')" data-i18n-html="home.replay"><b>↻ REPLAY</b><span>First run counts</span></button>
+      <button class="home-door replay" id="home-replay-door" onclick="homeReplayDoor()"><b>↻ REPLAY</b><span>First run counts</span></button>
       <button class="home-door practice" onclick="openPractice()" data-i18n-html="home.practice"><b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span></button>
       <button class="home-door big" onclick="launchMode('name-all')"><b data-i18n="home.bigTitle">🏔️ THE BIG ONE</b><span class="stat-name-all">Name all 200 countries</span></button>
     </div>
@@ -2473,6 +2474,7 @@ const STRINGS = {
     'badge.kids': '🎮 EASY',
     'badge.pin': '📍 PIN',
     'badge.daily': '📅 DAILY',
+    'badge.past': '📅 PAST',
 
     'id.hint': '💡 HINT',
     'id.skip': 'SKIP ▸',
@@ -2512,6 +2514,7 @@ const STRINGS = {
     'home.practice': '<b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span>',
     'home.bigTitle': '🏔️ THE BIG ONE',
     'home.replay': '<b>↻ REPLAY</b><span>First run counts</span>',
+    'home.past': '<b>📅 DAILY #{n}</b><span>Missed one? Just for fun</span>',
     'home.bigNew': 'Name all {n} countries',
     'home.bigSoFar': '{a} / {n} so far',
     'home.bigBest': 'Name all {n} · best {b}',
@@ -2574,6 +2577,9 @@ const STRINGS = {
     'end.perfect': 'PERFECT SCORE!',
     'end.kidsScore': '{a}/{n} CORRECT!',
     'end.dailyDone': 'DAILY #{n} DONE!',
+    'end.pastDone': 'DAILY #{n} CAUGHT UP!',
+    'end.pastNoCount': "JUST FOR FUN · DOESN'T COUNT",
+    'end.nextPast': '📅 NEXT: DAILY #{n}',
     'end.streakBest': { one: '🔥 {n} DAY STREAK — NEW BEST!', other: '🔥 {n} DAY STREAK — NEW BEST!' },
     'end.streak': { one: '🔥 {n} DAY STREAK!', other: '🔥 {n} DAY STREAK!' },
     'end.firstDaily': 'FIRST DAILY DONE!',
@@ -2890,6 +2896,7 @@ const STRINGS = {
     'badge.kids': '🎮 FACILE',
     'badge.pin': '📍 ÉPINGLES',
     'badge.daily': '📅 DÉFI',
+    'badge.past': '📅 PASSÉ',
 
     'id.hint': '💡 INDICE',
     'id.skip': 'PASSER ▸',
@@ -2929,6 +2936,7 @@ const STRINGS = {
     'home.practice': '<b>🎓 PRATIQUE</b><span>Des parties faciles, sans pression</span>',
     'home.bigTitle': '🏔️ LA TOTALE',
     'home.replay': '<b>↻ REJOUER</b><span>Seul le 1er essai compte</span>',
+    'home.past': '<b>📅 DÉFI #{n}</b><span>Un défi manqué? Pour le plaisir</span>',
     'home.bigNew': 'Nomme les {n} pays',
     'home.bigSoFar': '{a} / {n} jusqu\'ici',
     'home.bigBest': 'Les {n} pays · record {b}',
@@ -2991,6 +2999,9 @@ const STRINGS = {
     'end.perfect': 'SANS FAUTE!',
     'end.kidsScore': '{a}/{n} BONNES RÉPONSES!',
     'end.dailyDone': 'DÉFI #{n} TERMINÉ!',
+    'end.pastDone': 'DÉFI #{n} RATTRAPÉ!',
+    'end.pastNoCount': 'POUR LE PLAISIR · NE COMPTE PAS',
+    'end.nextPast': '📅 SUIVANT : DÉFI #{n}',
     'end.streakBest': { one: '🔥 {n} JOUR DE SUITE — NOUVEAU RECORD!', other: '🔥 {n} JOURS DE SUITE — NOUVEAU RECORD!' },
     'end.streak': { one: '🔥 {n} JOUR DE SUITE!', other: '🔥 {n} JOURS DE SUITE!' },
     'end.firstDaily': 'PREMIER DÉFI TERMINÉ!',
@@ -3385,10 +3396,15 @@ let pinHitList  = null;    // every map feature + display name, for "you pinned 
 // The Daily is Pin Drop on the day's ten (getDailyCountries, unchanged, so
 // streaks and the seed carry over). It runs as mode 'pin' with this flag on.
 let pinDaily    = false;
+// A catch-up run: a past Daily's ten (Daily #pinPast), played as mode 'pin'
+// with pinDaily off, so it never touches the streak, the boards or the
+// resume slot. 0 when not catching up.
+let pinPast     = 0;
 // Before today's Daily is played, the home page is that Daily's first
 // question, live. homeLive is true until the first pin goes down.
 let homeLive    = false;
 const isDailyRun = () => currentMode === 'pin' && pinDaily;
+const isPastRun  = () => currentMode === 'pin' && !pinDaily && pinPast > 0;
 // Event-log mode: the Pin Drop Daily logs as 'daily', so the funnel continues.
 const runMode = () => (currentMode === 'pin' && pinDaily ? 'daily' : currentMode);
 
@@ -3414,6 +3430,7 @@ const Storage = (function() {
     myScores:         'gr_my_scores',
     nameAllSave:      'gr_nameall_save',
     dailyRun:         'gr_daily_run',
+    dailyPast:        'gr_daily_past',
     boards:           'gr_boards',
     lang:             'gr_lang',
   };
@@ -3520,6 +3537,16 @@ const Storage = (function() {
       writeJSON(K.dailyRun, { day, pins: pins.map(p => ({ lng: p.lng, lat: p.lat })), elapsed });
     },
     clearDailyRun: () => localStorage.removeItem(K.dailyRun),
+    // Dailies finished, by number: { [day]: { score, total } }. First stands.
+    getDailyPast() {
+      const p = readJSON(K.dailyPast, null);
+      return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+    },
+    recordDailyPlayed(day, score, total) {
+      const p = this.getDailyPast();
+      if (!p[day]) { p[day] = { score, total }; writeJSON(K.dailyPast, p); }
+      return p[day];
+    },
     getSprintBest: () => readInt(K.sprintBest),
     saveSprintResult(count) {
       const prev = readInt(K.sprintBest);
@@ -3714,7 +3741,7 @@ function setLang(lang) {
   refreshRenderModeLabel();
   strictUpdateActionLabel();
   setInstallText(installTextKind);
-  const badgeKey = homeLive || isDailyRun() ? 'badge.daily' : MODE_BADGES[currentMode];
+  const badgeKey = homeLive || isDailyRun() ? 'badge.daily' : isPastRun() ? 'badge.past' : MODE_BADGES[currentMode];
   const badge = document.getElementById('mode-badge');
   if (badgeKey && badge.style.display !== 'none') badge.textContent = T(badgeKey);
   if (homeLive || document.getElementById('start-menu').style.display !== 'none') {
@@ -3806,6 +3833,12 @@ function getDailyCountries() {
   return getDailySetFor(countries, getDailyNumber());
 }
 
+// Mirror of src/core.js nextCatchUpDay.
+function nextCatchUpDay(today, done) {
+  for (let d = today - 1; d >= 1; d--) if (!done.has(d)) return d;
+  return 0;
+}
+
 // Shared: update all UI to reflect the chosen mode. Does NOT start the game.
 // Used by the home page's doors and Practice tiles (launchMode).
 const MODE_BADGES = {   // string keys, see T()
@@ -3817,6 +3850,7 @@ const MODE_BADGES = {   // string keys, see T()
 function applyMode(mode) {
   currentMode = mode;
   pinDaily = false;
+  pinPast = 0;
   setHomeLive(false);
   const badge = document.getElementById('mode-badge');
   const label = MODE_BADGES[mode];
@@ -5271,8 +5305,11 @@ function startGame() {
   } else if (currentMode === 'pin') {
     pinQueue = pinDaily
       ? getDailyCountries().filter(c => c.feat)
-      : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
+      : pinPast
+        ? getDailySetFor(countries, pinPast).filter(c => c.feat)
+        : seededShuffle(countries.filter(c => c.feat), Math.floor(Math.random() * 1e9)).slice(0, PIN_ROUNDS);
     if (pinDaily) dailyStartNum = getDailyNumber();  // the board day, even if the run crosses midnight
+    else if (pinPast) dailyStartNum = pinPast;
     modeTotal = pinQueue.length;
     pinIdx = 0;
     pinTotal = 0;
@@ -5357,6 +5394,8 @@ function endGame() {
   const againBtn = document.getElementById('end-again-btn');
   againBtn.textContent = T('end.again');
   againBtn.className = 'end-btn primary';
+  const nextPastBtn = document.getElementById('end-next-past-btn');
+  nextPastBtn.style.display = 'none';
 
   let headline, countText, timeText;
   document.getElementById('end-count-label').textContent =
@@ -5389,6 +5428,7 @@ function endGame() {
     const max = pinQueue.length * PIN_MAX;
     const num = dailyStartNum;
     const dailyData = Storage.saveDailyResult(pinTotal, max);
+    Storage.recordDailyPlayed(num, pinTotal, max);
     Storage.clearDailyRun();
     headline = T('end.dailyDone', { n: num });
     countText = `${pinTotal}/${max}`;
@@ -5426,10 +5466,47 @@ function endGame() {
       setTimeout(() => { if (document.getElementById('end-screen').style.display !== 'none') openPostcard(); }, 1400);
     }
     showDailyRating(num, pinTotal, max);
+    showNextPast(nextPastBtn);
     dailyPins = { day: num, pins: pinOutcomes.map(o => o.score) };
     submitDailyToBoards({
       kind: DAILY_KIND, day: num, points: pinTotal, score: pinTotal, total: max, ms: elapsed * 1000,
     });
+
+  } else if (isPastRun()) {
+    // Catch-up: scored and shareable like the Daily, but no streak, no
+    // boards, no rating. The next missed day is the way on.
+    const elapsed = (Date.now() - sessionStart) / 1000;
+    const max = pinQueue.length * PIN_MAX;
+    const num = pinPast;
+    Storage.recordDailyPlayed(num, pinTotal, max);
+    headline = T('end.pastDone', { n: num });
+    countText = `${pinTotal}/${max}`;
+    timeText = fmt(elapsed);
+    pb.style.display = '';
+    pb.style.background = 'var(--surface)'; pb.style.color = 'var(--text)';
+    pb.textContent = T('end.pastNoCount');
+    shareDailyBtn.style.display = '';
+    lastDailyRun = {
+      day: num, outcomes: pinOutcomes.slice(), score: pinTotal, max,
+      streak: 0, name: fsCleanName(Storage.getBoards().name),
+    };
+    fsPrepareCard(lastDailyRun);
+    shareDailyBtn.textContent = T('end.shareFootsteps');
+    shareDailyBtn.className = 'end-btn share';
+    shareDailyBtn.onclick = shareFootsteps;
+    document.getElementById('end-share-slot').appendChild(shareDailyBtn);
+    againBtn.textContent = T('end.replayNoCount');
+    againBtn.className = 'end-btn secondary';
+    document.getElementById('share-card-btn').style.display = 'none';
+    renderRecap(pinOutcomes);
+    renderFootstepsRecap(pinOutcomes);
+    if (fsIncoming && fsIncoming.day === num) {
+      const pcBtn = document.getElementById('end-postcard-btn');
+      pcBtn.textContent = T('end.openPostcardOf', { whose: fsWhose(fsIncoming) });
+      pcBtn.style.display = '';
+      setTimeout(() => { if (document.getElementById('end-screen').style.display !== 'none') openPostcard(); }, 1400);
+    }
+    if (showNextPast(nextPastBtn)) nextPastBtn.className = 'end-btn primary';
 
   } else if (currentMode === 'pin') {
     const elapsed = (Date.now() - sessionStart) / 1000;
@@ -5477,7 +5554,7 @@ function endGame() {
   {
     const [score, total] = String(countText).split('/').map(n => parseInt(n, 10));
     track('finish', {
-      mode: runMode(), score, total,
+      mode: runMode(), score, total, tag: isPastRun() ? 'catchup' : undefined,
       streak: isDailyRun() ? (Storage.getDaily().streak || 0) : undefined,
     });
   }
@@ -7500,9 +7577,9 @@ function pinShowCapital(cap) {
 // The question's text, on its own so a language switch can redraw it.
 function pinRenderQuestion() {
   document.getElementById('pin-progress').textContent =
-    `${pinDaily ? T('pin.dailyTag', { n: dailyStartNum }) : ''}${pinIdx + 1} / ${pinQueue.length}`;
+    `${pinDaily ? T('pin.dailyTag', { n: dailyStartNum }) : pinPast ? T('pin.dailyTag', { n: pinPast }) : ''}${pinIdx + 1} / ${pinQueue.length}`;
   document.getElementById('pin-hint').textContent =
-    pinDaily && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
+    (pinDaily || pinPast) && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
       ? T('pin.postcardAfter')
       : T('pin.hint');
   const prompt = document.getElementById('pin-prompt');
@@ -7725,7 +7802,7 @@ function pinReveal() {
   pinLogAdd(pinOutcomes.length, cn(pinTarget), found ? capKm : km, score, result);
   pinSetButton(T(pinIdx >= pinQueue.length - 1 ? 'pin.results' : 'pin.next'), false);
   updateHUD();
-  if (pinDaily) showPinSnap(pinOutcomes[pinOutcomes.length - 1], pinIdx);
+  if (pinDaily || pinPast) showPinSnap(pinOutcomes[pinOutcomes.length - 1], pinIdx);
   pinFrame(feat, found ? 0 : km);
 }
 
@@ -9492,6 +9569,10 @@ function updateStartMenuStats() {
 
   const dd = Storage.getDaily();
   if (dd.lastDay !== Storage.localToday()) return;
+  // The amber door: the newest Daily you missed, until there are none left,
+  // then today's replay as before.
+  const past = nextPastDaily();
+  document.getElementById('home-replay-door').innerHTML = past ? T('home.past', { n: past }) : T('home.replay');
   document.getElementById('home-done-day').textContent = T('home.doneDayN', { n: getDailyNumber() });
   document.getElementById('home-done-next').textContent = T('home.next', { t: nextDailyCountdown() });
   document.getElementById('home-done-score').textContent = boardScoreText(dd.lastScore, dd.lastTotal);
@@ -9555,6 +9636,51 @@ function launchMode(mode) {
   } else {
     applyMode(mode);
   }
+  startGame();
+}
+
+// ── Catch-up: past Dailies ───────────────────────────────────────────
+// Once today's is done, the game offers the newest Daily not played yet, back
+// to #1. Played = in gr_daily_past, or a board post on this device (that
+// covers the week before gr_daily_past existed), or today's.
+function dailiesDone() {
+  const done = new Set(Object.keys(Storage.getDailyPast()).map(Number));
+  for (const k of Object.keys(Storage.getBoards().posts)) done.add(parseInt(k, 10));
+  if (dailyDoneToday()) done.add(getDailyNumber());
+  return done;
+}
+function nextPastDaily() {
+  if (!dailyDoneToday()) return 0;
+  const today = getDailyNumber();
+  const done = dailiesDone();
+  // A friend's footsteps from a day you missed comes first.
+  const fs = fsIncoming;
+  if (fs && fs.day < today && fs.day >= 1 && !done.has(fs.day)) return fs.day;
+  return nextCatchUpDay(today, done);
+}
+// Shows the end screen's "next" button when there's a day to catch up on.
+function showNextPast(btn) {
+  const day = nextPastDaily();
+  if (!day) return false;
+  btn.textContent = T('end.nextPast', { n: day });
+  btn.style.display = '';
+  return true;
+}
+function homeReplayDoor() {
+  const past = nextPastDaily();
+  if (past) launchPast(past);
+  else launchMode('daily');
+}
+function launchPast(day) {
+  if (!day) return;
+  hideStartMenu();
+  resetHomeSheet();
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('chip-strip').innerHTML = '';
+  applyMode('pin');
+  pinPast = day;
+  const badge = document.getElementById('mode-badge');
+  badge.textContent = T('badge.past'); badge.style.display = '';
   startGame();
 }
 

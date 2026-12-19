@@ -141,6 +141,13 @@ export function getDailySetFor(countries, num, n = 10) {
   return fairShuffle(countries, cycle).slice(pos * n, pos * n + n);
 }
 
+// The Daily to offer once today's is done: the newest past day not played
+// yet, back to Daily #1. `done` is a Set of Daily numbers. 0 when none left.
+export function nextCatchUpDay(today, done) {
+  for (let d = today - 1; d >= 1; d--) if (!done.has(d)) return d;
+  return 0;
+}
+
 // The day's set for the UTC date of `date`.
 export function getDailyCountries(countries, date = new Date(), n = 10) {
   return getDailySetFor(countries, getDailyNumber(date.getTime()), n);
