@@ -2,11 +2,10 @@
 // day at 13:00 UTC; worker/social.js does the posting, this file decides what
 // it says.
 //
-// Spoilers: the post names today's FIRST country, which the home page shows
-// anyone anyway, and YESTERDAY's ten, never the rest of today's. The Daily follows
-// each player's local date, which runs from UTC-12 to UTC+14, so yesterday's
-// UTC Daily is still being played somewhere until 12:00 UTC. Posting at 13:00
-// UTC means nobody can still be on it.
+// Spoilers: the post names only today's FIRST country, which the home page
+// shows anyone anyway. 13:00 UTC is 8 AM in Toronto; it's also the first hour
+// no time zone is still on yesterday's Daily, which matters if a post ever
+// talks about yesterday's again.
 
 import { getDailyNumber, getDailySetFor } from './core.js';
 import { COUNTRY_NAMES } from './countries.js';
@@ -21,12 +20,6 @@ export function graphemes(s) {
   return [...s].length;
 }
 
-// "A, B and C"
-export function listJoin(names) {
-  if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
 // The ten for Daily #num, by canonical name, in question order.
 export function dailyNames(num) {
   return getDailySetFor(COUNTRY_NAMES.map(canonical => ({ canonical })), num).map(c => c.canonical);
@@ -36,17 +29,15 @@ const PREFIX = '📍 Daily #';
 export const SITE_HOST = 'globalrecall.app';
 export const HASHTAGS = ['geography', 'dailygame'];
 
-// The post: today's first question as the hook, yesterday's ten as the
-// answer key. Naming today's first country spoils nothing: the home page
-// already shows that question to anyone who opens the site (homeLive).
-// Drops the "How many..." line if a long set of names would push it past
-// the limit. The link lives in the card (worker/social.js), not the text.
-export function dailyPostText(day, first, yesterday) {
-  const head = `${PREFIX}${day} starts with ${first}. Can you find it?`;
+// The post is about today: its first question as the hook. Naming that
+// country spoils nothing, since the home page already shows it to anyone who
+// opens the site (homeLive). The rest of today's ten stay out, and so do
+// yesterday's answers. The link lives in the card (worker/social.js).
+export function dailyPostText(day, first) {
   const tags = HASHTAGS.map(t => `#${t}`).join(' ');
-  const list = `Yesterday's ten were ${listJoin(yesterday)}.`;
-  const full = `${head}\n\n${list} How many could you have pinned?\n\n${tags}`;
-  return graphemes(full) <= MAX_GRAPHEMES ? full : `${head}\n\n${list}\n\n${tags}`;
+  return `${PREFIX}${day} starts with ${first}. Can you find it?\n\n` +
+    'Ten countries today, the same ten for everyone. One pin each: 50 for the right country, ' +
+    `up to 50 more for landing near its capital.\n\n${tags}`;
 }
 
 // Bluesky only links a URL or indexes a hashtag if the post says where it
@@ -78,7 +69,7 @@ export function postedDayOf(text) {
 // The post for the UTC day of `now`.
 export function dailyPostFor(now = Date.now()) {
   const day = getDailyNumber(now);
-  return { day, text: dailyPostText(day, dailyNames(day)[0], dailyNames(day - 1)) };
+  return { day, text: dailyPostText(day, dailyNames(day)[0]) };
 }
 
 // The next post the cron will make after `now`: today's if 13:00 UTC hasn't

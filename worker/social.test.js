@@ -48,6 +48,7 @@ describe('daily Bluesky post', () => {
     expect(calls[2].init.headers['Content-Type']).toBe('image/png');
     const { record } = JSON.parse(calls[3].init.body);
     expect(record.text.startsWith('📍 Daily #222 starts with Trinidad and Tobago.')).toBe(true);
+    expect(record.text).not.toContain('Yesterday');
     expect(record.embed.$type).toBe('app.bsky.embed.external');
     expect(record.embed.external.uri).toBe('https://globalrecall.app/');
     expect(record.embed.external.title).toBe('Global Recall · Daily #222');
@@ -94,9 +95,9 @@ describe('daily Bluesky post', () => {
 describe('/api/social preview', () => {
   it('shows the next post and when it goes out', async () => {
     const text = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 9))).text();
-    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nCard picture: the map of Daily #221's ten\n\n📍 Daily #222 starts with")).toBe(true);
+    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nCard picture: Daily #222's first question\n\n📍 Daily #222 starts with")).toBe(true);
     const later = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 14))).text();
-    expect(later).toContain('No map rendered for this day');
+    expect(later).toContain('No picture rendered for this day');
     expect(later).toContain('Daily #223 starts with');
   });
   it('shows any day on request', async () => {

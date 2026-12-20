@@ -4,10 +4,11 @@
 //                        Signs in with an app password, checks the account's
 //                        latest posts so a retry never doubles up, and posts
 //                        with a link card to the site. The card's picture is
-//                        the day's map (social/<day>.png, rendered at build
-//                        time by scripts/render-social-maps.mjs), so tapping
-//                        the map opens the game; with no map for the day it
-//                        uses icons/social-card.jpg. Does nothing until both
+//                        the day's first question on a blank map
+//                        (social/<day>.png, rendered at build time by
+//                        scripts/render-social-maps.mjs), so tapping it opens
+//                        the game; with none for the day it uses
+//                        icons/social-card.jpg. Does nothing until both
 //                        secrets are set, so previews and local dev never post.
 //   handleSocial(req)    GET /api/social: the text of the next post, as plain
 //                        text, so it can be read before it goes out. Posts
@@ -39,10 +40,10 @@ export async function handleSocial(request, env = {}, now = Date.now()) {
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
   const asked = Number(new URL(request.url).searchParams.get('day'));
   const at = nextPostTime(now);
-  const post = asked >= 2 ? { day: asked, text: dailyPostText(asked, dailyNames(asked)[0], dailyNames(asked - 1)) } : dailyPostFor(at);
+  const post = asked >= 2 ? { day: asked, text: dailyPostText(asked, dailyNames(asked)[0]) } : dailyPostFor(at);
   const when = asked >= 2 ? '' : `Goes out ${new Date(at).toISOString().replace('.000Z', 'Z')}\n`;
   const map = env.ASSETS && (await asset(env, `/social/${post.day}.png`))
-    ? `Card picture: the map of Daily #${post.day - 1}'s ten\n\n` : 'No map rendered for this day: the card uses the plain picture\n\n';
+    ? `Card picture: Daily #${post.day}'s first question\n\n` : 'No picture rendered for this day: the card uses the plain one\n\n';
   return new Response(`${when}${map}${post.text}\n`, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
   });
