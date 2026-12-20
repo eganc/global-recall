@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { postDaily, handleSocial, handleAtprotoDid } from './social.js';
+import { fakeD1 } from './test-d1.js';
 
 const NOW = Date.UTC(2026, 11, 19, 13); // Daily #222
 
@@ -95,10 +96,37 @@ describe('daily Bluesky post', () => {
 describe('/api/social preview', () => {
   it('shows the next post and when it goes out', async () => {
     const text = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 9))).text();
-    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nCard picture: Daily #222's first question\n\n📍 Daily #222 starts with")).toBe(true);
+    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nStats: nobody played yesterday\nCard picture: Daily #222's first question\n\n📍 Daily #222 starts with")).toBe(true);
     const later = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 14))).text();
     expect(later).toContain('No picture rendered for this day');
     expect(later).toContain('Daily #223 starts with');
+  });
+  it('fakes yesterday\'s board on request, to show each tier', async () => {
+    const few = await (await handleSocial(new Request('https://x/api/social?day=230&players=3'))).text();
+    expect(few).toContain('FAKE Stats: 3 played yesterday (short stats)');
+    expect(few).toContain("Yesterday's top score was");
+    const many = await (await handleSocial(new Request('https://x/api/social?day=230&players=60'))).text();
+    expect(many).toContain('Yesterday 60 players averaged');
+  });
+  it('reads yesterday\'s World board from D1 for the stats', async () => {
+    const DB = fakeD1();
+    const ins = DB.sqlite.prepare(`INSERT INTO board_scores (board, kind, day, member, name, points, score, total, ms, pins)
+      VALUES (?, 'pin100', ?, ?, 'x', ?, 0, 1000, 1, ?)`);
+    ins.run('world', 221, 'a000000000000001', 700, '100,100,100,100,100,100,100,0,0,100');
+    ins.run('world', 221, 'a000000000000002', 400, '');
+    ins.run('ABCD', 221, 'a000000000000003', 990, '');     // a friend board: not counted
+    ins.run('world', 220, 'a000000000000004', 980, '');    // two days back: not counted
+    const text = await (await handleSocial(new Request('https://x/api/social'), { DB }, Date.UTC(2026, 11, 19, 9))).text();
+    expect(text).toContain('Stats: 2 played yesterday (short stats)');
+    expect(text).toContain("Yesterday's top score was 700/1,000. Toughest pin:");
+  });
+  it('posts with the stats line', async () => {
+    const DB = fakeD1();
+    DB.sqlite.prepare(`INSERT INTO board_scores (board, kind, day, member, name, points, score, total, ms, pins)
+      VALUES ('world', 'pin100', 221, 'a000000000000001', 'x', 812, 0, 1000, 1, '')`).run();
+    const { calls, fetchImpl } = fakeBsky();
+    await postDaily({ ...ENV, DB }, NOW, fetchImpl);
+    expect(JSON.parse(calls[3].init.body).record.text).toContain("Yesterday's top score was 812/1,000.");
   });
   it('shows any day on request', async () => {
     expect(await (await handleSocial(new Request('https://x/api/social?day=230'))).text()).toMatch(/📍 Daily #230 starts with /);

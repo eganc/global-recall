@@ -12,7 +12,11 @@
 //                        secrets are set, so previews and local dev never post.
 //   handleSocial(req)    GET /api/social: the text of the next post, as plain
 //                        text, so it can be read before it goes out. Posts
-//                        nothing. ?day=N shows the post for Daily #N.
+//                        nothing. ?day=N shows the post for Daily #N, and
+//                        ?players=N fakes yesterday's board to show a tier.
+//
+// The post's middle line depends on how many played yesterday's Daily on the
+// World board (src/social.js has the tiers); the stats come from D1.
 //
 // Plus /.well-known/atproto-did, which proves to Bluesky that the account
 // owns globalrecall.app, so the handle can be @globalrecall.app with no DNS
@@ -24,7 +28,18 @@
 //
 // The text itself lives in src/social.js.
 
-import { dailyPostFor, dailyPostText, dailyNames, nextPostTime, postedDayOf, postFacets } from '../src/social.js';
+import { dailyPostFor, dailyPostText, dailyNames, nextPostTime, postedDayOf, postFacets,
+  yesterdayStats, FULL_STATS_PLAYERS } from '../src/social.js';
+import { getDailyNumber } from '../src/core.js';
+
+// Made-up rows for the preview's ?players=N: spread-out scores, with the
+// first question hardest and the last easiest.
+function fakeRows(n, day) {
+  return Array.from({ length: Math.max(0, Math.min(500, n || 0)) }, (_, i) => {
+    const pins = Array.from({ length: 10 }, (_, q) => Math.min(100, 20 + q * 8 + ((i * 37 + q * 11 + day) % 21)));
+    return { points: pins.reduce((a, b) => a + b, 0), pins: pins.join(',') };
+  });
+}
 
 const PDS = 'https://bsky.social/xrpc';
 const SITE = 'https://globalrecall.app/';
@@ -36,15 +51,36 @@ export function handleAtprotoDid(env) {
   return new Response(did, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 
+// Yesterday's World board rows for the post's stats, or null (no stats) if
+// the database isn't there or the read fails: the post still goes out.
+export async function yesterdayRows(env, day) {
+  if (!env.DB) return null;
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT points, pins FROM board_scores WHERE board = 'world' AND kind = 'pin100' AND day = ?1`,
+    ).bind(day - 1).all();
+    return results || [];
+  } catch (e) {
+    console.error('social: stats read failed', e);
+    return null;
+  }
+}
+
 export async function handleSocial(request, env = {}, now = Date.now()) {
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-  const asked = Number(new URL(request.url).searchParams.get('day'));
-  const at = nextPostTime(now);
-  const post = asked >= 2 ? { day: asked, text: dailyPostText(asked, dailyNames(asked)[0]) } : dailyPostFor(at);
-  const when = asked >= 2 ? '' : `Goes out ${new Date(at).toISOString().replace('.000Z', 'Z')}\n`;
-  const map = env.ASSETS && (await asset(env, `/social/${post.day}.png`))
-    ? `Card picture: Daily #${post.day}'s first question\n\n` : 'No picture rendered for this day: the card uses the plain one\n\n';
-  return new Response(`${when}${map}${post.text}\n`, {
+  const params = new URL(request.url).searchParams;
+  const asked = Number(params.get('day'));
+  const at = asked >= 2 ? null : nextPostTime(now);
+  const day = asked >= 2 ? asked : getDailyNumber(at);
+  // ?players=N fakes yesterday's board with N players, to see each tier.
+  const rows = params.has('players') ? fakeRows(Number(params.get('players')), day) : await yesterdayRows(env, day);
+  const stats = yesterdayStats(rows, dailyNames(day - 1));
+  const text = dailyPostText(day, dailyNames(day)[0], stats);
+  const when = at ? `Goes out ${new Date(at).toISOString().replace('.000Z', 'Z')}\n` : '';
+  const tier = !stats ? 'nobody played yesterday' : stats.n < FULL_STATS_PLAYERS ? `${stats.n} played yesterday (short stats)` : `${stats.n} played yesterday (full stats)`;
+  const map = env.ASSETS && (await asset(env, `/social/${day}.png`))
+    ? `Card picture: Daily #${day}'s first question\n` : 'No picture rendered for this day: the card uses the plain one\n';
+  return new Response(`${when}${params.has('players') ? 'FAKE ' : ''}Stats: ${tier}\n${map}\n${text}\n`, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
@@ -66,7 +102,7 @@ async function xrpc(fetchImpl, method, name, { token, query, body, type } = {}) 
 
 export async function postDaily(env, now = Date.now(), fetchImpl = fetch) {
   if (!env.BSKY_DID || !env.BSKY_APP_PASSWORD) return { skipped: 'not configured' };
-  const { day, text } = dailyPostFor(now);
+  const { day, text } = dailyPostFor(now, await yesterdayRows(env, getDailyNumber(now)));
 
   const session = await xrpc(fetchImpl, 'POST', 'com.atproto.server.createSession', {
     body: { identifier: env.BSKY_DID, password: env.BSKY_APP_PASSWORD },
