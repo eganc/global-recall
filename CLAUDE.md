@@ -75,11 +75,14 @@ say so with the concrete reason and ask before doing it.
 - **Footsteps links are forever.** The Daily share puts the sharer's pins in the link
   (`?fs=1.<day>.<name>.<pins>`, `src/footsteps.js`, mirrored in `play.html`). Old links sit
   in group chats indefinitely, so never change how version 1 decodes; add a version.
-- **The Bluesky post names yesterday's ten.** The Worker cron (`worker/social.js`, text in
-  `src/social.js`) posts at 13:00 UTC, the first hour no time zone is still on yesterday's
-  Daily. Moving it earlier spoils a live Daily. It needs `src/countries.js` to match `RAW`
-  (a test checks). Its map images are rendered at build time into `social/` (wrangler's
-  build step), and the Worker 404s `/social/` because tomorrow's map shows today's ten.
+- **The Bluesky post names today's first country.** The Worker cron (`worker/social.js`,
+  text in `src/social.js`) posts at 13:00 UTC. It names nothing of today's ten past the
+  first, which the home page already shows everyone. Its middle line is stats from
+  yesterday's World board (`board_scores` pins), tiered by player count; those are only
+  ever aggregates, as migration 0008 promises. It needs `src/countries.js` to match
+  `RAW` (a test checks). Its card pictures are rendered at build time into `social/`
+  (wrangler's build step), and the Worker 404s `/social/` because tomorrow's picture names
+  tomorrow's first country.
 - **Sprint runs on the identify engine.** The `strict*` functions and `#strict-panel`
   are named after the Strict mode that was cut in Dec 2026; Sprint is their only user
   now. Old `?ghost=` share links still arrive and are ignored.

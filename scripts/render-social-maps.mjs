@@ -1,11 +1,13 @@
-// Renders the picture for the daily Bluesky post: a world map with yesterday's
-// ten in amber, numbered in question order. One PNG per post day, named for
-// the day it goes out with (social/222.png shows Daily #221's ten).
+// Renders the picture for the daily Bluesky post's link card: a blank globe
+// with the day's first question over it ("WHERE IS SOUTH KOREA?"), the same
+// question the home page opens on, so it's clear what tapping gets you. The
+// globe turns a different way each day, unrelated to where the answer is.
+// One PNG per day, social/<day>.png.
 //
 // wrangler.jsonc runs this as its build step, so every deploy (Workers Builds
 // on main, and each PR preview) renders the next DAYS days into social/, which
 // is gitignored and uploaded with the assets. worker/index.js 404s /social/
-// for the public, because a file for tomorrow shows today's ten; the cron
+// for the public, because tomorrow's file names tomorrow's question; the cron
 // reads it through the assets binding. If no deploy happens for DAYS days the
 // post falls back to the link card.
 //
@@ -14,7 +16,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { geoEqualEarth, geoPath, geoCentroid, geoArea } from 'd3-geo';
+import { geoOrthographic, geoPath, geoGraticule10 } from 'd3-geo';
 import { Resvg } from '@resvg/resvg-js';
 import { norm, getDailyNumber } from '../src/core.js';
 import { dailyNames } from '../src/social.js';
@@ -22,7 +24,7 @@ import { dailyNames } from '../src/social.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'social');
 const DAYS = 60;
-export const W = 1200, H = 675;
+export const W = 1200, H = 628; // a Bluesky link card's 1.91:1, so nothing is cropped
 
 const C = { bg: '#140d08', ocean: '#6f9fc0', land: '#eedfbd', border: '#b89f78',
   hi: '#f59e0b', hiBorder: '#7a3f00', dot: '#1b1209', title: '#fff', brand: '#f2a93b' };
@@ -42,40 +44,41 @@ export function shapesByName() {
   return { map, features: geo.features.filter(f => f.properties.ADMIN !== 'Antarctica') };
 }
 
-export function mapSvg(setDay, names, shapes, font) {
-  const { map, features } = shapes;
-  const proj = geoEqualEarth().fitExtent([[40, 90], [W - 40, H - 24]], { type: 'FeatureCollection', features });
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// How the globe faces on a given day: a longitude that walks round the
+// world day by day, never aimed at the answer.
+export const globeRotation = day => [-((day * 47) % 360) + 180, -18];
+
+export function mapSvg(day, first, shapes, font) {
+  const { features } = shapes;
+  const R = 330, cx = W / 2, cy = H / 2 + 170;
+  const proj = geoOrthographic().rotate(globeRotation(day)).translate([cx, cy]).scale(R).clipAngle(90);
   const path = geoPath(proj);
-  const sel = names.map(n => map.get(n)).filter(Boolean);
-  const land = features.map(f => path(f)).join('');
-  const hi = sel.map(f => path(f)).join('');
-
-  // Numbered markers sit up and to the right of each country on a short
-  // leader, so they don't cover the shape. Tiny countries also get a ring.
-  const pts = names.map((n, i) => {
-    const f = map.get(n);
-    if (!f) return null;
-    const [cx, cy] = proj(geoCentroid(f));
-    return { cx, cy, x: cx + 20, y: cy - 20, i, small: geoArea(f) < 3e-4 };
-  }).filter(Boolean);
-  for (let k = 0; k < 60; k++) for (const a of pts) for (const b of pts) {
-    if (a === b) continue;
-    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-    if (d < 30) { const m = (30 - d) / 2; a.x -= dx / d * m; a.y -= dy / d * m; }
-  }
-  const marks = pts.map(p =>
-    (p.small ? `<circle cx="${p.cx}" cy="${p.cy}" r="7" fill="none" stroke="${C.hi}" stroke-width="2.5"/>` : '') +
-    `<line x1="${p.cx}" y1="${p.cy}" x2="${p.x}" y2="${p.y}" stroke="${C.dot}" stroke-width="2"/>` +
-    `<circle cx="${p.x}" cy="${p.y}" r="12" fill="${C.dot}" stroke="${C.hi}" stroke-width="2.5"/>` +
-    `<text x="${p.x}" y="${p.y + 5}" text-anchor="middle" font-family="${font}" font-size="15" fill="#fff">${p.i + 1}</text>`).join('');
-
+  const land = features.map(f => path(f)).filter(Boolean).join('');
+  // The question, in a panel like the game's, sized so the longest names
+  // ("Saint Vincent and the Grenadines") still fit on one line.
+  const q = `${first.toUpperCase()}?`;
+  const size = Math.min(64, Math.floor(1000 / (q.length * 0.64)));
+  const pw = Math.min(W - 120, Math.max(560, Math.round(q.length * size * 0.64) + 80)), ph = 64 + size + 34;
+  const px = (W - pw) / 2, py = H - ph - 40;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs>
+<radialGradient id="glow" cx="${cx}" cy="${cy}" r="${R + 60}" gradientUnits="userSpaceOnUse">
+<stop offset="${R / (R + 60)}" stop-color="#6fa8d6" stop-opacity=".45"/><stop offset="1" stop-color="#6fa8d6" stop-opacity="0"/></radialGradient>
+<radialGradient id="shade" cx="${cx - R * 0.35}" cy="${cy - R * 0.45}" r="${R * 1.5}" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>
+</defs>
 <rect width="${W}" height="${H}" fill="${C.bg}"/>
+<circle cx="${cx}" cy="${cy}" r="${R + 60}" fill="url(#glow)"/>
 <path d="${path({ type: 'Sphere' })}" fill="${C.ocean}"/>
-<path d="${land}" fill="${C.land}" stroke="${C.border}" stroke-width=".5"/>
-<path d="${hi}" fill="${C.hi}" stroke="${C.hiBorder}" stroke-width=".8"/>
-${marks}
-<text x="34" y="54" font-family="${font}" font-size="30" letter-spacing="3" fill="${C.title}">DAILY #${setDay} · YESTERDAY'S TEN</text>
+<path d="${path(geoGraticule10())}" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+<path d="${land}" fill="${C.land}" stroke="${C.border}" stroke-width=".7"/>
+<path d="${path({ type: 'Sphere' })}" fill="url(#shade)"/>
+<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="6" fill="${C.dot}" fill-opacity=".94" stroke="${C.hi}" stroke-width="3"/>
+<text x="${W / 2}" y="${py + 46}" text-anchor="middle" font-family="${font}" font-size="22" letter-spacing="4" fill="${C.brand}">WHERE IS</text>
+<text x="${W / 2}" y="${py + 46 + size + 8}" text-anchor="middle" font-family="${font}" font-size="${size}" letter-spacing="1" fill="#fff">${esc(q)}</text>
+<text x="34" y="54" font-family="${font}" font-size="30" letter-spacing="3" fill="${C.title}">DAILY #${day} · 1 OF 10</text>
 <text x="${W - 34}" y="54" text-anchor="end" font-family="${font}" font-size="22" letter-spacing="2" fill="${C.brand}">GLOBALRECALL.APP</text>
 </svg>`;
 }
@@ -88,7 +91,7 @@ function main() {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   for (let day = from; day < from + days; day++) {
-    const svg = mapSvg(day - 1, dailyNames(day - 1), shapes, 'Space Grotesk');
+    const svg = mapSvg(day, dailyNames(day)[0], shapes, 'Space Grotesk');
     const png = new Resvg(svg, { font: { fontFiles: [fontFile], loadSystemFonts: false, defaultFontFamily: 'Space Grotesk' } })
       .render().asPng();
     writeFileSync(join(OUT, `${day}.png`), png);
