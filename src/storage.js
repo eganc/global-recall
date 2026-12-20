@@ -33,6 +33,7 @@ export const STORAGE_KEYS = Object.freeze({
   myScores:         'gr_my_scores',
   nameAllSave:      'gr_nameall_save',
   dailyRun:         'gr_daily_run',
+  dailyPast:        'gr_daily_past',
   boards:           'gr_boards',
   lang:             'gr_lang',
 });
@@ -231,6 +232,25 @@ export function createStorage(store) {
     },
     clearDailyRun() {
       store.removeItem(STORAGE_KEYS.dailyRun);
+    },
+
+    // ── Dailies played, by number ───────────────────────────────────────
+    // Which Dailies this device has finished, today's and catch-up runs of
+    // past days alike, so the game can offer the newest one not played yet.
+    // gr_daily only remembers the last day. The first result for a day
+    // stands, like the boards. A new key, so no migration: absent is {}.
+    // Shape: { [dailyNumber]: { score, total } }
+    getDailyPast() {
+      const p = readJSON(store, STORAGE_KEYS.dailyPast, null);
+      return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
+    },
+    recordDailyPlayed(day, score, total) {
+      const p = this.getDailyPast();
+      if (!p[day]) {
+        p[day] = { score, total };
+        writeJSON(store, STORAGE_KEYS.dailyPast, p);
+      }
+      return p[day];
     },
 
     // ── Sprint best ─────────────────────────────────────────────────────
