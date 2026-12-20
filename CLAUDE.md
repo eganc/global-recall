@@ -77,7 +77,8 @@ say so with the concrete reason and ask before doing it.
   in group chats indefinitely, so never change how version 1 decodes; add a version.
 - **The Bluesky post names yesterday's ten.** The Worker cron (`worker/social.js`, text in
   `src/social.js`) posts at 13:00 UTC, the first hour no time zone is still on yesterday's
-  Daily. Moving it earlier spoils a live Daily. It needs `src/countries.js` to match `RAW`
+  Daily. Moving it earlier spoils a live Daily. Of today's ten it names only the first,
+  which the home page already shows everyone. It needs `src/countries.js` to match `RAW`
   (a test checks). Its map images are rendered at build time into `social/` (wrangler's
   build step), and the Worker 404s `/social/` because tomorrow's map shows today's ten.
 - **Sprint runs on the identify engine.** The `strict*` functions and `#strict-panel`

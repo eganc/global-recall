@@ -1,5 +1,5 @@
-// Renders the picture for the daily Bluesky post: a world map with yesterday's
-// ten in amber, numbered in question order. One PNG per post day, named for
+// Renders the picture for the daily Bluesky post's link card: a world map with
+// yesterday's ten in amber, numbered in question order. One PNG per post day, named for
 // the day it goes out with (social/222.png shows Daily #221's ten).
 //
 // wrangler.jsonc runs this as its build step, so every deploy (Workers Builds
@@ -22,7 +22,7 @@ import { dailyNames } from '../src/social.js';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'social');
 const DAYS = 60;
-export const W = 1200, H = 675;
+export const W = 1200, H = 628; // a Bluesky link card's 1.91:1, so nothing is cropped
 
 const C = { bg: '#140d08', ocean: '#6f9fc0', land: '#eedfbd', border: '#b89f78',
   hi: '#f59e0b', hiBorder: '#7a3f00', dot: '#1b1209', title: '#fff', brand: '#f2a93b' };
@@ -44,7 +44,7 @@ export function shapesByName() {
 
 export function mapSvg(setDay, names, shapes, font) {
   const { map, features } = shapes;
-  const proj = geoEqualEarth().fitExtent([[40, 90], [W - 40, H - 24]], { type: 'FeatureCollection', features });
+  const proj = geoEqualEarth().fitExtent([[40, 84], [W - 40, H - 18]], { type: 'FeatureCollection', features });
   const path = geoPath(proj);
   const sel = names.map(n => map.get(n)).filter(Boolean);
   const land = features.map(f => path(f)).join('');

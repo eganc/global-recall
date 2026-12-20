@@ -2,10 +2,12 @@
 //
 //   postDaily(env, now)  called by the cron in wrangler.jsonc (13:00 UTC).
 //                        Signs in with an app password, checks the account's
-//                        latest posts so a retry never doubles up, uploads the
-//                        day's map (social/<day>.png, rendered at build time
-//                        by scripts/render-social-maps.mjs) and posts. With no
-//                        map for the day it posts the link card instead. Does nothing until both
+//                        latest posts so a retry never doubles up, and posts
+//                        with a link card to the site. The card's picture is
+//                        the day's map (social/<day>.png, rendered at build
+//                        time by scripts/render-social-maps.mjs), so tapping
+//                        the map opens the game; with no map for the day it
+//                        uses icons/social-card.jpg. Does nothing until both
 //                        secrets are set, so previews and local dev never post.
 //   handleSocial(req)    GET /api/social: the text of the next post, as plain
 //                        text, so it can be read before it goes out. Posts
@@ -21,12 +23,11 @@
 //
 // The text itself lives in src/social.js.
 
-import { dailyPostFor, dailyPostText, dailyNames, nextPostTime, postedDayOf, linkFacets, mapAltText } from '../src/social.js';
+import { dailyPostFor, dailyPostText, dailyNames, nextPostTime, postedDayOf, postFacets } from '../src/social.js';
 
 const PDS = 'https://bsky.social/xrpc';
 const SITE = 'https://globalrecall.app/';
 const CARD = '/icons/social-card.jpg';
-const MAP_W = 1200, MAP_H = 675; // scripts/render-social-maps.mjs
 
 export function handleAtprotoDid(env) {
   const did = String(env.BSKY_DID || '').trim();
@@ -38,10 +39,10 @@ export async function handleSocial(request, env = {}, now = Date.now()) {
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
   const asked = Number(new URL(request.url).searchParams.get('day'));
   const at = nextPostTime(now);
-  const post = asked >= 2 ? { day: asked, text: dailyPostText(asked, dailyNames(asked - 1)) } : dailyPostFor(at);
+  const post = asked >= 2 ? { day: asked, text: dailyPostText(asked, dailyNames(asked)[0], dailyNames(asked - 1)) } : dailyPostFor(at);
   const when = asked >= 2 ? '' : `Goes out ${new Date(at).toISOString().replace('.000Z', 'Z')}\n`;
   const map = env.ASSETS && (await asset(env, `/social/${post.day}.png`))
-    ? `With the map of Daily #${post.day - 1}'s ten\n\n` : 'No map rendered for this day: posts with the link card\n\n';
+    ? `Card picture: the map of Daily #${post.day - 1}'s ten\n\n` : 'No map rendered for this day: the card uses the plain picture\n\n';
   return new Response(`${when}${map}${post.text}\n`, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
   });
@@ -64,7 +65,7 @@ async function xrpc(fetchImpl, method, name, { token, query, body, type } = {}) 
 
 export async function postDaily(env, now = Date.now(), fetchImpl = fetch) {
   if (!env.BSKY_DID || !env.BSKY_APP_PASSWORD) return { skipped: 'not configured' };
-  const { day, names, text } = dailyPostFor(now);
+  const { day, text } = dailyPostFor(now);
 
   const session = await xrpc(fetchImpl, 'POST', 'com.atproto.server.createSession', {
     body: { identifier: env.BSKY_DID, password: env.BSKY_APP_PASSWORD },
@@ -79,7 +80,7 @@ export async function postDaily(env, now = Date.now(), fetchImpl = fetch) {
     return { skipped: 'already posted', day };
   }
 
-  const embed = (await mapEmbed(env, fetchImpl, token, day, names)) || (await cardEmbed(env, fetchImpl, token));
+  const embed = await cardEmbed(env, fetchImpl, token, day);
   const created = await xrpc(fetchImpl, 'POST', 'com.atproto.repo.createRecord', {
     token,
     body: {
@@ -88,7 +89,7 @@ export async function postDaily(env, now = Date.now(), fetchImpl = fetch) {
       record: {
         $type: 'app.bsky.feed.post',
         text,
-        facets: linkFacets(text),
+        facets: postFacets(text),
         langs: ['en'],
         createdAt: new Date(now).toISOString(),
         embed,
@@ -112,39 +113,23 @@ async function upload(fetchImpl, token, bytes, type) {
   return (await xrpc(fetchImpl, 'POST', 'com.atproto.repo.uploadBlob', { token, body: bytes, type })).blob;
 }
 
-// The day's map of yesterday's ten, or null if this deploy didn't render one.
-async function mapEmbed(env, fetchImpl, token, day, names) {
-  const png = await asset(env, `/social/${day}.png`);
-  if (!png) return null;
-  try {
-    return {
-      $type: 'app.bsky.embed.images',
-      images: [{
-        image: await upload(fetchImpl, token, png, 'image/png'),
-        alt: mapAltText(day - 1, names),
-        aspectRatio: { width: MAP_W, height: MAP_H },
-      }],
-    };
-  } catch (e) {
-    console.error('social: map upload failed', e);
-    return null;
-  }
-}
-
-// The fallback: a link card. Bluesky doesn't build cards itself, the poster
-// uploads the picture; if even that fails, the card goes without one.
-async function cardEmbed(env, fetchImpl, token) {
+// A link card to the site. Bluesky doesn't build cards itself: the poster
+// uploads the picture. The day's map if this deploy rendered one, else the
+// plain card; if even that upload fails, the card goes without a picture.
+async function cardEmbed(env, fetchImpl, token, day) {
   const external = {
     uri: SITE,
-    title: 'Global Recall · Where is everything?',
-    description: 'Ten countries a day. Drop a pin on each and see how close you got. Free, no sign-up.',
+    title: `Global Recall · Daily #${day}`,
+    description: 'Ten countries a day, the same ten for everyone. Drop a pin on each. Free, no sign-up.',
   };
-  const jpg = await asset(env, CARD);
-  if (jpg) {
+  for (const [path, type] of [[`/social/${day}.png`, 'image/png'], [CARD, 'image/jpeg']]) {
+    const bytes = await asset(env, path);
+    if (!bytes) continue;
     try {
-      external.thumb = await upload(fetchImpl, token, jpg, 'image/jpeg');
+      external.thumb = await upload(fetchImpl, token, bytes, type);
+      break;
     } catch (e) {
-      console.error('social: card upload failed', e);
+      console.error('social: card picture upload failed', path, e);
     }
   }
   return { $type: 'app.bsky.embed.external', external };

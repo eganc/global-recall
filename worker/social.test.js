@@ -38,7 +38,7 @@ describe('daily Bluesky post', () => {
     expect(calls).toEqual([]);
   });
 
-  it('signs in, uploads the day\'s map and posts it with a clickable link', async () => {
+  it('signs in and posts a link card whose picture is the day\'s map', async () => {
     const { calls, fetchImpl } = fakeBsky();
     expect(await postDaily(ENV, NOW, fetchImpl)).toEqual({ posted: 'at://did:plc:test/app.bsky.feed.post/1', day: 222 });
     expect(calls.map(c => c.name)).toEqual([
@@ -47,14 +47,15 @@ describe('daily Bluesky post', () => {
     ]);
     expect(calls[2].init.headers['Content-Type']).toBe('image/png');
     const { record } = JSON.parse(calls[3].init.body);
-    expect(record.text.startsWith('📍 Daily #222 is up.')).toBe(true);
-    expect(record.embed.$type).toBe('app.bsky.embed.images');
-    expect(record.embed.images[0].alt).toMatch(/^World map of Daily #221's ten countries, numbered in order: 1 Czech Republic, 2 Laos/);
-    expect(record.embed.images[0].aspectRatio).toEqual({ width: 1200, height: 675 });
-    expect(record.facets[0].features[0].uri).toBe('https://globalrecall.app/');
+    expect(record.text.startsWith('📍 Daily #222 starts with Trinidad and Tobago.')).toBe(true);
+    expect(record.embed.$type).toBe('app.bsky.embed.external');
+    expect(record.embed.external.uri).toBe('https://globalrecall.app/');
+    expect(record.embed.external.title).toBe('Global Recall · Daily #222');
+    expect(record.embed.external.thumb.mimeType).toBe('image/jpeg'); // the fake API's blob
+    expect(record.facets.map(f => f.features[0].tag)).toEqual(['geography', 'dailygame']);
   });
 
-  it('falls back to the link card when the deploy has no map for the day', async () => {
+  it('uses the plain card picture when the deploy has no map for the day', async () => {
     const { calls, fetchImpl } = fakeBsky();
     expect((await postDaily({ ...ENV, ASSETS: assets([]) }, NOW, fetchImpl)).posted).toBeTruthy();
     expect(calls.map(c => c.name)).toEqual([
@@ -62,10 +63,9 @@ describe('daily Bluesky post', () => {
       'com.atproto.repo.uploadBlob', 'com.atproto.repo.createRecord',
     ]);
     expect(JSON.parse(calls[0].init.body)).toEqual({ identifier: 'did:plc:test', password: 'xxxx-xxxx-xxxx-xxxx' });
+    expect(calls[2].init.headers['Content-Type']).toBe('image/jpeg');
     const { record } = JSON.parse(calls[3].init.body);
-    expect(record.text.startsWith('📍 Daily #222 is up.')).toBe(true);
     expect(record.embed.external.uri).toBe('https://globalrecall.app/');
-    expect(record.embed.external.thumb.mimeType).toBe('image/jpeg');
     expect(calls[3].init.headers.Authorization).toBe('Bearer jwt');
   });
 
@@ -94,13 +94,13 @@ describe('daily Bluesky post', () => {
 describe('/api/social preview', () => {
   it('shows the next post and when it goes out', async () => {
     const text = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 9))).text();
-    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nWith the map of Daily #221's ten\n\n📍 Daily #222 is up.")).toBe(true);
+    expect(text.startsWith("Goes out 2026-12-19T13:00:00Z\nCard picture: the map of Daily #221's ten\n\n📍 Daily #222 starts with")).toBe(true);
     const later = await (await handleSocial(new Request('https://x/api/social'), { ASSETS }, Date.UTC(2026, 11, 19, 14))).text();
     expect(later).toContain('No map rendered for this day');
-    expect(later).toContain('Daily #223 is up.');
+    expect(later).toContain('Daily #223 starts with');
   });
   it('shows any day on request', async () => {
-    expect(await (await handleSocial(new Request('https://x/api/social?day=230'))).text()).toMatch(/📍 Daily #230 is up\./);
+    expect(await (await handleSocial(new Request('https://x/api/social?day=230'))).text()).toMatch(/📍 Daily #230 starts with /);
   });
 });
 
