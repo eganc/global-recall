@@ -2533,15 +2533,15 @@ const STRINGS = {
     'pin.next': 'NEXT ▸',
     'pin.shareTitle': 'Global Recall · Pin Drop',
     'curio.offer': '✦ ONE MORE: TODAY’S CURIO',
-    'curio.offerSub': 'A bonus pin on a real place, not a country. Your score stays as it is.',
+    'curio.offerSub': 'A bonus pin on a real place, not a country. Just for fun: no points.',
     'curio.progress': 'DAILY #{n} · BONUS PIN',
     'curio.where': 'BONUS PIN · NOT A COUNTRY, A PLACE',
-    'curio.rule': '✦ UP TO 100 FOR CLOSENESS · 1 POINT PER 20 KM',
-    'curio.from': '{km} FROM {place}',
+    'curio.rule': '✦ JUST FOR FUN · NO POINTS',
+    'curio.from': 'FROM {place}',
     'curio.back': 'BACK TO RESULTS ▸',
     'curio.kicker': '✦ TODAY’S CURIO · {country}',
     'curio.wiki': 'MORE ON WIKIPEDIA ↗',
-    'curio.done': '✦ CURIO · +{n} · {place}',
+    'curio.done': '✦ CURIO · {km} FROM {place}',
     'toast.resultCopied': 'RESULT COPIED!',
     'toast.copyFailed': 'COPY FAILED',
     'toast.linkCopied': 'LINK COPIED!',
@@ -2967,15 +2967,15 @@ const STRINGS = {
     'pin.next': 'SUIVANT ▸',
     'pin.shareTitle': 'Global Recall · Épingles',
     'curio.offer': '✦ ENCORE UNE : LA CURIOSITÉ DU JOUR',
-    'curio.offerSub': 'Une épingle bonus sur un vrai lieu, pas un pays. Ton score ne change pas.',
+    'curio.offerSub': 'Une épingle bonus sur un vrai lieu, pas un pays. Juste pour le plaisir : pas de points.',
     'curio.progress': 'DÉFI #{n} · ÉPINGLE BONUS',
     'curio.where': 'ÉPINGLE BONUS · PAS UN PAYS, UN LIEU',
-    'curio.rule': '✦ JUSQU’À 100 SELON LA DISTANCE · 1 POINT PAR 20 KM',
-    'curio.from': '{place} : À {km}',
+    'curio.rule': '✦ JUSTE POUR LE PLAISIR · PAS DE POINTS',
+    'curio.from': 'D’ÉCART · {place}',
     'curio.back': 'RETOUR AUX RÉSULTATS ▸',
     'curio.kicker': '✦ LA CURIOSITÉ DU JOUR · {country}',
     'curio.wiki': 'EN SAVOIR PLUS SUR WIKIPÉDIA ↗',
-    'curio.done': '✦ CURIOSITÉ · +{n} · {place}',
+    'curio.done': '✦ CURIOSITÉ · {place} : À {km}',
     'toast.resultCopied': 'RÉSULTAT COPIÉ!',
     'toast.copyFailed': 'ÉCHEC DE LA COPIE',
     'toast.linkCopied': 'LIEN COPIÉ!',
@@ -8235,8 +8235,6 @@ function kmCaption(km) {
 // ── end mirror ─────────────────────────────────────────────────
 
 // ── Mirror of src/curio.js (tests live there; src/curio.test.js checks this copy) ──
-const CURIO_KM_PER_PT = 20;
-
 const CURIOS = {
   222: { country: 'Trinidad and Tobago', lat: 10.2316, lng: -61.6286, wiki: 'Pitch_Lake',
     name: { en: 'Pitch Lake', fr: 'Pitch Lake' },
@@ -8364,11 +8362,6 @@ function curioFor(day) {
   return Object.prototype.hasOwnProperty.call(CURIOS, day) ? { day: Number(day), ...CURIOS[day] } : null;
 }
 
-// Up to 100, losing 1 point per 20 km: the Pin Drop rate, with no country half.
-function curioScore(km) {
-  if (!isFinite(km) || km < 0) return 0;
-  return Math.max(0, 100 - Math.round(km / CURIO_KM_PER_PT));
-}
 
 function curioWikiUrl(c, lang) {
   if (lang === 'fr') {
@@ -8389,7 +8382,7 @@ function curioWikiUrl(c, lang) {
 // stays off the 1,000, the boards and the streak, and nothing is stored: a
 // reload offers it again, which is harmless for a bonus.
 let curioOfferDay = 0;
-let curioResult = null;   // { day, score, name } after the bonus pin, for the end screen
+let curioResult = null;   // { day, km } after the bonus pin, for the end screen
 
 const isCurioRound = () => !!(pinTarget && pinTarget.curio);
 const curioName = c => c.name[LANG] || c.name.en;
@@ -8407,7 +8400,7 @@ function curioOffer(day) {
   if (curioResult && curioResult.day === day) {
     const done = document.createElement('div');
     done.className = 'curio-done';
-    done.textContent = T('curio.done', { n: curioResult.score, place: curioName(c).toUpperCase() });
+    done.textContent = T('curio.done', { km: fmtKm(curioResult.km), place: curioName(c).toUpperCase() });
     box.appendChild(done);
     return;
   }
@@ -8467,21 +8460,21 @@ function curioReveal() {
   pinRevealed = true;
   const c = pinTarget.curio;
   const km = haversineKm(pinGuess.lat, pinGuess.lng, c.lat, c.lng);
-  const score = curioScore(km);
-  curioResult = { day: c.day, score };
+  curioResult = { day: c.day, km };
   const name = curioName(c);
   pinShowCapital({ name, lat: c.lat, lng: c.lng });
   pinCapMarker.getElement().querySelector('.lbl').textContent = `✦ ${name}`;
   pinSetLine(pinArc(pinGuess, c));
   const res = document.getElementById('pin-result');
-  res.className = score >= 50 ? 'found' : score > 0 ? 'near' : 'missed';
+  // No points: the distance is the result, coloured like a Pin Drop reveal.
+  res.className = km <= 1000 ? 'found' : km <= 2000 ? 'near' : 'missed';
   res.textContent = '';
   const pts = document.createElement('span');
   pts.className = 'pts';
-  pts.textContent = `+${score}`;
+  pts.textContent = fmtKm(km);
   const sub = document.createElement('span');
   sub.className = 'pin-sub';
-  sub.textContent = T('curio.from', { km: fmtKm(km), place: name.toUpperCase() }) + T('pin.perKm');
+  sub.textContent = T('curio.from', { place: name.toUpperCase() });
   res.append(pts, sub);
   pinSetButton(T('curio.back'), false);
   curioShowStory(c);

@@ -13,7 +13,7 @@ const countries = COUNTRY_NAMES.map(canonical => ({ canonical, aliases: [] }));
 describe('play.html mirror', () => {
   it('is a verbatim copy of src/curio.js without the exports', () => {
     const src = readFileSync(join(__dirname, 'curio.js'), 'utf8');
-    const body = src.slice(src.indexOf('export const CURIO_KM_PER_PT')).replace(/^export /gm, '').trim();
+    const body = src.slice(src.indexOf('export const CURIOS')).replace(/^export /gm, '').trim();
     const m = HTML.match(/\/\/ ── Mirror of src\/curio\.js[^\n]*\n([\s\S]*?)\n\/\/ ── end curio mirror/);
     expect(m).toBeTruthy();
     expect(m[1].trim()).toBe(body);
@@ -47,20 +47,6 @@ describe('curioFor', () => {
   it('is null for a day without one', () => {
     expect(K.curioFor(1)).toBe(null);
     expect(K.curioFor('toString')).toBe(null);
-  });
-});
-
-describe('curioScore', () => {
-  it('loses a point per 20 km from 100', () => {
-    expect(K.curioScore(0)).toBe(100);
-    expect(K.curioScore(9)).toBe(100);
-    expect(K.curioScore(769)).toBe(62);
-    expect(K.curioScore(2000)).toBe(0);
-    expect(K.curioScore(9000)).toBe(0);
-  });
-  it('treats junk as zero', () => {
-    expect(K.curioScore(NaN)).toBe(0);
-    expect(K.curioScore(-5)).toBe(0);
   });
 });
 
