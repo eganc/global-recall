@@ -3,18 +3,17 @@
 //
 // After the Daily, one optional bonus pin: a real place that isn't a country
 // (Timbuktu, Pitch Lake, the Diomede Islands), always inside one of that
-// day's ten, with two lines of story on the reveal. It scores up to 100 by
-// distance alone and stays off the 1,000, the boards and the streak.
+// day's ten, with two lines of story on the reveal. It's just for fun: the
+// reveal shows how far off you were, and nothing touches the 1,000, the
+// boards or the streak.
 //
 // Each card is written from its Wikipedia article (`wiki`, English title),
 // in our own words: Wikipedia's text is CC BY-SA, so we paraphrase and link
 // rather than quote. `wikiFr` is the French title where it differs; the
 // French link goes through Wikipedia's search so a near miss still lands.
-// Coordinates are to a few km, which is below the 20 km a point.
+// Coordinates are to a few km.
 // Keyed by Daily number. `country` is the canonical name, and the test
 // checks it is one of that Daily's ten.
-
-export const CURIO_KM_PER_PT = 20;
 
 export const CURIOS = {
   222: { country: 'Trinidad and Tobago', lat: 10.2316, lng: -61.6286, wiki: 'Pitch_Lake',
@@ -143,11 +142,6 @@ export function curioFor(day) {
   return Object.prototype.hasOwnProperty.call(CURIOS, day) ? { day: Number(day), ...CURIOS[day] } : null;
 }
 
-// Up to 100, losing 1 point per 20 km: the Pin Drop rate, with no country half.
-export function curioScore(km) {
-  if (!isFinite(km) || km < 0) return 0;
-  return Math.max(0, 100 - Math.round(km / CURIO_KM_PER_PT));
-}
 
 export function curioWikiUrl(c, lang) {
   if (lang === 'fr') {
