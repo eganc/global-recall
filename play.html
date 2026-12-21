@@ -2459,12 +2459,12 @@ const STRINGS = {
     'menu.howto': '? HOW TO PLAY',
     'menu.boards': '👥 FRIEND BOARDS · INVITE',
     'howto.kicker': 'HOW IT WORKS · WATCH ONE',
-    'howto.t1': 'EVERY QUESTION NAMES A COUNTRY.\nFIND IT ON THE GLOBE.',
+    'howto.t1': 'EVERY QUESTION NAMES A CITY\nAND ITS COUNTRY. FIND IT.',
     'howto.s1': 'THIS ONE IS {name}. 10 A DAY, THE SAME FOR EVERYONE.',
     'howto.demo': 'PRACTICE PIN · DEMO',
     'howto.t2': 'TAP TO DROP A PIN.\nHOLD TO LOCK IT IN.',
-    'howto.s2': 'AIM FOR THE CAPITAL IF YOU KNOW IT.',
-    'howto.t3': '50 FOR THE RIGHT COUNTRY.\nUP TO 50 MORE NEAR ITS CAPITAL.',
+    'howto.s2': 'AIM FOR THE CITY IF YOU KNOW IT.',
+    'howto.t3': '50 FOR THE RIGHT COUNTRY.\nUP TO 50 MORE NEAR THE CITY.',
     'howto.s3': 'THIS PIN: {km} FROM {cap} · LOSE 1 POINT PER 20 KM',
     'howto.chipCountry': 'RIGHT COUNTRY',
     'howto.chipCap': 'CLOSE TO {cap}',
@@ -2472,7 +2472,7 @@ const STRINGS = {
     'howto.endKicker': 'THAT’S THE WHOLE GAME',
     'howto.endTitle': '10 COUNTRIES A DAY.\nTHE SAME 10 FOR EVERYONE.',
     'howto.rowFound': 'FOUND THE COUNTRY',
-    'howto.rowCap': 'ON THE CAPITAL, LESS THE FARTHER OFF',
+    'howto.rowCap': 'ON THE CITY, LESS THE FARTHER OFF',
     'howto.rowNear': 'MISSED, BUT CLOSE',
     'howto.perfect': '1,000 IS A PERFECT DAY. SEE HOW YOUR FRIENDS DID AFTER.',
     'howto.goDaily': 'YOUR TURN · DAILY #{n} ▸',
@@ -2518,7 +2518,9 @@ const STRINGS = {
     'pin.lock': '📍 LOCK IN',
     'pin.where': 'WHERE IS',
     'pin.q': '{name}?',
+    'pin.qCap': '{cap}, {name}?',
     'pin.rule': '🎯 50 FOR FINDING {name} · UP TO 50 MORE NEAR ITS CAPITAL',
+    'pin.ruleCap': '🎯 50 FOR LANDING IN {name} · UP TO 50 MORE THE CLOSER YOU ARE TO {cap}',
     'pin.dailyTag': 'DAILY #{n} · ',
     'pin.nearMiss': ' · NEAR MISS',
     'pin.missed': ' · MISSED',
@@ -2575,7 +2577,7 @@ const STRINGS = {
     'practice.easyStat': '10 ROUNDS · MULTIPLE CHOICE',
     'practice.asMany': 'AS MANY AS YOU LIKE',
     'practice.pin': 'PIN DROP',
-    'practice.pinStat': '10 RANDOM PINS · AIM FOR THE CAPITAL',
+    'practice.pinStat': '10 RANDOM PINS · AIM FOR THE CITY',
     'practice.pinBest': 'BEST: {b} · 10 RANDOM PINS',
     'practice.speed': 'SPEED RUN',
     'practice.sprint': 'SPRINT · 1 MIN',
@@ -2641,7 +2643,7 @@ const STRINGS = {
     'rem.ics': 'OUTLOOK / OTHER (.ICS)',
     'rem.stop': 'To stop it, delete the event in your calendar.',
 
-    'review.capital': ' · CAPITAL: {cap}',
+    'review.capital': ' · ★ {cap}',
     'review.done': '✓ DONE',
     'review.next': 'NEXT ▸',
 
@@ -2891,12 +2893,12 @@ const STRINGS = {
     'menu.howto': '? COMMENT JOUER',
     'menu.boards': '👥 CLASSEMENTS · INVITER',
     'howto.kicker': 'COMMENT ÇA MARCHE · REGARDE',
-    'howto.t1': 'CHAQUE QUESTION NOMME UN PAYS.\nTROUVE-LE SUR LE GLOBE.',
+    'howto.t1': 'CHAQUE QUESTION NOMME UNE VILLE\nET SON PAYS. TROUVE-LA.',
     'howto.s1': 'ICI : {name}. 10 PAR JOUR, LES MÊMES POUR TOUT LE MONDE.',
     'howto.demo': 'ÉPINGLE D’ESSAI · DÉMO',
     'howto.t2': 'TOUCHE POUR PLACER UNE ÉPINGLE.\nMAINTIENS POUR CONFIRMER.',
-    'howto.s2': 'VISE LA CAPITALE SI TU LA CONNAIS.',
-    'howto.t3': '50 POUR LE BON PAYS.\nJUSQU’À 50 DE PLUS PRÈS DE SA CAPITALE.',
+    'howto.s2': 'VISE LA VILLE SI TU LA CONNAIS.',
+    'howto.t3': '50 POUR LE BON PAYS.\nJUSQU’À 50 DE PLUS PRÈS DE LA VILLE.',
     'howto.s3': 'CETTE ÉPINGLE : À {km} DE {cap} · 1 POINT DE MOINS PAR 20 KM',
     'howto.chipCountry': 'BON PAYS',
     'howto.chipCap': 'PRÈS DE {cap}',
@@ -2904,7 +2906,7 @@ const STRINGS = {
     'howto.endKicker': 'C’EST TOUT LE JEU',
     'howto.endTitle': '10 PAYS PAR JOUR.\nLES MÊMES 10 POUR TOUT LE MONDE.',
     'howto.rowFound': 'BON PAYS TROUVÉ',
-    'howto.rowCap': 'SUR LA CAPITALE, MOINS SI TU T’EN ÉLOIGNES',
+    'howto.rowCap': 'SUR LA VILLE, MOINS SI TU T’EN ÉLOIGNES',
     'howto.rowNear': 'RATÉ, MAIS PAS LOIN',
     'howto.perfect': '1 000, C’EST UNE JOURNÉE PARFAITE. COMPARE AVEC TES AMIS APRÈS.',
     'howto.goDaily': 'À TOI · DÉFI #{n} ▸',
@@ -2950,7 +2952,9 @@ const STRINGS = {
     'pin.lock': '📍 CONFIRMER',
     'pin.where': 'TROUVE',
     'pin.q': '{name}',
+    'pin.qCap': '{cap}, {name}',
     'pin.rule': '🎯 50 POUR LE BON PAYS · JUSQU\'À 50 DE PLUS PRÈS DE SA CAPITALE',
+    'pin.ruleCap': '🎯 50 POUR LE BON PAYS · JUSQU\'À 50 DE PLUS EN VISANT {cap}',
     'pin.dailyTag': 'DÉFI #{n} · ',
     'pin.nearMiss': ' · PRESQUE',
     'pin.missed': ' · RATÉ',
@@ -3007,7 +3011,7 @@ const STRINGS = {
     'practice.easyStat': '10 MANCHES · CHOIX MULTIPLES',
     'practice.asMany': 'AUTANT QUE TU VEUX',
     'practice.pin': 'ÉPINGLES',
-    'practice.pinStat': '10 ÉPINGLES AU HASARD · VISE LA CAPITALE',
+    'practice.pinStat': '10 ÉPINGLES AU HASARD · VISE LA VILLE',
     'practice.pinBest': 'RECORD : {b} · 10 ÉPINGLES AU HASARD',
     'practice.speed': 'CONTRE LA MONTRE',
     'practice.sprint': 'SPRINT · 1 MIN',
@@ -3073,7 +3077,7 @@ const STRINGS = {
     'rem.ics': 'OUTLOOK / AUTRE (.ICS)',
     'rem.stop': 'Pour l’arrêter, supprime l’événement dans ton agenda.',
 
-    'review.capital': ' · CAPITALE : {cap}',
+    'review.capital': ' · ★ {cap}',
     'review.done': '✓ TERMINÉ',
     'review.next': 'SUIVANT ▸',
 
@@ -7058,8 +7062,8 @@ async function howtoPlay() {
   const capName = m.cap.name.toUpperCase();
 
   // 1 · The question. Frame France below the caption.
-  const rule = () => ({ cls: 'rule', parts: [T('pin.rule', { name: cn(fr) })] });
-  howtoCard(T('pin.q', { name: cn(fr) }), rule(), T('pin.place'), false);
+  const rule = () => ({ cls: 'rule', parts: [pinRuleText(fr)] });
+  howtoCard(pinQuestion(fr), rule(), T('pin.place'), false);
   howtoCaption(1, T('howto.t1'), T('howto.s1', { name: cn(fr).toUpperCase() }), howto.card ? 'card' : null);
   // Frame France below where the top caption will sit (about 110px tall).
   const g = howtoGlobeRect();
@@ -7100,7 +7104,7 @@ async function howtoPlay() {
   howto.marks.push(new maplibregl.Marker({ element: pinEl, anchor: 'bottom' }).setLngLat([HOWTO_PIN.lng, HOWTO_PIN.lat]).addTo(mapLibreMap));
   f.classList.remove('press');
   f.style.opacity = '0';
-  howtoCard(T('pin.q', { name: cn(fr) }), rule(), T('pin.lock'), true);
+  howtoCard(pinQuestion(fr), rule(), T('pin.lock'), true);
   await howtoWait(350);
 
   // 3 · The reveal: France lights up, the capital and the line to it, and
@@ -7117,7 +7121,7 @@ async function howtoPlay() {
   const subl = document.createElement('span');
   subl.className = 'pin-sub';
   subl.textContent = T('pin.from', { km: fmtKm(m.capKm), cap: capName }) + T('pin.perKm');
-  howtoCard(T('pin.q', { name: cn(fr) }),
+  howtoCard(pinQuestion(fr),
     { cls: m.result, parts: [pts, ` = ${PIN_COUNTRY_PTS} ${cn(fr).toUpperCase()} + ${m.score - PIN_COUNTRY_PTS} ${capName}`, subl] },
     T('pin.next'), false);
   await howtoWait(700);
@@ -7622,6 +7626,21 @@ function pinShowCapital(cap) {
   pinCapMarker.setLngLat([cap.lng, cap.lat]).addTo(mapLibreMap);
 }
 
+// The question names the capital with the country ("OTTAWA, CANADA?"), so
+// the bullseye is stated rather than left to the rule line. The scoring is
+// unchanged: 50 for the country, up to 50 for closeness to that capital.
+// It says "city", never "capital": the city is the bullseye, and for the
+// few disputed ones (Jerusalem, Sucre, Pretoria) the game takes no stand on
+// which is the capital. A city-state is named once: "SINGAPORE?".
+function pinQuestion(c) {
+  const cap = capOf(c), name = cn(c);
+  return cap && norm(cap) !== norm(name) ? T('pin.qCap', { cap, name }) : T('pin.q', { name });
+}
+function pinRuleText(c) {
+  const cap = capOf(c);
+  return cap && norm(cap) !== norm(cn(c)) ? T('pin.ruleCap', { name: cn(c), cap: cap.toUpperCase() }) : T('pin.rule', { name: cn(c) });
+}
+
 // The question's text, on its own so a language switch can redraw it.
 function pinRenderQuestion() {
   if (isCurioRound()) { curioRenderQuestion(); return; }
@@ -7636,12 +7655,12 @@ function pinRenderQuestion() {
   const q = document.createElement('span');
   q.className = 'pin-q';
   q.textContent = T('pin.where');
-  prompt.append(q, T('pin.q', { name: cn(pinTarget) }));
+  prompt.append(q, pinQuestion(pinTarget));
   // Before the tap, the result line states the rule, so aiming for the
   // capital is part of the question and not a surprise after it.
   const res = document.getElementById('pin-result');
   res.className = 'rule';
-  res.textContent = T('pin.rule', { name: cn(pinTarget) });
+  res.textContent = pinRuleText(pinTarget);
   if (!pinGuess) pinSetButton(T('pin.place'), true);
   else pinSetButton(T('pin.lock'), false);
 }
