@@ -333,7 +333,9 @@ export const STRINGS = {
     'load.fetch': 'FETCHING COUNTRY DATA...',
     'load.render': 'RENDERING GLOBE...',
     'load.ready': 'READY.',
-    'load.failed': 'LOAD FAILED — CHECK CONSOLE',
+    'load.retry': 'SLOW CONNECTION. TRYING AGAIN...',
+    'load.failed': 'THE GAME DIDN’T LOAD.',
+    'load.again': 'TRY AGAIN',
 
     'hdr.menu': 'Menu',
     'hdr.home': 'Home',
@@ -767,7 +769,9 @@ export const STRINGS = {
     'load.fetch': 'TÉLÉCHARGEMENT DES PAYS...',
     'load.render': 'AFFICHAGE DU GLOBE...',
     'load.ready': 'PRÊT.',
-    'load.failed': 'ÉCHEC DU CHARGEMENT — VOIR LA CONSOLE',
+    'load.retry': 'CONNEXION LENTE. NOUVEL ESSAI...',
+    'load.failed': 'LE JEU N’A PAS PU CHARGER.',
+    'load.again': 'RÉESSAYER',
 
     'hdr.menu': 'Menu',
     'hdr.home': 'Accueil',

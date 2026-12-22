@@ -40,6 +40,8 @@ export function cacheControlFor(pathname) {
   if (['/', '/index.html', '/play', '/play.html', '/about', '/about.html', '/sw.js'].includes(pathname)) return NO_STORE;
   if (pathname === '/manifest.json') return 'no-cache';
   if (pathname.startsWith('/icons/')) return 'public, max-age=86400';
+  // Versioned file names (scripts/vendor.mjs), so a copy never goes stale.
+  if (pathname.startsWith('/vendor/')) return 'public, max-age=31536000, immutable';
   return null;
 }
 
