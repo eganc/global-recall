@@ -85,6 +85,7 @@ describe('cache headers', () => {
     expect(cacheControlFor('/manifest.json')).toBe('no-cache');
     expect(cacheControlFor('/icons/icon-192.png')).toBe('public, max-age=86400');
     expect(cacheControlFor('/privacy.html')).toBeNull();
+    expect(cacheControlFor('/vendor/maplibre-gl-5.6.0.js')).toMatch(/immutable/);
   });
 });
 

@@ -33,6 +33,13 @@ describe('featureCentroid', () => {
     expect(featureCentroid({ geometry: { type: 'Polygon', coordinates: [[]] } })).toBeNull();
   });
 
+  it('keeps Fiji in the Pacific, though it sits on both sides of the dateline', () => {
+    const c = featureCentroid(findByAdmin('Fiji'));
+    expect(c.lng).toBeGreaterThan(177);
+    expect(c.lng).toBeLessThan(180);
+    expect(c.lat).toBeCloseTo(-17.6, 0);
+  });
+
   it('picks the largest ring for a MultiPolygon', () => {
     const indonesia = findByAdmin('Indonesia');
     const c = featureCentroid(indonesia);

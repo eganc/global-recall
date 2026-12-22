@@ -91,7 +91,7 @@ export function pointInFeature(feat, lng, lat) {
 }
 
 // Distance from the point to the feature's nearest edge, plus where that
-// nearest point is (for drawing the miss line). Zero when inside.
+// nearest point is. Zero when inside.
 //
 // The nearest segment is found in a flat projection centred on the tap
 // (longitude scaled by cos(lat)), which is accurate where it matters: up

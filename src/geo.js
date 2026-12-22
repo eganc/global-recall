@@ -34,7 +34,9 @@ export function featureCluster(feat) {
     clng /= r.length; clat /= r.length;
     let dlng = Math.abs(clng - mlng); if (dlng > 180) dlng = 360 - dlng;
     if (Math.hypot(dlng, clat - mlat) <= CLUSTER_DEG) {
-      for (const [x, y] of r) { lngs.push(x); lats.push(y); }
+      // Unwrapped to the main body's side of the antimeridian: Fiji sits on
+      // both, and averaging 178 with -180 put its centre in Africa.
+      for (const [x, y] of r) { lngs.push(x - 360 * Math.round((x - mlng) / 360)); lats.push(y); }
     }
   }
   if (!lats.length) for (const [x, y] of main) { lngs.push(x); lats.push(y); }
@@ -42,7 +44,8 @@ export function featureCluster(feat) {
   let slng = 0, slat = 0;
   for (let i = 0; i < lats.length; i++) { slng += lngs[i]; slat += lats[i]; }
   const span = Math.max(Math.max(...lats) - Math.min(...lats), lngSpan(lngs));
-  return { lat: slat / lats.length, lng: slng / lngs.length, span };
+  const lng = slng / lngs.length;
+  return { lat: slat / lats.length, lng: lng - 360 * Math.round(lng / 360), span };
 }
 
 // Centroid of the feature's main cluster (see featureCluster).

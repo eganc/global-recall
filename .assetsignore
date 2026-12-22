@@ -10,5 +10,7 @@
 !/sitemap.xml
 !/water/
 !/icons/
+# Built by scripts/vendor.mjs: MapLibre and the country shapes.
+!/vendor/
 # Rendered at build time; the Worker keeps it private (worker/index.js).
 !/social/

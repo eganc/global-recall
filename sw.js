@@ -1,4 +1,4 @@
-const CACHE = 'global-recall-v110';
+const CACHE = 'global-recall-v111';
 
 // CACHE CHECKLIST: when adding new JS module files, add their paths here AND
 // bump the CACHE version string above. Silent stale-cache failures on deploy
@@ -8,15 +8,11 @@ const PRECACHE = [
   '/',            // the game, as globalrecall.app
   '/play',        // the game, as the manifest's start_url and share links request it
   '/play.html',   // the game, by filename
-  '/index.html',  // the game: native shells copy play.html here (cap:copy), the Worker rewrites it on the web
   '/manifest.json',
   '/icons/icon-192.png',
   '/icons/favicon-32.png',
   '/icons/apple-touch-icon.png',
-  'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js',
-  'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css',
   'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&display=swap',
-  'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
   // The major rivers and lakes (~50 KB), so they're there offline. The
   // 10-degree detail squares are cached as they're viewed, not up front.
   '/water/world.json',
@@ -24,13 +20,23 @@ const PRECACHE = [
   '/water/fine/index.json',
 ];
 
+// The game can't start without these. If any fails to download, the install
+// fails, the version already on the device keeps working, and the browser tries
+// again on the next visit.
+const CORE = [
+  '/index.html',  // the game: native shells copy play.html here (cap:copy), the Worker rewrites it on the web
+  '/vendor/maplibre-gl-5.6.0.js',
+  '/vendor/maplibre-gl-5.6.0.css',
+  '/vendor/countries-50m-5.1.2.json',
+];
+
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(cache =>
+    caches.open(CACHE).then(cache => cache.addAll(CORE).then(() =>
       Promise.allSettled(PRECACHE.map(url =>
         cache.add(url).catch(() => console.warn('[SW] Failed to cache:', url))
       ))
-    ).then(() => self.skipWaiting())
+    )).then(() => self.skipWaiting())
   );
 });
 
@@ -64,11 +70,12 @@ self.addEventListener('fetch', e => {
         const clone = res.clone();
         caches.open(CACHE).then(cache => cache.put(e.request, clone));
         return res;
-      }).catch(() =>
-        // Offline navigation falls back to the game.
-        // Native shells have it at /index.html, the web at /play.html.
-        caches.match('/play.html').then(r => r || caches.match('/index.html'))
-      );
+      }).catch(err => {
+        // Offline navigation falls back to the game. Anything else has to fail
+        // as itself: a script answered with a web page can't be retried.
+        if (e.request.mode !== 'navigate') throw err;
+        return caches.match('/index.html');
+      });
     })
   );
 });
