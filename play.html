@@ -2526,7 +2526,7 @@ const STRINGS = {
     'pin.missed': ' · MISSED',
     'pin.from': '{km} FROM {cap}',
     'pin.perKm': ' · 1 POINT PER 20 KM',
-    'pin.off': '{km} OFF',
+    'pin.off': '{km} FROM THE BORDER',
     'pin.thats': "THAT'S {place}",
     'pin.water': 'OPEN WATER',
     'pin.results': 'SEE RESULTS ▸',
@@ -2960,7 +2960,7 @@ const STRINGS = {
     'pin.missed': ' · RATÉ',
     'pin.from': 'À {km} DE {cap}',
     'pin.perKm': ' · 1 POINT PAR 20 KM',
-    'pin.off': '{km} À CÔTÉ',
+    'pin.off': 'À {km} DE LA FRONTIÈRE',
     'pin.thats': 'ICI : {place}',
     'pin.water': 'EN PLEINE MER',
     'pin.results': 'VOIR LES RÉSULTATS ▸',
@@ -3439,7 +3439,7 @@ let pinTotal    = 0;
 let pinOutcomes = [];      // { c, score, result, km, capKm, cap, hit } per round, for the recap
 let pinMarker   = null;    // maplibregl.Marker, made on first use
 let pinCapMarker = null;   // the capital, marked on the reveal (DOM, so it needs no map glyphs)
-let pinLine     = null;    // [[lng,lat], …] great-circle arc from the pin to the edge or capital (pinArc)
+let pinLine     = null;    // [[lng,lat], …] great-circle arc from the pin to the capital (pinArc)
 let pinHitList  = null;    // every map feature + display name, for "you pinned X"
 // The Daily is Pin Drop on the day's ten (getDailyCountries, unchanged, so
 // streaks and the seed carry over). It runs as mode 'pin' with this flag on.
@@ -4168,7 +4168,7 @@ function pointInFeature(feat, lng, lat) {
 }
 
 // Distance from the point to the feature's nearest edge, plus where that
-// nearest point is (for drawing the miss line). Zero when inside.
+// nearest point is. Zero when inside.
 //
 // The nearest segment is found in a flat projection centred on the tap
 // (longitude scaled by cos(lat)), which is accurate where it matters: up
@@ -4843,8 +4843,8 @@ function addCountryLayers() {
     },
   });
 
-  // Pin Drop miss line: dashed, from the pin to the nearest edge of the
-  // country you were looking for, so the reveal shows how far off you were.
+  // Pin Drop line: dashed, from the pin to the capital of the country you
+  // were looking for, found or not.
   mapLibreMap.addSource('pin-line', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
@@ -7587,7 +7587,7 @@ const MODE_ACCENTS = {
 // ═══════════════════════════════════════════════════════════════
 // We name a country, you tap where it is. Tap again to move the pin; LOCK IN
 // scores it. The reveal paints the country, draws a dashed line from your pin
-// to its nearest edge, and says what you actually pinned, which is where
+// to its capital, and says what you actually pinned, which is where
 // most of the learning happens ("that was Kazakhstan, Mongolia is east").
 function pinSetButton(text, disabled) {
   const btn = document.getElementById('pin-action-btn');
@@ -7785,7 +7785,7 @@ function fmtKm(km) {
 // so a resumed Daily can score its saved pins again the same way.
 function pinMeasure(c, g) {
   const feat = c.feat;
-  const { km, nearest } = distanceToFeature(feat, g.lng, g.lat);
+  const { km } = distanceToFeature(feat, g.lng, g.lat);
   // Every pin is measured to the capital, found or not; that's the km score.
   const capEn = CAPITALS[c.canonical];
   const cap = capEn ? Object.assign({}, capEn, { name: capOf(c) })
@@ -7795,7 +7795,7 @@ function pinMeasure(c, g) {
   const result = pinBand(km, capKm);
   const found = pinFound(result);
   const hit = found ? cn(c) : pinWhatsHere(g.lng, g.lat);
-  return { score, result, km, capKm, hit, found, cap, nearest };
+  return { score, result, km, capKm, hit, found, cap };
 }
 
 // A Daily started earlier today on this device: score its saved pins again
@@ -7826,7 +7826,7 @@ function pinReveal() {
   if (isCurioRound()) { curioReveal(); return; }
   pinRevealed = true;
   const feat = pinTarget.feat;
-  const { score, result, km, capKm, hit, found, cap, nearest } = pinMeasure(pinTarget, pinGuess);
+  const { score, result, km, capKm, hit, found, cap } = pinMeasure(pinTarget, pinGuess);
   pinTotal += score;
   pinOutcomes.push({ c: pinTarget, score, result, km, capKm, cap: cap.name, hit, g: { lng: pinGuess.lng, lat: pinGuess.lat } });
   // The Daily keeps its pins as it goes, so a reload resumes at the next
@@ -7839,16 +7839,15 @@ function pinReveal() {
     else mapAdapter.paintKidsTarget(admin);
   }
   maybeMarkMicrostate(feat);
-  // Show what was measured: in the country, the line runs to the capital;
-  // outside it, to the nearest border. The capital is marked either way.
+  // The line always runs to the capital, the thing to aim for. A miss is
+  // still scored from the border, so its distance below says so.
   pinShowCapital(cap);
-  if (found && isFinite(cap.lat)) pinSetLine(pinArc(pinGuess, cap));
-  else if (!found && nearest) pinSetLine(pinArc(pinGuess, nearest));
+  if (isFinite(cap.lat)) pinSetLine(pinArc(pinGuess, cap));
 
   // Two lines: the points and how they split, then the distance behind them.
   //   🎯 +98 = 50 CANADA + 48 OTTAWA      / 42 KM FROM OTTAWA
   //   +83 = 50 CANADA + 33 OTTAWA         / 350 KM FROM OTTAWA · 1 POINT PER 20 KM
-  //   +19 · NEAR MISS                     / 120 KM OFF · THAT'S TANZANIA
+  //   +19 · NEAR MISS                     / 120 KM FROM THE BORDER · THAT'S TANZANIA
   const res = document.getElementById('pin-result');
   res.className = result;
   res.textContent = '';
@@ -7872,7 +7871,7 @@ function pinReveal() {
   pinSetButton(T(pinIdx >= pinQueue.length - 1 ? 'pin.results' : 'pin.next'), false);
   updateHUD();
   if (pinDaily || pinPast) showPinSnap(pinOutcomes[pinOutcomes.length - 1], pinIdx);
-  pinFrame(feat, found ? 0 : km);
+  pinFrame(feat, found ? 0 : km, cap);
 }
 
 // The wide layout lists the run's pins so far under the question; on a phone
@@ -7887,8 +7886,9 @@ function pinLogAdd(n, name, km, score, band) {
 }
 
 // Camera after a reveal: a hit flies to the country like the identify modes
-// do; a miss frames both the pin and the country so the gap is visible.
-function pinFrame(feat, km) {
+// do; a miss frames the pin, the country and its capital, which can sit well
+// away from the main landmass, so the whole line is in view.
+function pinFrame(feat, km, cap) {
   if (!mapLibreMap) return;
   if (km === 0) { flyToFeature(feat); return; }
   const cl = featureCluster(feat);
@@ -7897,8 +7897,10 @@ function pinFrame(feat, km) {
   // the bounds don't stretch the long way round the planet.
   const tLng = pinGuess.lng + wrapLng(cl.lng - pinGuess.lng);
   const half = Math.max(cl.span / 2, 0.5);
-  const w = Math.min(pinGuess.lng, tLng - half), e = Math.max(pinGuess.lng, tLng + half);
-  const so = Math.max(-85, Math.min(pinGuess.lat, cl.lat - half)), no = Math.min(85, Math.max(pinGuess.lat, cl.lat + half));
+  const hasCap = cap && isFinite(cap.lat);
+  const cLng = hasCap ? pinGuess.lng + wrapLng(cap.lng - pinGuess.lng) : tLng, cLat = hasCap ? cap.lat : cl.lat;
+  const w = Math.min(pinGuess.lng, tLng - half, cLng), e = Math.max(pinGuess.lng, tLng + half, cLng);
+  const so = Math.max(-85, Math.min(pinGuess.lat, cl.lat - half, cLat)), no = Math.min(85, Math.max(pinGuess.lat, cl.lat + half, cLat));
   // On a wide screen the map is narrower than the window (the side panel
   // takes the rest), so pad against the map's own box there.
   const box = WIDE_MQ.matches ? mapLibreMap.getContainer() : null;
