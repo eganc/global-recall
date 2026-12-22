@@ -6227,22 +6227,31 @@ const boardTab = {};
 let dailyPins = null;
 let boardsFormMode = null;          // 'create' | 'join' | 'name'
 let boardsJoinPending = null;       // { id, name } from an invite link
-let boardsSending = false;
+let boardsSending = 0;              // posts queued or in the air
 let boardsLastSendFailed = false;
-const boardCache = {};              // "<id>:<day>:<kind>" -> { data, at }
+const boardCache = {};              // "<id>:<day>:<kind>" -> { data, at, member }
 const BOARD_CACHE_MS = 30 * 1000;
+// Bumped by boardsStale(). A read that set off before the bump doesn't count
+// as fresh when it lands, or it would hide the score that was just posted.
+let boardEpoch = 0;
+const BOARDS_API_MS = 15 * 1000;
 
 const boardPostKey = (day, kind) => `${day}:${kind}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Gives up after BOARDS_API_MS: posts queue behind each other, so one hung
+// request on a bad connection would otherwise hold up every later one.
 async function boardsApi(method, params) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), BOARDS_API_MS);
   try {
     const res = method === 'GET'
-      ? await fetch(`${BOARDS_URL}?${new URLSearchParams(params)}`)
-      : await fetch(BOARDS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+      ? await fetch(`${BOARDS_URL}?${new URLSearchParams(params)}`, { signal: stop.signal })
+      : await fetch(BOARDS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params), signal: stop.signal });
     const data = await res.json().catch(() => ({}));
     return { ok: res.ok, status: res.status, data };
   } catch { return { ok: false, status: 0, data: {} }; }
+  finally { clearTimeout(timer); }
 }
 
 // Called once at the end of a Daily run. Records the result locally (first
@@ -6323,15 +6332,27 @@ function submitDailyToBoards({ kind = DAILY_KIND, day = getDailyNumber(), points
   const key = boardPostKey(day, kind);
   const fresh = !Storage.getDailyPost(key);
   Storage.recordDailyPost(key, { points, score, total, ms });
+  const sent = sendDailyPost(key);
   renderEndBoards(key, fresh);
-  sendDailyPost(key).then(() => renderEndBoards(key, fresh));
+  sent.then(() => renderEndBoards(key, fresh));
 }
 
 // Posts a stored result to the world board and any joined board that
 // hasn't had it yet. Safe to call any time; does nothing when all are sent.
-async function sendDailyPost(key) {
+// One at a time: a call made while another is in the air waits for it, then
+// sends what's left. So "await, then draw the board" always draws a board
+// with the score on it, and a board joined mid-post still gets the score.
+let boardsSendQueue = Promise.resolve();
+function sendDailyPost(key) {
+  boardsSending++;
+  boardsSendQueue = boardsSendQueue.then(() => sendDailyPostNow(key))
+    .catch(e => console.error('board post failed', e))
+    .then(() => { boardsSending--; });
+  return boardsSendQueue;
+}
+async function sendDailyPostNow(key) {
   const post = Storage.getDailyPost(key);
-  if (!post || boardsSending) return;
+  if (!post) return;
   const [dayStr, kind] = key.split(':');
   const day = parseInt(dayStr, 10);
   if (day < getDailyNumber() - 1) return;   // server only takes today and yesterday
@@ -6340,23 +6361,27 @@ async function sendDailyPost(key) {
   const targets = [{ id: BOARD_WORLD, member: st.world }, ...st.list.map(b => ({ id: b.id, member: b.member }))]
     .filter(b => !post.sent[b.id]);
   if (!targets.length) return;
-  boardsSending = true;
   const r = await boardsApi('POST', {
     op: 'submit', day, kind, name: st.name,
     points: post.points, score: post.score, total: post.total, ms: post.ms,
     ...(dailyPins && dailyPins.day === day ? { pins: dailyPins.pins } : {}),
     boards: targets,
   });
-  boardsSending = false;
   boardsLastSendFailed = !r.ok;
   if (r.ok && Array.isArray(r.data.results)) {
     Storage.markDailyPostSent(key, r.data.results);
-    for (const t of targets) {
-      delete boardCache[`${t.id}:${day}:${kind}`];
-      delete boardCache[`week:${t.id}:${day}:${kind}`];
-    }
+    boardsStale();
     await syncBoardName();
+    // The home card may have been drawn while the score was still going up.
+    if (homeBoardShown()) renderHomeBoard();
   }
+}
+
+// Read every board again next time it's drawn. The old copy stays, for when
+// that read fails.
+function boardsStale() {
+  boardEpoch++;
+  for (const c of Object.values(boardCache)) c.at = 0;
 }
 
 // Rows keep the name they were posted with. Put the current name on every
@@ -6367,7 +6392,7 @@ async function syncBoardName() {
   if (!st.name || !st.world) return;
   const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list.map(b => ({ id: b.id, member: b.member }))];
   const r = await boardsApi('POST', { op: 'rename', name: st.name, boards });
-  if (r.ok && r.data.updated) for (const k of Object.keys(boardCache)) delete boardCache[k];
+  if (r.ok && r.data.updated) boardsStale();
 }
 
 // The boards block under the Daily's score. With no friend board it asks who
@@ -6495,8 +6520,66 @@ function closeBoards() {
   boardsFormClose();
   devicesClose();
   document.getElementById('boards-screen').style.display = 'none';
-  if (boardsReturnTo === 'end') { document.getElementById('end-screen').style.display = 'flex'; renderEndBoards(); }
+  if (boardsReturnTo === 'end') { document.getElementById('end-screen').style.display = 'flex'; renderEndBoards(); refreshEndBoards(); }
   else { showStartMenu(); howtoAfterBoards(); }
+}
+
+// ── Keeping an open board current ──────────────────────────────────
+// Friends play while a board is on screen. Whichever one is showing (boards
+// screen, home card, end screen) is read again every BOARDS_LIVE_MS, and as
+// soon as the app comes back to the front or back online. It stops after
+// BOARDS_IDLE_MS without a touch, so a tab left open doesn't poll all day.
+const BOARDS_LIVE_MS = 30 * 1000;
+const BOARDS_IDLE_MS = 10 * 60 * 1000;
+let boardsTouched = Date.now();
+
+const elShown = (id) => document.getElementById(id).style.display !== 'none';
+
+function refreshShownBoards() {
+  if (document.hidden) return;
+  const draw = elShown('boards-screen') ? renderBoards
+    : elShown('end-screen') ? refreshEndBoards
+    : homeBoardShown() ? renderHomeBoard : null;
+  if (!draw) return;
+  boardsStale();
+  draw();
+}
+
+async function boardsWake() {
+  if (document.hidden) return;
+  boardsTouched = Date.now();
+  await retryDailyPosts();
+  refreshShownBoards();
+}
+
+setInterval(() => {
+  if (Date.now() - boardsTouched < BOARDS_IDLE_MS) refreshShownBoards();
+}, BOARDS_LIVE_MS);
+for (const ev of ['pointerdown', 'keydown', 'wheel']) {
+  document.addEventListener(ev, () => {
+    const idle = Date.now() - boardsTouched >= BOARDS_IDLE_MS;
+    boardsTouched = Date.now();
+    if (idle) refreshShownBoards();
+  }, { capture: true, passive: true });
+}
+document.addEventListener('visibilitychange', boardsWake);
+window.addEventListener('online', boardsWake);
+
+// The end screen's "2nd of 5" is the rank from when the score went up. Ask
+// again, since friends who play later move it.
+async function refreshEndBoards() {
+  const key = endBoardsLast && endBoardsLast[0];
+  const post = key && Storage.getDailyPost(key);
+  if (!post || !elShown('end-boards')) return;
+  const day = parseInt(key, 10);
+  const st = Storage.getBoards();
+  const boards = [{ id: BOARD_WORLD, member: st.world }, ...st.list].filter(b => post.sent[b.id]);
+  const datas = await Promise.all(boards.map(b => fetchBoard(b.id, b.member, day)));
+  const moved = boards.map((b, i) => ({ id: b.id, rank: datas[i].rank, of: datas[i].of }))
+    .filter(n => n.rank && (n.rank !== post.sent[n.id].rank || n.of !== post.sent[n.id].of));
+  if (!moved.length) return;
+  Storage.markDailyPostSent(key, moved);
+  if (endBoardsLast[0] === key) renderEndBoards();
 }
 
 async function fetchBoard(id, member, day) {
@@ -6505,10 +6588,15 @@ async function fetchBoard(id, member, day) {
   // A cached read for another member (before a device link) isn't ours.
   if (c && c.member !== (member || '')) delete boardCache[ck];
   if (boardCache[ck] && Date.now() - c.at < BOARD_CACHE_MS) return c.data;
+  const epoch = boardEpoch;
   const r = await boardsApi('GET', { op: 'board', id, day, kind: DAILY_KIND, me: member || '' });
-  const data = r.ok ? r.data : { error: r.status === 404 ? 'gone' : 'offline' };
-  if (r.ok) boardCache[ck] = { data, at: Date.now(), member: member || '' };
-  return data;
+  if (r.ok) {
+    boardCache[ck] = { data: r.data, at: epoch === boardEpoch ? Date.now() : 0, member: member || '' };
+    return r.data;
+  }
+  if (r.status === 404) return { error: 'gone' };
+  // Offline: the last standings we saw beat an error.
+  return boardCache[ck] ? boardCache[ck].data : { error: 'offline' };
 }
 
 // The board's last WEEK_DAYS Dailies (op=week): the strip and STATS.
@@ -6517,10 +6605,13 @@ async function fetchWeek(id, member, day) {
   const c = boardCache[ck];
   if (c && c.member !== (member || '')) delete boardCache[ck];
   if (boardCache[ck] && Date.now() - c.at < BOARD_CACHE_MS) return c.data;
+  const epoch = boardEpoch;
   const r = await boardsApi('GET', { op: 'week', id, day, kind: DAILY_KIND, me: member || '' });
-  const data = r.ok ? r.data : null;
-  if (r.ok) boardCache[ck] = { data, at: Date.now(), member: member || '' };
-  return data;
+  if (r.ok) {
+    boardCache[ck] = { data: r.data, at: epoch === boardEpoch ? Date.now() : 0, member: member || '' };
+    return r.data;
+  }
+  return boardCache[ck] ? boardCache[ck].data : null;
 }
 
 function boardsPickDay(id, day) {
@@ -6696,6 +6787,7 @@ function pinBestText(best) {
 }
 
 let boardsRenderSeq = 0;
+let boardsHtml = '';   // what's in #boards-list, so a refresh with no news leaves it alone
 async function renderBoards() {
   const seq = ++boardsRenderSeq;
   const list = document.getElementById('boards-list');
@@ -6729,7 +6821,7 @@ async function renderBoards() {
       ${T('boards.emptyPitch')}
     </div></div>` + html;
   }
-  list.innerHTML = html;
+  if (html !== boardsHtml) list.innerHTML = boardsHtml = html;
 }
 
 // ── Create / join / rename ─────────────────────────────────────────
@@ -10065,6 +10157,10 @@ function updateStartMenuStats() {
 // 4,120"); after, it's where you landed. A private board if you have one,
 // else the world board. Offline just hides the card.
 let homeBoardSeq = 0;
+function homeBoardShown() {
+  if (elShown('boards-screen') || elShown('end-screen')) return false;
+  return homeLive || (elShown('start-menu') && elShown('home-done'));
+}
 async function renderHomeBoard() {
   const seq = ++homeBoardSeq;
   const live = homeLive;
@@ -10075,6 +10171,7 @@ async function renderHomeBoard() {
   const isWorld = board.id === BOARD_WORLD;
   const data = await fetchBoard(board.id, board.member, day);
   if (seq !== homeBoardSeq || live !== homeLive) return;   // a newer render, or the run moved on
+  if (!live && !elShown('home-done')) return;              // Practice opened over the sheet
   if (!data || data.error || !Array.isArray(data.entries)) { el.style.display = 'none'; return; }
   const title = isWorld ? T('home.worldToday') : T('home.boardToday', { name: esc(String(board.name).toUpperCase()) });
   const row = (r, n, sc, me) => `<div class="home-board-row${me ? ' me' : ''}"><span class="r">${r}</span><span class="n">${esc(n)}</span><span class="s">${sc}</span></div>`;
