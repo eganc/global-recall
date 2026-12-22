@@ -22,9 +22,11 @@ say so with the concrete reason and ask before doing it.
 
 - `play.html` is the game: one file, vanilla JS, no build step. `about.html` is the static
   About page (story, modes, privacy link) and shares no code with it.
-- Map: MapLibre GL JS 5.6.0 from unpkg, `projection: 'globe'` with a flat Mercator toggle
+- Map: MapLibre GL JS 5.6.0, `projection: 'globe'` with a flat Mercator toggle
   (Render Mode, stored in `gr_lite_mode`). Country shapes are Natural Earth
-  `admin_0_countries`.
+  `admin_0_countries`. Both are served from `/vendor/`, which `scripts/vendor.mjs` builds at
+  deploy time (run it once for local dev), with the public CDNs as the fallback. Loading
+  retries by itself (`src/load.js`, mirrored in `play.html`).
 - Persistence: `localStorage` under a `gr_` prefix, always through the `Storage` module
   (`src/storage.js`, mirrored inline in `play.html`). The key list and schema live there.
 - Boards: the Daily ranks on friend boards and the World board (`/api/boards`,
