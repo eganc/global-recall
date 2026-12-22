@@ -2522,6 +2522,7 @@ const STRINGS = {
     'pin.rule': '🎯 50 FOR FINDING {name} · UP TO 50 MORE NEAR ITS CAPITAL',
     'pin.ruleCap': '🎯 50 FOR LANDING IN {name} · UP TO 50 MORE THE CLOSER YOU ARE TO {cap}',
     'pin.dailyTag': 'DAILY #{n} · ',
+    'pin.yesterdayTag': 'YESTERDAY · ',
     'pin.nearMiss': ' · NEAR MISS',
     'pin.missed': ' · MISSED',
     'pin.from': '{km} FROM {cap}',
@@ -2550,7 +2551,8 @@ const STRINGS = {
     'home.practice': '<b>🎓 PRACTICE</b><span>Easy rounds, no pressure</span>',
     'home.bigTitle': '🏔️ THE BIG ONE',
     'home.replay': '<b>↻ REPLAY</b><span>First run counts</span>',
-    'home.past': '<b>📅 DAILY #{n}</b><span>Missed one? Just for fun</span>',
+    'home.pastYesterday': "<b>📅 PLAY YESTERDAY'S</b><span>{date} · Just for fun</span>",
+    'home.past': '<b>📅 PAST DAILY</b><span>{date} · Just for fun</span>',
     'home.bigNew': 'Name all {n} countries',
     'home.bigSoFar': '{a} / {n} so far',
     'home.bigBest': 'Name all {n} · best {b}',
@@ -2615,7 +2617,8 @@ const STRINGS = {
     'end.dailyDone': 'DAILY #{n} DONE!',
     'end.pastDone': 'DAILY #{n} CAUGHT UP!',
     'end.pastNoCount': "JUST FOR FUN · DOESN'T COUNT",
-    'end.nextPast': '📅 NEXT: DAILY #{n}',
+    'end.nextYesterday': "📅 PLAY YESTERDAY'S DAILY",
+    'end.nextPast': '📅 PLAY A PAST DAILY · {date}',
     'end.streakBest': { one: '🔥 {n} DAY STREAK — NEW BEST!', other: '🔥 {n} DAY STREAK — NEW BEST!' },
     'end.streak': { one: '🔥 {n} DAY STREAK!', other: '🔥 {n} DAY STREAK!' },
     'end.firstDaily': 'FIRST DAILY DONE!',
@@ -2956,6 +2959,7 @@ const STRINGS = {
     'pin.rule': '🎯 50 POUR LE BON PAYS · JUSQU\'À 50 DE PLUS PRÈS DE SA CAPITALE',
     'pin.ruleCap': '🎯 50 POUR LE BON PAYS · JUSQU\'À 50 DE PLUS EN VISANT {cap}',
     'pin.dailyTag': 'DÉFI #{n} · ',
+    'pin.yesterdayTag': 'HIER · ',
     'pin.nearMiss': ' · PRESQUE',
     'pin.missed': ' · RATÉ',
     'pin.from': 'À {km} DE {cap}',
@@ -2984,7 +2988,8 @@ const STRINGS = {
     'home.practice': '<b>🎓 PRATIQUE</b><span>Des parties faciles, sans pression</span>',
     'home.bigTitle': '🏔️ LA TOTALE',
     'home.replay': '<b>↻ REJOUER</b><span>Seul le 1er essai compte</span>',
-    'home.past': '<b>📅 DÉFI #{n}</b><span>Un défi manqué? Pour le plaisir</span>',
+    'home.pastYesterday': "<b>📅 DÉFI D'HIER</b><span>{date} · Pour le plaisir</span>",
+    'home.past': '<b>📅 DÉFI PASSÉ</b><span>{date} · Pour le plaisir</span>',
     'home.bigNew': 'Nomme les {n} pays',
     'home.bigSoFar': '{a} / {n} jusqu\'ici',
     'home.bigBest': 'Les {n} pays · record {b}',
@@ -3049,7 +3054,8 @@ const STRINGS = {
     'end.dailyDone': 'DÉFI #{n} TERMINÉ!',
     'end.pastDone': 'DÉFI #{n} RATTRAPÉ!',
     'end.pastNoCount': 'POUR LE PLAISIR · NE COMPTE PAS',
-    'end.nextPast': '📅 SUIVANT : DÉFI #{n}',
+    'end.nextYesterday': "📅 JOUER LE DÉFI D'HIER",
+    'end.nextPast': '📅 JOUER UN DÉFI PASSÉ · {date}',
     'end.streakBest': { one: '🔥 {n} JOUR DE SUITE — NOUVEAU RECORD!', other: '🔥 {n} JOURS DE SUITE — NOUVEAU RECORD!' },
     'end.streak': { one: '🔥 {n} JOUR DE SUITE!', other: '🔥 {n} JOURS DE SUITE!' },
     'end.firstDaily': 'PREMIER DÉFI TERMINÉ!',
@@ -7645,7 +7651,7 @@ function pinRuleText(c) {
 function pinRenderQuestion() {
   if (isCurioRound()) { curioRenderQuestion(); return; }
   document.getElementById('pin-progress').textContent =
-    `${pinDaily ? T('pin.dailyTag', { n: dailyStartNum }) : pinPast ? T('pin.dailyTag', { n: pinPast }) : ''}${pinIdx + 1} / ${pinQueue.length}`;
+    `${pinDaily ? T('pin.dailyTag', { n: dailyStartNum }) : pinPast ? pastDailyTag(pinPast) : ''}${pinIdx + 1} / ${pinQueue.length}`;
   document.getElementById('pin-hint').textContent =
     (pinDaily || pinPast) && pinIdx > 0 && fsIncoming && fsIncoming.day === dailyStartNum && !fsUnlocked()
       ? T('pin.postcardAfter')
@@ -9945,7 +9951,9 @@ function updateStartMenuStats() {
   // The amber door: the newest Daily you missed, until there are none left,
   // then today's replay as before.
   const past = nextPastDaily();
-  document.getElementById('home-replay-door').innerHTML = past ? T('home.past', { n: past }) : T('home.replay');
+  document.getElementById('home-replay-door').innerHTML = past
+    ? T(isYesterdaysDaily(past) ? 'home.pastYesterday' : 'home.past', { date: pastDailyDate(past) })
+    : T('home.replay');
   document.getElementById('home-done-day').textContent = T('home.doneDayN', { n: getDailyNumber() });
   document.getElementById('home-done-next').textContent = T('home.next', { t: nextDailyCountdown() });
   document.getElementById('home-done-score').textContent = boardScoreText(dd.lastScore, dd.lastTotal);
@@ -10031,11 +10039,23 @@ function nextPastDaily() {
   if (fs && fs.day < today && fs.day >= 1 && !done.has(fs.day)) return fs.day;
   return nextCatchUpDay(today, done);
 }
+// A bare "DAILY #223" reads as today's, so past ones go by "yesterday" or
+// their date wherever they're offered or played.
+const isYesterdaysDaily = day => day === getDailyNumber() - 1;
+function pastDailyDate(day) {
+  return dailyDateFor(day).toLocaleDateString(LANG === 'fr' ? 'fr-CA' : 'en-CA',
+    { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+function pastDailyTag(day) {
+  return isYesterdaysDaily(day) ? T('pin.yesterdayTag') : `${pastDailyDate(day).toUpperCase()} · `;
+}
 // Shows the end screen's "next" button when there's a day to catch up on.
 function showNextPast(btn) {
   const day = nextPastDaily();
   if (!day) return false;
-  btn.textContent = T('end.nextPast', { n: day });
+  btn.textContent = isYesterdaysDaily(day)
+    ? T('end.nextYesterday')
+    : T('end.nextPast', { date: pastDailyDate(day).toUpperCase() });
   btn.style.display = '';
   return true;
 }
