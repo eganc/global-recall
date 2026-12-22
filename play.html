@@ -20,7 +20,11 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&family=Caveat:wght@600&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<!-- Fonts load without holding up the page: a stalled stylesheet here used to mean a blank screen. -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;900&family=Inter:wght@400;600;700&family=Caveat:wght@600&family=Alfa+Slab+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<!-- Start the two big downloads now; boot() picks them up (see loadMapLibre and loadGeoJSON). -->
+<link rel="preload" as="fetch" crossorigin href="/vendor/maplibre-gl-5.6.0.js">
+<link rel="preload" as="fetch" crossorigin href="/vendor/countries-50m-5.1.2.json">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: #0a0503; }
@@ -1352,12 +1356,33 @@ body.home-done #install-banner.show {
     <span class="cursor"></span>
   </div>
   <div id="load-bar-wrap"><div id="load-bar"></div></div>
+  <button id="load-retry" class="end-btn" style="display:none" onclick="location.reload()" data-i18n="load.again">TRY AGAIN</button>
   <div id="intel-card">
     <div class="intel-label">// INTEL</div>
     <div id="intel-text"></div>
   </div>
   <div id="load-footer">GLOBAL RECALL v1.0.0 [GLOBE EDITION]</div>
 </div>
+
+<script>
+// If this page itself arrives cut short, the game script below never runs and
+// nothing else can notice. Reload once, then leave it to the button.
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.grScriptRan) return;
+  try {
+    if (!sessionStorage.getItem('gr_reloaded')) {
+      sessionStorage.setItem('gr_reloaded', '1');
+      location.reload();
+      return;
+    }
+  } catch { /* no storage: go straight to the button */ }
+  const fr = /^fr/i.test(navigator.language || '');
+  document.getElementById('load-msg').textContent = fr ? 'LE JEU N’A PAS PU CHARGER.' : 'THE GAME DIDN’T LOAD.';
+  const b = document.getElementById('load-retry');
+  if (fr) b.textContent = 'RÉESSAYER';
+  b.style.display = '';
+});
+</script>
 
 <!-- Main Game -->
 <div id="app" style="display:none">
@@ -1619,9 +1644,9 @@ body.home-done #install-banner.show {
   </div>
 </div>
 
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" />
-<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script>
+window.grScriptRan = true;
+try { sessionStorage.removeItem('gr_reloaded'); } catch { /* fine */ }
 // ═══════════════════════════════════════════════════════════════
 // COUNTRY DATA  [canonical, [aliases]]
 // Aliases include alternate spellings AND GeoJSON ADMIN name
@@ -2444,7 +2469,9 @@ const STRINGS = {
     'load.fetch': 'FETCHING COUNTRY DATA...',
     'load.render': 'RENDERING GLOBE...',
     'load.ready': 'READY.',
-    'load.failed': 'LOAD FAILED — CHECK CONSOLE',
+    'load.retry': 'SLOW CONNECTION. TRYING AGAIN...',
+    'load.failed': 'THE GAME DIDN’T LOAD.',
+    'load.again': 'TRY AGAIN',
 
     'hdr.menu': 'Menu',
     'hdr.home': 'Home',
@@ -2878,7 +2905,9 @@ const STRINGS = {
     'load.fetch': 'TÉLÉCHARGEMENT DES PAYS...',
     'load.render': 'AFFICHAGE DU GLOBE...',
     'load.ready': 'PRÊT.',
-    'load.failed': 'ÉCHEC DU CHARGEMENT — VOIR LA CONSOLE',
+    'load.retry': 'CONNEXION LENTE. NOUVEL ESSAI...',
+    'load.failed': 'LE JEU N’A PAS PU CHARGER.',
+    'load.again': 'RÉESSAYER',
 
     'hdr.menu': 'Menu',
     'hdr.home': 'Accueil',
@@ -3390,7 +3419,7 @@ let animRaf = null;
 let namedList = [], namedTs = [];
 let autoNext = false;
 let autoNextTimer = null;
-const BUILD_VERSION = 'v85';
+const BUILD_VERSION = 'v86';
 // Every share points here. location.origin is capacitor://localhost or
 // https://localhost inside the native shells, which makes a dead link.
 const SHARE_URL = 'https://globalrecall.app/play';
@@ -5216,26 +5245,87 @@ let mapAdapter = createMapAdapter(null);
 window.setCountryHighlight = (id, state) => mapAdapter.highlight(id, state);
 window.clearAllHighlights  = () => mapAdapter.clear();
 
-async function loadGeoJSON() {
-  const urls = [
-    // 50m has all microstates (Andorra, Monaco, San Marino, etc.)
-    'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson',
-    'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_110m_admin_0_countries.geojson',
-  ];
-  let data = null, lastErr;
-  for (const url of urls) {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) { lastErr = new Error(`${res.status} from ${url}`); continue; }
-      const json = await res.json();
-      // If it's TopoJSON (world-atlas), convert via inline lightweight conversion
-      if (json.type === 'Topology') {
-        lastErr = new Error('TopoJSON fallback unsupported here'); continue;
-      }
-      data = json; break;
-    } catch (e) { lastErr = e; }
+// ── Mirror of src/load.js (tests live there; src/load.test.js checks this copy) ──
+const LOAD_WAITS = [0, 800, 2000, 4000];   // ms before each go
+const LOAD_STALL_MS = 12000;               // this long with no new bytes is a dead request
+
+// Reads a whole file as text. The limit is on silence, not on total time, so
+// a slow connection that is still delivering is left to finish. `fresh` skips
+// the browser's cache, in case a half-finished copy is what went wrong.
+async function fetchText(url, { fresh = false, stallMs = LOAD_STALL_MS, fetchFn = fetch } = {}) {
+  const ctl = new AbortController();
+  let timer;
+  let dead;
+  const stalled = new Promise((_, reject) => { dead = reject; });
+  stalled.catch(() => {});
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { dead(new Error(`stalled: ${url}`)); ctl.abort(); }, stallMs);
+  };
+  const next = (p) => Promise.race([p, stalled]);
+  alive();
+  try {
+    const res = await next(fetchFn(url, { signal: ctl.signal, ...(fresh ? { cache: 'reload' } : {}) }));
+    if (!res.ok) throw new Error(`${res.status} from ${url}`);
+    if (!res.body || !res.body.getReader) return await next(res.text());
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let text = '';
+    for (;;) {
+      alive();
+      const { done, value } = await next(reader.read());
+      if (done) return text + dec.decode();
+      text += dec.decode(value, { stream: true });
+    }
+  } finally {
+    clearTimeout(timer);
   }
-  if (!data) throw lastErr || new Error('No GeoJSON source available');
+}
+
+// Runs load(url, attempt) until one works. `own` is our copy, `cdn` the public one.
+async function loadWithRetry(own, cdn, load, { waits = LOAD_WAITS, onRetry = () => {} } = {}) {
+  const urls = [own, own, cdn, own];
+  let lastErr;
+  for (let i = 0; i < urls.length; i++) {
+    if (i) onRetry(i);
+    if (waits[i]) await new Promise(r => setTimeout(r, waits[i]));
+    try { return await load(urls[i], i); } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+// ── end load mirror ──
+
+// The public copies, for when ours can't be reached.
+const MAPLIBRE_CDN = 'https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl';
+const SHAPES_CDN = 'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@v5.1.2/geojson/ne_50m_admin_0_countries.geojson';
+const onLoadRetry = () => { document.getElementById('load-msg').textContent = T('load.retry'); };
+
+// The library is fetched in full first, because a <script> tag can't tell a
+// stalled download from a slow one. The tag then runs it from the cache.
+function loadMapLibre() {
+  const css = loadWithRetry('/vendor/maplibre-gl-5.6.0.css', `${MAPLIBRE_CDN}.css`, async (url, i) => {
+    const el = document.createElement('style');
+    el.textContent = await fetchText(url, { fresh: i > 0 });
+    document.head.appendChild(el);
+  }, { onRetry: onLoadRetry });
+  const js = loadWithRetry('/vendor/maplibre-gl-5.6.0.js', `${MAPLIBRE_CDN}.js`, async (url, i) => {
+    await fetchText(url, { fresh: i > 0 });
+    await new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.crossOrigin = 'anonymous';
+      el.src = url;
+      el.onload = () => (window.maplibregl ? resolve() : reject(new Error(`no maplibregl in ${url}`)));
+      el.onerror = () => reject(new Error(`script failed: ${url}`));
+      document.head.appendChild(el);
+    });
+  }, { onRetry: onLoadRetry });
+  return Promise.all([css, js]);
+}
+
+async function loadGeoJSON() {
+  // 50m has all the microstates (Andorra, Monaco, San Marino, etc.)
+  const data = await loadWithRetry('/vendor/countries-50m-5.1.2.json', SHAPES_CDN,
+    async (url, i) => JSON.parse(await fetchText(url, { fresh: i > 0 })), { onRetry: onLoadRetry });
   geoFeatures = patchShapes(data.features);
 
   // Build name → feature index (normalized)
@@ -9754,7 +9844,7 @@ async function boot() {
   bar.style.width = '10%';
   msg.textContent = T('load.fetch');
 
-  await loadGeoJSON();
+  await Promise.all([loadMapLibre(), loadGeoJSON()]);
   msg.textContent = T('load.render');
 
   bar.style.width = '100%';
@@ -9796,16 +9886,20 @@ async function boot() {
   }
 }
 
+// The service worker waits for boot to finish either way: its precache would
+// otherwise compete with a slow first load. It still registers after a failed
+// one, so a fixed version can arrive.
 boot().catch(e => {
   console.error(e);
+  // The failure may have come after the loading screen went away.
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loading-screen').style.display = '';
   document.getElementById('load-msg').textContent = T('load.failed');
+  document.getElementById('load-retry').style.display = '';
+  window.addEventListener('online', () => location.reload(), { once: true });
+}).then(() => {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 });
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () =>
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-  );
-}
 
 // ═══════════════════════════════════════════════════════════════
 // HOME
